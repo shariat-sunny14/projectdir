@@ -1,0 +1,450 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'local_purchase/css/local_purchase.css' %}">
+<!--========== from js file ==========-->
+<script src="{% static 'G_R_N_style/js/G_R_N_with_without.js' %}"></script>
+{% endblock %}
+
+{% block body %}
+<main class="lp-main">
+
+    <!-- ══════════════════════ PAGE WRAPPER ══════════════════════ -->
+    <section class="lp-page-wrapper">
+
+        <!-- ── HEADER BAR ── -->
+        <header class="lp-header">
+            <div class="lp-header__left">
+                <div class="lp-header__icon-wrap">
+                    <i class='bx bx-archive-in'></i>
+                </div>
+                <div class="lp-header__title-block">
+                    <span class="lp-header__eyebrow">Local Purchase</span>
+                    <h1 class="lp-header__title">Local Purchase List</h1>
+                </div>
+            </div>
+
+            <div class="lp-header__actions">
+                {% if billingBtn_access %}
+                <button type="button"
+                    onClick="navigateTo('/item_pos_billing/')"
+                    class="lp-btn lp-btn--ghost">
+                    <i class='bx bx-receipt'></i>
+                    Billing
+                </button>
+                {% endif %}
+
+                <button id="addmodulesetup"
+                    onClick="navigateTo('/receive_stock_local_purchase/')"
+                    class="lp-btn lp-btn--primary">
+                    <i class='bx bx-plus'></i>
+                    Receive New LP
+                </button>
+            </div>
+        </header>
+
+        <!-- ── FILTER CARD ── -->
+        <div class="lp-filter-card">
+            <div class="lp-filter-card__body">
+
+                <!-- Status Radio -->
+                <div class="lp-filter-group lp-filter-group--radio">
+                    <span class="lp-filter-label">Status</span>
+                    <div class="lp-radio-pills">
+                        <label class="lp-radio-pill">
+                            <input type="radio" name="pol_option" id="id_all" value="1" checked>
+                            <span>All</span>
+                        </label>
+                        <label class="lp-radio-pill">
+                            <input type="radio" name="pol_option" id="id_approved" value="true">
+                            <span>Approved</span>
+                        </label>
+                        <label class="lp-radio-pill">
+                            <input type="radio" name="pol_option" id="id_unapproved" value="false">
+                            <span>Unapproved</span>
+                        </label>
+                        <label class="lp-radio-pill">
+                            <input type="radio" name="pol_option" id="id_pending_approval" value="pending">
+                            <span>Pending Approval</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="lp-filter-divider"></div>
+
+                <!-- Date Range -->
+                <div class="lp-filter-group">
+                    <span class="lp-filter-label">From</span>
+                    <input type="text" class="lp-input datepicker" id="op_start" name="op_start" autocomplete="off" placeholder="Start date">
+                </div>
+
+                <div class="lp-filter-group">
+                    <span class="lp-filter-label">To</span>
+                    <input type="text" class="lp-input datepicker" id="op_end" name="op_end" autocomplete="off" placeholder="End date">
+                </div>
+
+                <div class="lp-filter-divider"></div>
+
+                <!-- Org -->
+                <div class="lp-filter-group">
+                    <span class="lp-filter-label">Organisation</span>
+                    <select id="id_filter_org" name="filter_org" class="lp-select">
+                        {% for org in org_list %}
+                        <option id="{{ org.org_id }}" value="{{ org.org_id }}">{{ org.org_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Branch -->
+                <div class="lp-filter-group">
+                    <span class="lp-filter-label">Branch</span>
+                    <select id="id_filter_branch" name="filter_branch" class="lp-select">
+                        <!-- populated via AJAX -->
+                    </select>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ── TABLE CARD ── -->
+        <div class="lp-table-card">
+
+            <!-- loader overlay -->
+            <div class="lp-loader-overlay loader">
+                <div class="lp-spinner"></div>
+                <span class="lp-loader-text">Loading records…</span>
+            </div>
+
+            <div class="lp-table-wrap">
+                <table id="LP_table" class="lp-table table table-striped table-hover" style="width:100%">
+                    <thead>
+                        <tr>
+                            <th>Sl</th>
+                            <th>LP ID</th>
+                            <th>Client</th>
+                            <th>Phone</th>
+                            <th>Store</th>
+                            <th>Invoice No</th>
+                            <th>LP Date</th>
+                            <th>Create Date</th>
+                            <th>Approved Date</th>
+                            <th>Approved By</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="wogrn_TB">
+                        <!-- rows injected by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </section>
+</main>
+
+
+<!-- ══════════════════════ SCRIPTS (all logic unchanged) ══════════════════════ -->
+<script>
+    $(document).ready(function () {
+        loadPoData();
+        handlePORowSelection();
+
+        $('input[name="pol_option"]').change(() => {
+            localStorage.setItem('polOption', $('input[name="pol_option"]:checked').val());
+            loadPOlist();
+        });
+
+        $('#id_filter_org').change(() => {
+            loadPOlist();
+        });
+
+        $('#id_filter_branch').change(() => {
+            loadPOlist();
+        });
+
+        $('#op_start').change(() => {
+            loadPOlist();
+        });
+
+        $('#op_end').change(() => {
+            loadPOlist();
+        });
+
+        function loadPoData() {
+            var poinitialOption = localStorage.getItem('polOption') || 'true';
+            $('input[name="pol_option"][value="' + poinitialOption + '"]').prop('checked', true);
+            loadPOlist();
+        }
+
+        function loadPOlist() {
+            var pol_option        = localStorage.getItem('polOption') || 'true';
+            var orgFilterValue    = $('#id_filter_org').val();
+            var branchFilterValue = $('#id_filter_branch').val();
+            var poStartValue      = $('#op_start').val();
+            var poEndValue        = $('#op_end').val();
+
+            // Pending Approval: date filter lagbe na
+            var isPendingMode = (pol_option === 'pending');
+            $('#op_start, #op_end').prop('disabled', isPendingMode).css('opacity', isPendingMode ? 0.5 : 1);
+            if (isPendingMode) { poStartValue = ''; poEndValue = ''; }
+
+            if (branchFilterValue) {
+                startLoader();
+                $.ajax({
+                    type: 'GET',
+                    url: '/get_local_purchase_list/',
+                    data: {
+                        'pol_option':    pol_option,
+                        'filter_org':    orgFilterValue,
+                        'filter_branch': branchFilterValue,
+                        'op_start':      poStartValue,
+                        'op_end':        poEndValue
+                    },
+                    success: function (data) {
+                        $('#LP_table').DataTable().destroy();
+                        updatePOTable(data);
+                        $('#LP_table').DataTable({ "ordering": false });
+                        highlightSelectedRowOnInit();
+                        endLoader();
+                    },
+                    error: function (xhr, status, error) {
+                        console.log('Ajax Error:', xhr.responseText);
+                        console.log('Status:', status);
+                        console.log('Error:', error);
+                    }
+                });
+            }
+        }
+
+        function updatePOTable(data) {
+            var tableBody = $('#wogrn_TB');
+            tableBody.empty();
+
+            if (data.data && data.data.length === 0) {
+                $('#noDataFoundRow').show();
+            } else {
+                $('#noDataFoundRow').hide();
+
+                if (data.data) {
+                    $.each(data.data, function (index, lpDtls) {
+                        var statusText  = lpDtls.is_approved ? 'Approved' : 'Unapproved';
+                        var statusClass = lpDtls.is_approved ? 'badge--approved' : 'badge--pending';
+
+                        // ---------- DELETE BUTTON ACCESS CONTROL ----------
+                        var deleteBtnHtml = '';
+                        var unapproveBtnHtml = '';
+
+                        if (lpDtls.has_delete_access === true) {
+                            deleteBtnHtml = `
+                                <button type="button" class="lp-action-btn lp-action-btn--delete lp_delete" data-id="${lpDtls.lp_id}" title="Delete LP">
+                                    <i class='bx bx-trash'></i>
+                                </button>
+                            `;
+                        }
+
+
+                        if (lpDtls.has_unapproved_access === true) {
+                            unapproveBtnHtml = `
+                                <button type="button" class="lp-action-btn lp-action-btn--unapp lp_unapprove"
+                                    data-id="${lpDtls.lp_id}" data-is_approve="${lpDtls.is_approved}" title="Unapprove LP">
+                                    <i class='bx bx-undo'></i><span>UnApp</span>
+                                </button>
+                            `;
+                        }
+
+                        var rowHtml = `
+                            <tr class="wogrn-row lp-table__row" data-id="${lpDtls.lp_id}">
+                                <td class="lp-td--center lp-td--sl">${index + 1}</td>
+                                <td class="lp-td--center lp-td--id">${lpDtls.lp_no}</td>
+                                <td class="lp-td--left">${lpDtls.clients_name}</td>
+                                <td class="lp-td--center">${lpDtls.mobile_number}</td>
+                                <td class="lp-td--left">${lpDtls.store_name}</td>
+                                <td class="lp-td--left">${lpDtls.invoice_no}</td>
+                                <td class="lp-td--center">${lpDtls.invoice_date}</td>
+                                <td class="lp-td--center">${lpDtls.transaction_date}</td>
+                                <td class="lp-td--center">${lpDtls.approved_date}</td>
+                                <td class="lp-td--center">${lpDtls.is_approved_by_first} ${lpDtls.is_approved_by_last}</td>
+                                <td class="lp-td--center">
+                                    <span class="lp-badge ${statusClass}"><span class="lp-badge__dot"></span>${statusText}</span>
+                                </td>
+                                <td class="lp-td--center lp-td--actions">
+                                    <div class="lp-actions">
+                                    <button type="button"
+                                        class="lp-action-btn lp-action-btn--edit update-lp"
+                                        data-is_approve="${lpDtls.is_approved}"
+                                        data-id="${lpDtls.lp_id}"
+                                        title="Edit">
+                                        <i class='bx bx-edit-alt'></i>
+                                    </button>
+                                    <button type="button"
+                                        class="lp-action-btn lp-action-btn--print lp_report"
+                                        data-id="${lpDtls.lp_id}"
+                                        data-is_approve="${lpDtls.is_approved}"
+                                        title="Print Report">
+                                        <i class='bx bx-printer'></i>
+                                    </button>
+
+                                    ${deleteBtnHtml}
+
+                                    ${unapproveBtnHtml}
+                                    </div>
+                                </td>
+                            </tr>`;
+
+                        tableBody.append(rowHtml);
+                    });
+                }
+            }
+        }
+    });
+
+    /* ── Row selection ── */
+    function handlePORowSelection() {
+        $(document).on("click", ".wogrn-row", function () {
+            var clickedWOGRNId = $(this).data("id");
+            $(".wogrn-row").removeClass("selected-row");
+            $(this).addClass("selected-row");
+            localStorage.setItem("selectedWOGRNID", clickedWOGRNId);
+        });
+    }
+
+    function highlightSelectedRowOnInit() {
+        var selectedWOGRNID = localStorage.getItem("selectedWOGRNID");
+        if (selectedWOGRNID) {
+            $(".wogrn-row").each(function () {
+                if ($(this).data("id").toString() === selectedWOGRNID) {
+                    $(this).addClass("selected-row");
+                    return false;
+                }
+            });
+        }
+    }
+
+    /* ── Edit button ── */
+    $(function () {
+        $(document).on('click', '.update-lp', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+
+            var isApproved = $(this).attr('data-is_approve');
+            if (isApproved == 'true' || isApproved == '1') {
+                toastr.warning("Local Purchase is Approved.. Edit Option Not Available ... Please Print Report!..");
+                return false;
+            }
+
+            var id  = $(this).attr('data-id');
+            var url = "{% url 'edit_update_local_purchase' 0 %}".replace('0', id);
+            window.location.href = url;
+        });
+
+        /* ── Print button ── */
+        $(document).on('click', '.lp_report', function (e) {
+            e.preventDefault();
+            var isApproved = $(this).attr('data-is_approve');
+
+            if (isApproved === 'true') {
+                var wogrnId    = $(this).attr('data-id');
+                var LpReportUrl = "{% url 'local_purchase_report' 0 %}".replace('0', wogrnId);
+                window.open(LpReportUrl, '_blank');
+            } else {
+                toastr.warning("Local Purchase is Not Approved.. Please Approve First !..");
+            }
+        });
+
+        //////////////
+        $(document).on('click', '.lp_delete', function () {
+            lineloaderstart();
+            modal_md("Delete LP List & Details", "{% url 'delete_local_purchase' %}?lp_id=" + $(this).attr('data-id'));
+            lineloaderstop();
+        });
+
+        //////////////
+        $(document).on('click', '.lp_unapprove', function (e) {
+            e.preventDefault();
+            var isApproved = $(this).attr('data-is_approve');
+            lineloaderstart();
+            if (isApproved === 'true') {
+                modal_md("Unapproved LP", "{% url 'unapproved_local_purchase' %}?lp_id=" + $(this).attr('data-id'));
+            } else {
+                toastr.warning("Local Purchase is Not Approved.. Please Approve First !..");
+            }
+            lineloaderstop();
+        });
+    });
+
+    /* ── Set default date range (today & 1 month ago) ── */
+    window.addEventListener("DOMContentLoaded", function () {
+        var today    = new Date();
+        var endYear  = today.getFullYear();
+        var endMonth = (today.getMonth() + 1).toString().padStart(2, '0');
+        var endDate  = today.getDate().toString().padStart(2, '0');
+        document.getElementById('op_end').value = endYear + '-' + endMonth + '-' + endDate;
+
+        var sixMonthsAgo = new Date(today);
+        sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 1);
+        if (sixMonthsAgo.getDate() != today.getDate()) { sixMonthsAgo.setDate(0); }
+
+        var startYear  = sixMonthsAgo.getFullYear();
+        var startMonth = (sixMonthsAgo.getMonth() + 1).toString().padStart(2, '0');
+        var startDate  = sixMonthsAgo.getDate().toString().padStart(2, '0');
+        document.getElementById('op_start').value = startYear + '-' + startMonth + '-' + startDate;
+    });
+
+    /* ── Branch options by org ── */
+    $(document).ready(function () {
+        updateBranchOptionsfilter();
+
+        $('#id_filter_org').change(function () {
+            updateBranchOptionsfilter();
+        });
+
+        function updateBranchOptionsfilter() {
+            var selectedFilterOrgId = $('#id_filter_org').val();
+            $.ajax({
+                url:    '/get_branch_options/',
+                method: 'GET',
+                data:   { org_id: selectedFilterOrgId },
+                success: function (data) {
+                    $('#id_filter_branch').empty();
+                    $.each(data.branch_list, function (index, branch) {
+                        $('#id_filter_branch').append(
+                            '<option value="' + branch.branch_id + '">' + branch.branch_name + '</option>'
+                        );
+                    });
+                    $('#id_filter_branch').trigger('change');
+                },
+                error: function (error) {
+                    console.error('Error fetching branch options:', error);
+                }
+            });
+        }
+    });
+
+    /* ── Page-load loader hide ── */
+    window.addEventListener("load", () => {
+        const loader = document.querySelector(".loader");
+        loader.classList.add("loader-hidden");
+    });
+
+    /* ── Status text swap (legacy elements) ── */
+    var elements = document.getElementsByClassName("status_appr_unapp");
+    for (var i = 0; i < elements.length; i++) {
+        if (elements[i].innerText === "True")  { elements[i].innerHTML = "Approved";  elements[i].classList.add("approved");  }
+        if (elements[i].innerText === "False") { elements[i].innerHTML = "Unapprove"; elements[i].classList.add("unapprove"); }
+    }
+
+    /* ── Loader helpers ── */
+    function startLoader() {
+        document.querySelector(".loader").classList.remove("loader-hidden");
+    }
+    function endLoader() {
+        var loader = document.querySelector(".loader");
+        loader.classList.remove("loader-hidden");
+        setTimeout(() => { loader.classList.add("loader-hidden"); }, 500);
+    }
+</script>
+{% endblock %}

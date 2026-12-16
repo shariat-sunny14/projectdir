@@ -1,0 +1,87 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales, Due &amp; Collection Report</title>
+    <link rel="stylesheet" href="{% static 'assets/boxicons-2.1.4/css/boxicons.min.css' %}">
+    <link rel="stylesheet" href="{% static 'sales_coll_report_style/css/sales_due_coll_report.css' %}?v=1">
+    <style>
+        @page { size: A4 landscape; margin: 10mm; }
+        body { margin: 0; background: #f3f7f6; font-family: 'Plus Jakarta Sans', 'Poppins', system-ui, sans-serif; }
+        .sdc-page { max-width: 1400px; margin: 0 auto; padding: 14px; background: #fff; }
+        .sdc-toolbar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: flex-end; gap: 8px; padding: 8px 14px; background: #0c2f2b; }
+        .sdc-toolbar button { border: 0; border-radius: 8px; padding: 6px 14px; font-weight: 600; cursor: pointer; background: linear-gradient(180deg, #129184 0%, #0f766e 100%); color: #fff; }
+        .sdc-meta { display: flex; justify-content: space-between; font-size: .68rem; color: #6b7c78; margin: .4rem 0 .6rem; }
+        .sdc-foot { display: flex; justify-content: space-between; font-size: .65rem; color: #6b7c78; margin-top: 1rem; border-top: 1px solid #dfe9e6; padding-top: .4rem; }
+        @media print { body { background: #fff; } .sdc-page { padding: 0; max-width: none; } }
+    </style>
+</head>
+<body>
+    <div class="sdc-toolbar sdc-noprint">
+        <button type="button" onclick="window.print()"><i class='bx bx-printer'></i> Print</button>
+        <button type="button" onclick="window.close()">Close</button>
+    </div>
+    <div class="sdc-page sdc-root">
+        <div class="sdc-print-head">
+            <div class="sdc-org" id="pOrg"></div>
+            <div class="sdc-org-sub" id="pAddr"></div>
+            <div class="sdc-org-sub" id="pContact"></div>
+            <div class="sdc-title">Sales, Due &amp; Collection Report</div>
+        </div>
+        <div class="sdc-meta">
+            <span>Branch: <b id="pBranch"></b></span>
+            <span>Period: <b id="pPeriod"></b></span>
+        </div>
+        <div id="pBody"><div class="sdc-loading">Loading…</div></div>
+        <div class="sdc-foot">
+            <span>Printed by: <b>{{ request.user.get_username }}</b></span>
+            <span>Printed on: <b id="pNow"></b></span>
+        </div>
+    </div>
+
+{% include 'after_close/ac_report_panel.html' %}
+    <script src="{% static 'sales_coll_report_style/js/sales_due_coll_report.js' %}?v=1"></script>
+    <script>
+        (function () {
+            var R = window.SDCReport;
+            var q = new URLSearchParams(window.location.search);
+            document.getElementById('pNow').textContent = new Date().toLocaleString('en-GB');
+
+            var body = new URLSearchParams();
+            body.append('org_id', q.get('org_id') || '');
+            body.append('branch_id', q.get('branch_id') || '');
+            body.append('due_from', q.get('due_from') || '');
+            body.append('due_to', q.get('due_to') || '');
+
+            fetch('/get_sales_due_collection_report/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/x-www-form-urlencoded' },
+                credentials: 'same-origin',
+                body: body.toString()
+            }).then(function (r) {
+                return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Report could not be loaded'); return j; });
+            }).then(function (d) {
+                document.getElementById('pOrg').textContent = d.org_name || '';
+                document.getElementById('pAddr').textContent = d.org_address || '';
+                var contact = [];
+                if (d.org_hotline) contact.push('Hotline: ' + d.org_hotline);
+                if (d.org_email) contact.push('Email: ' + d.org_email);
+                if (d.org_website) contact.push(d.org_website);
+                document.getElementById('pContact').textContent = contact.join('  |  ');
+                document.getElementById('pBranch').textContent = d.branch_name || '';
+                document.getElementById('pPeriod').textContent = d.due_from + '  to  ' + d.due_to;
+
+                var h = R.summaryHtml(d);
+                h += '<div class="sdc-print-section">Day-wise Summary</div>' + R.dayTable(d);
+                h += '<div class="sdc-print-section">This Period Bills</div>' + R.periodTable(d);
+                h += '<div class="sdc-print-section">Previous Due Collected (bills made before the period)</div>' + R.prevTable(d);
+                document.getElementById('pBody').innerHTML = h;
+            }).catch(function (e) {
+                document.getElementById('pBody').innerHTML = '<div class="sdc-warn">' + R.esc(e.message) + '</div>';
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+/* =====================================================================
+   Registered customer reports (Ledger Summary, Ledger Details, Dues,
+   Sales vs Purchase Comparison) - one shared premium look.
+   Data tables use class "rr-table" + data-tb-keep, so the shared
+   report_print script keeps their multi-row headers / rowspans as they are.
+   ===================================================================== */
+:root {
+    --rr-ink: #0f172a; --rr-ink2: #334155; --rr-mut: #64748b;
+    --rr-line: #e2e8f0; --rr-line2: #cbd5e1; --rr-head: #f1f5f9; --rr-head2: #e8edf3;
+    --rr-soft: #f8fafc; --rr-navy: #1e293b; --rr-red: #dc2626; --rr-green: #059669; --rr-blue: #2563eb;
+}
+
+/* title under the letterhead */
+.rr-title { text-align: center; margin: 6px 0 14px; }
+.rr-title span { display: block; font-size: 17px; font-weight: 800; color: var(--rr-ink); letter-spacing: .2px; }
+.rr-title small { display: block; font-size: 10.5px; color: var(--rr-mut); text-transform: uppercase; letter-spacing: 1.6px; margin-top: 2px; }
+
+/* date range / filter bar (screen only) */
+.rr-bar { display: flex; justify-content: flex-end; align-items: center; gap: 14px; flex-wrap: wrap;
+          background: var(--rr-soft); border: 1px solid var(--rr-line); border-radius: 10px; padding: 9px 14px; margin-bottom: 14px; }
+.rr-bar label { font-size: 11px; font-weight: 700; color: var(--rr-mut); text-transform: uppercase; letter-spacing: .5px; margin: 0 6px 0 0; }
+.rr-bar .rr-field { display: flex; align-items: center; }
+.rr-bar input { height: 32px; border: 1px solid var(--rr-line2); border-radius: 6px; padding: 2px 10px; font-size: 13px; width: 140px; background: #fff; }
+
+/* customer strip */
+.rr-cus { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--rr-line); border-radius: 10px;
+          overflow: hidden; margin-bottom: 14px; background: #fff; }
+.rr-cus > div { padding: 8px 14px; border-right: 1px solid var(--rr-line); }
+.rr-cus > div:nth-child(4n) { border-right: 0; }
+.rr-cus .k { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--rr-mut); font-weight: 700; }
+.rr-cus .v { font-size: 13px; font-weight: 700; color: var(--rr-ink); margin-top: 1px; overflow-wrap: anywhere; }
+.rr-cus .wide { grid-column: 1 / -1; border-top: 1px solid var(--rr-line); border-right: 0; }
+.rr-cus .wide .v { font-weight: 600; }
+
+/* section heading */
+.rr-sec { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; color: var(--rr-ink2);
+          margin: 4px 0 10px; display: flex; align-items: center; gap: 10px; break-after: avoid; page-break-after: avoid; }
+.rr-sec::after { content: ""; flex: 1; height: 1px; background: var(--rr-line); }
+
+/* ---------------- data table ---------------- */
+table.rr-table { width: 100%; border-collapse: collapse !important; font-size: 11.5px; color: var(--rr-ink); background: #fff; margin: 0 0 8px; }
+table.rr-table, table.rr-table thead, table.rr-table tbody, table.rr-table tfoot, table.rr-table tr { border: 0 !important; background: transparent; }
+table.rr-table th, table.rr-table td { border: 1px solid var(--rr-line) !important; padding: 6px 8px !important; vertical-align: middle; }
+table.rr-table thead th { background: var(--rr-head) !important; color: var(--rr-ink2) !important; font-size: 10.5px; font-weight: 700;
+                          text-transform: uppercase; letter-spacing: .4px; text-align: center !important; vertical-align: middle !important;
+                          border-color: var(--rr-line2) !important; }
+table.rr-table thead tr:first-child th[colspan] { background: var(--rr-head2) !important; }
+table.rr-table thead { display: table-header-group; }
+table.rr-table tbody td { background: #fff; }
+table.rr-table tr { break-inside: avoid; page-break-inside: avoid; }
+table.rr-table td.c { text-align: center; white-space: nowrap; }
+table.rr-table td.l { text-align: left; }
+table.rr-table td.r { text-align: right; }
+table.rr-table td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.rr-table td.grp { background: #fcfdfe; }
+table.rr-table tr.g-first > td { border-top: 1.5px solid var(--rr-line2) !important; }
+table.rr-table td.b { font-weight: 700; }
+table.rr-table .z { color: #a3adbb; }
+table.rr-table .neg { color: var(--rr-red); }
+.rr-head { display: block; font-weight: 700; color: var(--rr-ink); }
+.rr-sub { display: block; font-size: 10.5px; color: var(--rr-mut); margin-top: 1px; }
+.rr-item { text-align: left; color: var(--rr-ink2); }
+.rr-muted { color: var(--rr-mut); font-style: italic; }
+.rr-desc { text-align: left; color: var(--rr-mut); font-size: 11px; }
+.rr-pm { display: inline-block; font-size: 10px; font-weight: 600; color: var(--rr-ink2); border: 1px solid var(--rr-line2);
+         border-radius: 4px; padding: 1px 6px; white-space: nowrap; background: #fff; }
+.rr-pm.na { color: #a3adbb; border-color: var(--rr-line); }
+.rr-doc { font-weight: 700; white-space: nowrap; }
+
+/* totals */
+table.rr-table tr.rr-total > td { background: var(--rr-soft) !important; font-weight: 800; border-top: 2px solid var(--rr-ink2) !important; }
+table.rr-table tr.rr-total + tr.rr-total > td { border-top: 1px solid var(--rr-line) !important; }
+table.rr-table tr.rr-total > td.lbl { text-align: right; text-transform: uppercase; font-size: 10.5px; letter-spacing: .5px; color: var(--rr-ink2); }
+table.rr-table tr.rr-grand > td { background: var(--rr-navy) !important; color: #fff !important; font-weight: 800; font-size: 12.5px; border-color: var(--rr-navy) !important; }
+table.rr-table tr.rr-grand > td.lbl { text-align: right; text-transform: uppercase; font-size: 10.5px; letter-spacing: .6px; }
+table.rr-table td.rr-empty { text-align: center; color: var(--rr-mut); padding: 30px 10px !important; }
+
+/* wide tables (Dues) */
+table.rr-table.rr-compact { font-size: 10.5px; }
+table.rr-table.rr-compact th, table.rr-table.rr-compact td { padding: 5px 5px !important; }
+table.rr-table.rr-compact thead th { font-size: 9.5px; letter-spacing: .2px; }
+
+@media print {
+    @page { size: legal landscape; }
+    .rr-bar, .no-print { display: none !important; }
+    table.rr-table { font-size: 10px; }
+    table.rr-table th, table.rr-table td { padding: 4px 5px !important; }
+    table.rr-table.rr-compact { font-size: 9px; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* breathing room on screen (these pages have no outer wrapper) */
+@media screen { body > main { padding: 0 16px 24px; } }
+
+/* print: signature once at the end of the statement (not floating over table rows), no Print button */
+@media print {
+    /* higher specificity: tbox_report.css is moved to the end of <head> and its
+       "position: fixed; bottom: 2mm; background: #fff" rule used to win, so the white
+       signature box sat on top of the "Current Balance till today" row.
+       No "main" in the selector: the Print button swaps <body> for main's content. */
+    html body.tb-report .tb-sign.tb-print-only,
+    html body.tb-report main .tb-sign.tb-print-only {
+        position: static !important; left: auto !important; right: auto !important; bottom: auto !important;
+        background: transparent !important; margin: 14px 6px 0 !important;
+        padding-top: 17mm !important;   /* room for the digital signature, inside the row so it never splits from its line */
+        break-inside: avoid; page-break-inside: avoid;
+    }
+    body.tb-report main { padding-bottom: 0 !important; }
+    .printPOBtn, #receipt_print { display: none !important; }
+}
+
+/* printing user's digital signature, sitting on the "Prepared By" line */
+.tb-sign > div { position: relative; }
+.tb-sign .rr-sign-img {
+    position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%);
+    max-width: 100%; max-height: 15mm; width: auto; height: auto; object-fit: contain;
+}
+
+/* print: a long invoice (many item lines = tall rowspan group) may break across pages.
+   With "break-inside: avoid" on every row Chrome pushed the whole group (and the table)
+   to the next page, leaving page 1 blank. */
+@media print {
+    table.rr-table tr { break-inside: auto; page-break-inside: auto; }
+}
+
+/* spacer that pushes the signature row down to the bottom of the last page (reg_reports.js) */
+.rr-sign-spacer { display: none; }
+/* the transparent border stops margins collapsing through the spacer, so measuring it at 0 px height is exact */
+@media print { .rr-sign-spacer { display: block; width: 100%; border-top: 1px solid transparent; } }

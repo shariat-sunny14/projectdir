@@ -1,0 +1,1256 @@
+/* ===== Google Font Import ===== */
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,340;9..144,480;9..144,600&family=Inter:wght@400;500;600&display=swap');
+
+:root {
+    --bg-1: #060504;
+    --bg-2: #14100a;
+    --gold-dim: #7a6a4d;
+    --gold: #cba360;
+    --gold-bright: #f0cd8a;
+    --cream: #f3ead9;
+    --muted: #8c8270;
+    --field-bg: rgba(255, 250, 240, 0.035);
+    --field-border: rgba(203, 163, 96, 0.26);
+    --shade-off: #948870;
+    --shade-on: #f7ecd8;
+    --brass: linear-gradient(180deg, #e9dcbc, #c7b48a);
+    --brass-off: linear-gradient(180deg, #b8ab8c, #8e816a);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    background: radial-gradient(ellipse 90% 70% at 50% 8%, var(--bg-2) 0%, var(--bg-1) 62%);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--cream);
+    min-height: 100vh;
+    position: relative;
+}
+
+/* subtle film grain + vignette for depth */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.045;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    z-index: 50;
+}
+
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(0,0,0,0) 0%, rgba(0,0,0,0.55) 100%);
+    z-index: 1;
+}
+
+/* ---------- Full-viewport stage ---------- */
+.auth-frame {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    overflow: hidden;
+}
+
+/* faint concentric halo behind everything, centred on the lamp — reads as
+   a premium proscenium rather than an empty black void */
+.auth-frame::before {
+    content: "";
+    position: absolute;
+    left: min(40%, 500px);
+    bottom: -10%;
+    transform: translateX(-50%);
+    width: 1100px;
+    height: 1100px;
+    max-width: 160vw;
+    border-radius: 50%;
+    background:
+        repeating-radial-gradient(circle,
+            rgba(203, 163, 96, 0.05) 0px,
+            rgba(203, 163, 96, 0.05) 1px,
+            transparent 1px,
+            transparent 68px);
+    opacity: 0.5;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* ---------- Ambient drifting motes ---------- */
+.ambient {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.mote {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(240, 205, 138, 0.55);
+    box-shadow: 0 0 10px 2px rgba(240, 205, 138, 0.35);
+    opacity: 0;
+    animation: drift 14s ease-in-out infinite;
+}
+
+.m1 { left: 22%; top: 70%; animation-duration: 16s; animation-delay: 0s; }
+.m2 { left: 68%; top: 60%; animation-duration: 19s; animation-delay: 2.5s; }
+.m3 { left: 45%; top: 80%; animation-duration: 13s; animation-delay: 5s; }
+.m4 { left: 80%; top: 75%; animation-duration: 21s; animation-delay: 1s; }
+.m5 { left: 58%; top: 50%; animation-duration: 17s; animation-delay: 3.5s; width: 3px; height: 3px; }
+.m6 { left: 35%; top: 55%; animation-duration: 23s; animation-delay: 7s; width: 4px; height: 4px; }
+
+@keyframes drift {
+    0%   { opacity: 0; transform: translateY(0) translateX(0); }
+    12%  { opacity: 0.7; }
+    50%  { transform: translateY(-140px) translateX(18px); }
+    88%  { opacity: 0.5; }
+    100% { opacity: 0; transform: translateY(-260px) translateX(-14px); }
+}
+
+/* ---------- Top-left: contact card ---------- */
+.contact-card {
+    position: absolute;
+    top: 30px;
+    left: 30px;
+    z-index: 6;
+    width: 262px;
+    max-width: calc(100vw - 60px);
+    padding: 24px 22px 24px;
+    border-radius: 12px;
+    border: 1px solid rgba(203, 163, 96, 0.2);
+    background:
+        linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)),
+        rgba(17, 14, 10, 0.5);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255,255,255,0.05);
+    opacity: 0;
+    transform: translateY(-12px);
+    pointer-events: none;
+    transition: opacity 650ms cubic-bezier(.22,1,.36,1), transform 650ms cubic-bezier(.22,1,.36,1);
+}
+
+#stage.lit .contact-card {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.contact-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 16%; right: 16%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(203,163,96,0.55), transparent);
+}
+
+.contact-mark {
+    position: absolute;
+    top: -13px;
+    left: 22px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 13px;
+    color: #1c1508;
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+    box-shadow: 0 4px 14px -3px rgba(203, 163, 96, 0.65);
+}
+
+.contact-title {
+    font-family: 'Fraunces', serif;
+    font-optical-sizing: auto;
+    font-weight: 480;
+    font-size: 17px;
+    margin: 6px 0 16px;
+    color: var(--gold-bright);
+}
+
+.contact-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+}
+
+.contact-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--cream);
+    opacity: 0.88;
+}
+
+.contact-icon {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(203, 163, 96, 0.3);
+    background: rgba(203, 163, 96, 0.07);
+}
+
+.contact-icon i {
+    font-size: 14px;
+    color: var(--gold);
+}
+
+.contact-follow {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(203, 163, 96, 0.14);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 11.5px;
+    color: var(--muted);
+}
+
+.contact-follow a {
+    color: var(--gold);
+    font-size: 21px;
+    line-height: 0;
+    display: flex;
+    transition: color 180ms ease, transform 180ms ease;
+}
+
+.contact-follow a:hover {
+    color: var(--gold-bright);
+    transform: translateY(-1px);
+}
+
+/* ---------- Center: login panel ---------- */
+.panel-col {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 24px min(9%, 90px) 24px 24px;
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+    pointer-events: none;
+    transition: opacity 700ms cubic-bezier(.22,1,.36,1), transform 700ms cubic-bezier(.22,1,.36,1);
+}
+
+#stage.lit .panel-col {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+}
+
+.panel {
+    width: min(340px, 100%);
+    padding: 44px 36px 36px;
+    border-radius: 16px;
+    position: relative;
+    border: 1px solid rgba(203, 163, 96, 0.24);
+    background:
+        linear-gradient(165deg, rgba(255,255,255,0.055), rgba(255,255,255,0.012)),
+        rgba(16, 13, 9, 0.58);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 30px 80px -22px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
+.panel::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 18%; right: 18%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
+    opacity: 0.7;
+}
+
+.panel-crest {
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 30px;
+    height: 30px;
+    display: flex;
+    background: var(--bg-1);
+    border-radius: 50%;
+}
+
+.panel h1 {
+    font-family: 'Fraunces', serif;
+    font-optical-sizing: auto;
+    font-weight: 600;
+    font-size: 30px;
+    margin: 6px 0 6px;
+    color: var(--cream);
+    text-align: center;
+}
+
+.panel .sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 30px;
+    text-align: center;
+}
+
+.field {
+    margin-bottom: 20px;
+    position: relative;
+}
+
+.field label {
+    display: block;
+    font-size: 10.5px;
+    color: var(--gold-dim);
+    margin-bottom: 7px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.field input,
+.field select {
+    width: 100%;
+    padding: 11px 2px;
+    background: var(--field-bg);
+    border: none;
+    border-bottom: 1px solid var(--field-border);
+    color: var(--cream);
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 250ms ease, background 250ms ease;
+}
+
+.field select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    cursor: pointer;
+    padding-right: 20px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%23cba360' stroke-width='1.3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 2px center;
+}
+
+.field select option {
+    background: var(--bg-2);
+    color: var(--cream);
+}
+
+.field input::placeholder {
+    color: #5f5847;
+}
+
+.field input:focus,
+.field select:focus {
+    border-color: var(--gold-bright);
+    background: rgba(255, 250, 240, 0.05);
+}
+
+.field-password .showHidePw {
+    position: absolute;
+    right: 2px;
+    bottom: 11px;
+    color: var(--gold-dim);
+    font-size: 18px;
+    cursor: pointer;
+    transition: color 180ms ease;
+}
+
+.field-password .showHidePw:hover {
+    color: var(--gold-bright);
+}
+
+.signin {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+    border: none;
+    border-radius: 6px;
+    color: #201808;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: 0 8px 24px -8px rgba(203, 163, 96, 0.6), inset 0 1px 0 rgba(255,255,255,0.35);
+    transition: filter 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.signin i {
+    font-size: 16px;
+    transition: transform 180ms ease;
+}
+
+.signin:hover {
+    filter: brightness(1.05);
+    box-shadow: 0 10px 30px -6px rgba(203, 163, 96, 0.75), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+
+.signin:hover i {
+    transform: translateX(3px);
+}
+
+.signin:active {
+    transform: translateY(1px);
+}
+
+.signin:focus-visible,
+.showHidePw:focus-visible,
+.pull-hit:focus-visible {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 3px;
+}
+
+/* =====================================================================
+   Bottom: the lamp + pull cord  (v7 — brass, silk and black marble)
+   - pleated silk dome with gilt piping, a gilded rim and a bead fringe
+   - turned finial (the small knob on top), stem knuckles, bell base
+     with an inlaid gem, black-marble plinth with a gold edge
+   - beaded pull chain with a teardrop pendant
+   - soft cone of light when it is switched on
+   All colours come from the variables below, so the replica login page
+   (#stage.is-replica) gets its own silver + aqua lamp from the same code.
+   The lamp BODY never moves. The .shade box keeps its size and dome
+   curve, because the snow (login_weather.js) piles up on that shape.
+   ===================================================================== */
+.lamp-illustration {
+    position: absolute;
+    left: min(40%, 500px);
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 350px;
+    padding-bottom: 12.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 8;
+
+    /* ---- main lamp: warm brass + parchment silk ---- */
+    --metal: linear-gradient(90deg, #3e2f16 0%, #7a5c2e 14%, #c9a463 30%, #fff3d0 42%, #f2d595 50%, #b48c4c 66%, #6e5229 84%, #33270f 100%);
+    --metal-ball: radial-gradient(circle at 34% 30%, #fffbe9 0%, #f3d89c 22%, #c39a55 52%, #6f5228 82%, #3a2b12 100%);
+    --metal-edge: #c9a463;
+    --metal-hi: #fff0c4;
+    --metal-mid: #e2bd74;
+    --metal-lo: #8f6a32;
+    --silk-off: linear-gradient(180deg, #4b4030 0%, #3a3125 55%, #282117 100%);
+    --silk-on: radial-gradient(ellipse 75% 95% at 50% 110%, #ffffff 0%, #fff6e2 32%, rgba(255, 242, 214, 0) 75%),
+               linear-gradient(180deg, #fbeccb 0%, #f7e0b0 55%, #efcb8a 100%);
+    --silk-edge-on: rgba(170, 110, 40, 0.28);
+    --lip-on: radial-gradient(ellipse 60% 80% at 50% 35%, #fffaf0 0%, #ffe6b0 35%, #f2c57a 70%, #c99248 100%);
+    --light: 255, 220, 150;          /* r, g, b of the lamp light */
+    --gem: radial-gradient(circle at 35% 30%, #ffd9b0 0%, #e0782f 30%, #8a2c0c 75%, #3d1004 100%);
+    --gem-glow: rgba(255, 140, 60, 0.6);
+    --brass-dim: brightness(0.6) saturate(0.75);
+    --brass-lit: brightness(1) saturate(1);
+}
+
+/* ---- replica lamp: brushed platinum + cool aqua glass ---- */
+#stage.is-replica .lamp-illustration {
+    --metal: linear-gradient(90deg, #1c2326 0%, #4c5a5f 14%, #9fb1b6 30%, #ffffff 42%, #d6e4e7 50%, #8a9ca1 66%, #46555a 84%, #161c1e 100%);
+    --metal-ball: radial-gradient(circle at 34% 30%, #ffffff 0%, #dbe8eb 22%, #95a9ae 52%, #4a5a5f 82%, #1e2628 100%);
+    --metal-edge: #9fb7bc;
+    --metal-hi: #ffffff;
+    --metal-mid: #c3d5d9;
+    --metal-lo: #5d7076;
+    --silk-off: linear-gradient(180deg, #2c3c40 0%, #223034 55%, #172124 100%);
+    --silk-on: radial-gradient(ellipse 75% 95% at 50% 110%, #ffffff 0%, #effcfd 32%, rgba(230, 250, 252, 0) 75%),
+               linear-gradient(180deg, #e3f7f9 0%, #c9eef2 55%, #9fdde5 100%);
+    --silk-edge-on: rgba(30, 120, 135, 0.3);
+    --lip-on: radial-gradient(ellipse 60% 80% at 50% 35%, #ffffff 0%, #dcf8fb 35%, #9be3ec 70%, #4fb3c1 100%);
+    --light: 175, 232, 240;
+    --gem: radial-gradient(circle at 35% 30%, #d9fbff 0%, #39c7d8 30%, #0b6474 75%, #032a31 100%);
+    --gem-glow: rgba(60, 210, 230, 0.6);
+}
+
+.floor-glow {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 460px;
+    height: 86px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(var(--light), 0.32) 0%, rgba(var(--light), 0) 72%);
+    opacity: 0;
+    transition: opacity 900ms ease;
+}
+
+#stage.lit .floor-glow { opacity: 1; }
+
+.glow {
+    position: absolute;
+    top: -80px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 540px;
+    height: 540px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(var(--light), 0.42) 0%, rgba(var(--light), 0.12) 34%, rgba(var(--light), 0) 66%);
+    opacity: 0;
+    filter: blur(2px);
+    transition: opacity 900ms ease;
+    pointer-events: none;
+}
+
+#stage.lit .glow { opacity: 1; }
+
+/* fixed, motionless lamp body */
+.lamp {
+    position: relative;
+    width: 230px;
+}
+
+/* metal parts share one finish; "off" is the same metal, dimmed */
+.finial, .shade-trim, .shade-fringe, .neck, .base, .foot, .cord, .pull {
+    filter: var(--brass-dim);
+    transition: filter 700ms ease;
+}
+#stage.lit .finial, #stage.lit .shade-trim, #stage.lit .shade-fringe,
+#stage.lit .neck, #stage.lit .base, #stage.lit .foot,
+#stage.lit .cord, #stage.lit .pull {
+    filter: var(--brass-lit);
+}
+
+/* ---------- light cone (only when lit) ---------- */
+.light-cone {
+    position: absolute;
+    top: 106px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 440px;
+    height: 300px;
+    filter: blur(10px);
+    opacity: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    transition: opacity 900ms ease;
+    z-index: 0;
+}
+.light-cone::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(27% 0, 73% 0, 100% 100%, 0 100%);
+    background: linear-gradient(180deg, rgba(var(--light), 0.42) 0%, rgba(var(--light), 0.14) 45%, rgba(var(--light), 0) 92%);
+}
+#stage.lit .light-cone { opacity: 1; }
+
+/* ---------- finial: the small knob on top (main <-> replica switch) ---------- */
+.finial {
+    width: 15px;
+    height: 15px;
+    margin: 0 auto -3px;
+    position: relative;
+    z-index: 4;
+    border-radius: 50%;
+    background: var(--metal-ball);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+}
+.finial::before {           /* tiny spire with a bead on top */
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -9px;
+    width: 3px;
+    height: 10px;
+    transform: translateX(-50%);
+    border-radius: 2px 2px 1px 1px;
+    background: var(--metal);
+    box-shadow: 0 -2px 0 0.5px var(--metal-mid);
+}
+.finial::after {            /* invisible, larger tap target */
+    content: "";
+    position: absolute;
+    inset: -12px -12px -6px -12px;
+    border-radius: 50%;
+}
+.finial-collar {
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    width: 34px;
+    height: 8px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background:
+        radial-gradient(ellipse 50% 60% at 50% 30%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 70%),
+        var(--metal);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.finial:hover { filter: var(--brass-lit) brightness(1.08); }
+
+/* ---------- shade: pleated silk dome ---------- */
+.shade {
+    width: 214px;
+    height: 92px;
+    margin: 0 auto;
+    border-radius: 214px 214px 14px 14px / 130px 130px 14px 14px;
+    background: var(--silk-off);
+    position: relative;
+    z-index: 2;
+    overflow: hidden;
+    box-shadow:
+        inset 0 1px 0 rgba(215, 228, 255, 0.22),
+        0 -3px 22px -8px rgba(170, 190, 235, 0.22),
+        0 14px 30px -14px rgba(0, 0, 0, 0.8);
+    transition: box-shadow 900ms ease;
+}
+
+.shade-lit {
+    position: absolute;
+    inset: 0;
+    background: var(--silk-on);
+    opacity: 0;
+    transition: opacity 900ms ease;
+}
+#stage.lit .shade-lit { opacity: 1; }
+
+/* fine pleats fanning out from the crown */
+.shade-pleats {
+    position: absolute;
+    inset: 0;
+    background: repeating-conic-gradient(from 180deg at 50% -130%,
+        rgba(0, 0, 0, 0.2) 0deg 1deg,
+        rgba(255, 255, 255, 0.06) 1deg 2deg);
+    mix-blend-mode: overlay;
+    opacity: 0.75;
+    transition: opacity 900ms ease;
+}
+#stage.lit .shade-pleats { opacity: 0.4; }
+
+/* gilt piping that follows the curve of the dome */
+.shade-piping {
+    position: absolute;
+    left: 9%;
+    right: 9%;
+    top: 16px;
+    height: 104px;
+    border-radius: 50%;
+    border-top: 1.5px solid var(--metal-edge);
+    opacity: 0.55;
+    z-index: 3;
+    transition: opacity 900ms ease;
+}
+.shade-piping::after {      /* second, finer line just under it */
+    content: "";
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    top: 4px;
+    height: 100px;
+    border-radius: 50%;
+    border-top: 1px solid var(--metal-edge);
+    opacity: 0.55;
+}
+#stage.lit .shade-piping { opacity: 0.85; }
+
+/* soft sheen up top-left */
+.shade::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 26px;
+    width: 46%;
+    height: 34%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 70%);
+    filter: blur(3px);
+    z-index: 2;
+    pointer-events: none;
+}
+/* rounded volume: darker towards both sides */
+.shade::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 24%, rgba(0, 0, 0, 0) 64%, rgba(0, 0, 0, 0.52) 100%);
+    z-index: 2;
+    pointer-events: none;
+}
+#stage.lit .shade::after {
+    background: linear-gradient(90deg, var(--silk-edge-on) 0%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0) 70%, var(--silk-edge-on) 100%);
+}
+
+/* stitched line just above the rim */
+.shade-seam {
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    bottom: 15px;
+    height: 0;
+    border-top: 1px dashed var(--metal-edge);
+    opacity: 0.45;
+    z-index: 3;
+}
+
+/* gilded rim band with a fine raised bead in the middle */
+.shade-trim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 11px;
+    z-index: 3;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0) 0 4px, rgba(0, 0, 0, 0.35) 4px 5px, rgba(255, 255, 255, 0.55) 5px 6px, rgba(255, 255, 255, 0) 6px),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.4) 100%),
+        var(--metal);
+    border-top: 1px solid rgba(20, 14, 6, 0.55);
+}
+
+#stage.lit .shade {
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.5),
+        0 0 46px 8px rgba(var(--light), 0.38),
+        0 12px 80px 16px rgba(var(--light), 0.28);
+}
+
+/* tiny bead fringe hanging from the rim */
+.shade-fringe {
+    position: absolute;
+    top: 103px;
+    left: 50%;
+    width: 206px;
+    height: 9px;
+    transform: translateX(-50%);
+    z-index: 3;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 50% 50%, var(--metal-hi) 0, var(--metal-mid) 1.2px, var(--metal-lo) 1.8px, rgba(0, 0, 0, 0) 2.2px) 0 4px / 7px 5px repeat-x,
+        linear-gradient(90deg, rgba(0, 0, 0, 0) 3px, var(--metal-lo) 3px 4px, rgba(0, 0, 0, 0) 4px) 0 0 / 7px 6px repeat-x;
+}
+
+/* ---------- underside of the shade, seen from just below ---------- */
+.shade-lip {
+    position: relative;
+    z-index: 1;
+    width: 196px;
+    height: 16px;
+    margin: -8px auto 0;
+    border-radius: 50%;
+    background: radial-gradient(ellipse 60% 70% at 50% 40%, #1d1912 0%, #0f0c08 70%, #080604 100%);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+}
+.shade-lip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--lip-on);
+    opacity: 0;
+    transition: opacity 900ms ease;
+}
+#stage.lit .shade-lip::after { opacity: 1; }
+
+.bulb-glow {
+    position: absolute;
+    left: 50%;
+    top: 3px;
+    width: 64px;
+    height: 12px;
+    transform: translateX(-50%);
+    z-index: 1;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, #ffffff 0%, rgba(var(--light), 0.9) 35%, rgba(var(--light), 0) 75%);
+    opacity: 0;
+    transition: opacity 900ms ease;
+    pointer-events: none;
+}
+#stage.lit .bulb-glow { opacity: 1; }
+
+/* ---------- stem ---------- */
+.neck {
+    width: 10px;
+    height: 100px;
+    margin: -2px auto 0;
+    background: var(--metal);
+    position: relative;
+    z-index: 1;
+}
+.neck::before,
+.neck::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--metal);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+.neck::before { top: 0; width: 18px; height: 6px; border-radius: 0 0 4px 4px; }
+.neck::after  { bottom: -1px; width: 16px; height: 8px; border-radius: 6px 6px 0 0; }
+
+/* knurled knuckles */
+.neck-ring {
+    position: absolute;
+    left: 50%;
+    top: 28%;
+    transform: translateX(-50%);
+    width: 22px;
+    height: 11px;
+    border-radius: 5px;
+    background:
+        repeating-linear-gradient(180deg, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.22) 2px 3px),
+        var(--metal);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.neck-ring-low {
+    top: auto;
+    bottom: 18%;
+    width: 15px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--metal);
+}
+
+/* ---------- bell base with an inlaid gem ---------- */
+.base {
+    position: relative;
+    z-index: 2;
+    width: 88px;
+    height: 28px;
+    margin: 0 auto;
+    border-radius: 44px 44px 5px 5px / 28px 28px 5px 5px;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 35%, rgba(0, 0, 0, 0.32) 100%),
+        var(--metal);
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+}
+.base::after {              /* fine bead line round the bell */
+    content: "";
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    bottom: 4px;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.35);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.base-gem {
+    position: absolute;
+    left: 50%;
+    top: 10px;
+    width: 9px;
+    height: 9px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: var(--gem);
+    box-shadow: 0 0 0 1.5px var(--metal-edge), 0 0 0 2.5px rgba(0, 0, 0, 0.35);
+    transition: box-shadow 900ms ease;
+}
+#stage.lit .base-gem {
+    box-shadow: 0 0 0 1.5px var(--metal-edge), 0 0 0 2.5px rgba(0, 0, 0, 0.35), 0 0 8px 1px var(--gem-glow);
+}
+
+/* ---------- black-marble plinth with a metal edge ---------- */
+.foot {
+    position: relative;
+    z-index: 1;
+    width: 172px;
+    height: 17px;
+    margin: 0 auto;
+    border-radius: 0 0 86px 86px / 0 0 8px 8px;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.55) 100%),
+        repeating-linear-gradient(118deg, rgba(255, 255, 255, 0) 0 11px, rgba(255, 255, 255, 0.08) 11px 12px, rgba(255, 255, 255, 0) 12px 27px),
+        #17140f;
+    box-shadow: inset 0 -2px 0 var(--metal-edge), 0 4px 10px -2px rgba(0, 0, 0, 0.6);
+}
+.foot::before {             /* top face, polished, with a metal ring */
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -8px;
+    height: 16px;
+    border-radius: 50%;
+    background:
+        radial-gradient(ellipse 45% 60% at 40% 35%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 70%),
+        repeating-linear-gradient(140deg, rgba(255, 255, 255, 0) 0 14px, rgba(255, 255, 255, 0.07) 14px 15px, rgba(255, 255, 255, 0) 15px 31px),
+        radial-gradient(ellipse at 50% 40%, #3a342b 0%, #1b1712 60%, #0d0b08 100%);
+    box-shadow: inset 0 0 0 1.5px var(--metal-edge), inset 0 -2px 3px rgba(0, 0, 0, 0.6);
+}
+#stage.lit .foot::before {
+    background:
+        radial-gradient(ellipse 45% 60% at 50% 30%, rgba(var(--light), 0.35), rgba(var(--light), 0) 70%),
+        repeating-linear-gradient(140deg, rgba(255, 255, 255, 0) 0 14px, rgba(255, 255, 255, 0.07) 14px 15px, rgba(255, 255, 255, 0) 15px 31px),
+        radial-gradient(ellipse at 50% 40%, #3a342b 0%, #1b1712 60%, #0d0b08 100%);
+}
+
+.lamp-shadow {
+    width: 240px;
+    height: 16px;
+    margin: -6px auto 0;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 70%);
+    pointer-events: none;
+}
+
+/* ---------- beaded pull chain with a teardrop pendant ---------- */
+.cord-anchor {
+    position: absolute;
+    top: 108px;
+    left: 182px;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    touch-action: none;
+    z-index: 3;
+}
+
+.cord {
+    width: 4px;
+    height: 64px;              /* matches REST_HEIGHT in the template script */
+    background: radial-gradient(circle at 50% 50%, var(--metal-hi) 0, var(--metal-mid) 1.1px, var(--metal-lo) 1.7px, rgba(0, 0, 0, 0) 2.1px) center top / 4px 5px repeat-y;
+    transform-origin: top center;
+    transition: height 260ms cubic-bezier(.34,1.56,.64,1), filter 700ms ease;
+}
+
+.cord-anchor.dragging .cord { transition: filter 700ms ease; }
+
+.pull-hit {
+    width: 54px;
+    height: 54px;
+    margin-top: -24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    border-radius: 50%;
+}
+
+.cord-anchor.dragging .pull-hit { cursor: grabbing; }
+
+.pull {
+    position: relative;
+    width: 15px;
+    height: 23px;
+    margin-top: 4px;
+    border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%;
+    background: var(--metal-ball);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55), inset 0 -2px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 260ms cubic-bezier(.34,1.56,.64,1), filter 700ms ease, box-shadow 700ms ease;
+}
+.pull::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -4px;
+    width: 7px;
+    height: 6px;
+    transform: translateX(-50%);
+    border-radius: 3px 3px 2px 2px;
+    background: var(--metal);
+}
+/* gentle "pull me" pulse while the lamp is off */
+.pull::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+    border: 1px solid var(--metal-edge);
+    opacity: 0;
+    animation: pullPulse 2.8s ease-out infinite;
+}
+#stage.lit .pull::after { animation: none; opacity: 0; }
+@keyframes pullPulse {
+    0%   { opacity: 0;   transform: scale(0.7); }
+    20%  { opacity: 0.9; }
+    100% { opacity: 0;   transform: scale(1.6); }
+}
+
+.cord-anchor.dragging .pull { transition: filter 700ms ease, box-shadow 700ms ease; }
+
+#stage.lit .pull {
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), 0 0 14px 2px rgba(var(--light), 0.55);
+}
+
+.pull-hit:hover .pull { filter: brightness(1.15); }
+
+.hint {
+    margin-top: 10px;
+    font-size: 10px;
+    letter-spacing: 0.07em;
+    color: var(--muted);
+    white-space: nowrap;
+    text-align: center;
+    text-transform: uppercase;
+    opacity: 0.7;
+    user-select: none;
+}
+
+/* ---------- Footer ---------- */
+.footer {
+    position: absolute;
+    right: 22px;
+    bottom: 14px;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.footer p {
+    margin: 0;
+    font-size: 0.68rem;
+    letter-spacing: 0.01em;
+}
+
+.text-muted {
+    color: var(--muted) !important;
+}
+
+/* ---------- Autofill fix ---------- */
+input:-webkit-autofill,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+    background-color: transparent !important;
+    -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+    -webkit-text-fill-color: var(--cream) !important;
+    transition: background-color 9999s ease-in-out 0s !important;
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .mote { animation: none; opacity: 0; }
+    .contact-card, .panel-col, .floor-glow, .glow, .shade, .shade-lit, .shade-lip::after,
+    .shade-pleats, .shade-piping, .light-cone, .finial, .shade-trim, .shade-fringe,
+    .neck, .base, .base-gem, .foot, .cord, .pull, .bulb-glow {
+        transition-duration: 1ms !important;
+    }
+    .pull::after { animation: none; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 720px) {
+    .contact-card {
+        top: 18px;
+        left: 18px;
+        width: 220px;
+        padding: 18px 18px 20px;
+    }
+
+    .panel-col {
+        justify-content: center;
+        padding: 24px;
+    }
+
+    .lamp-illustration {
+        left: 50%;
+        width: 260px;
+        transform: translateX(-50%) scale(0.86);
+        transform-origin: bottom center;
+    }
+
+    .panel {
+        padding: 34px 26px 30px;
+    }
+
+    .footer {
+        right: 16px;
+        bottom: 10px;
+    }
+}
+
+@media (max-width: 420px) {
+    .contact-card {
+        width: calc(100vw - 36px);
+    }
+}
+
+/* =====================================================================
+   v5: copyright shows with the lamp, contact grid at the bottom,
+   weather scenes (snow / rain + lightning) and the umbrella rabbit
+   ===================================================================== */
+
+/* copyright only when the lamp is on */
+.footer {
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 650ms cubic-bezier(.22,1,.36,1) 150ms, transform 650ms cubic-bezier(.22,1,.36,1) 150ms;
+    z-index: 7;
+}
+#stage.lit .footer { opacity: 1; transform: translateY(0); }
+
+/* ---------- bottom contact grid ---------- */
+.contact-strip {
+    position: absolute;
+    left: 24px;
+    bottom: 18px;
+    z-index: 7;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, auto));
+    gap: 10px;
+    max-width: calc(100% - 470px);
+    opacity: 0;
+    transform: translateY(14px);
+    pointer-events: none;
+    transition: opacity 650ms cubic-bezier(.22,1,.36,1), transform 650ms cubic-bezier(.22,1,.36,1);
+}
+#stage.lit .contact-strip { opacity: 1; transform: translateY(0); pointer-events: auto; }
+#stage.lit .contact-strip .cs-tile { animation: csIn 600ms cubic-bezier(.22,1,.36,1) both; }
+#stage.lit .contact-strip .cs-tile:nth-child(2) { animation-delay: 60ms; }
+#stage.lit .contact-strip .cs-tile:nth-child(3) { animation-delay: 120ms; }
+#stage.lit .contact-strip .cs-tile:nth-child(4) { animation-delay: 180ms; }
+#stage.lit .contact-strip .cs-tile:nth-child(5) { animation-delay: 240ms; }
+#stage.lit .contact-strip .cs-tile:nth-child(6) { animation-delay: 300ms; }
+@keyframes csIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.cs-tile {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 10px 14px 10px 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(203, 163, 96, 0.2);
+    background: linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.012)), rgba(17, 14, 10, 0.55);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 16px 40px -20px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.05);
+    color: var(--cream);
+    text-decoration: none;
+    transition: border-color 200ms ease, transform 200ms ease, background 200ms ease;
+}
+a.cs-tile:hover { border-color: rgba(240, 205, 138, 0.55); transform: translateY(-2px); color: var(--cream); }
+.cs-tile div { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.cs-tile small { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-dim); }
+.cs-tile b { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-tile .contact-icon { width: 32px; height: 32px; }
+.cs-tile .contact-icon i { font-size: 16px; }
+.cs-head { background: linear-gradient(160deg, rgba(240,205,138,0.16), rgba(203,163,96,0.04)), rgba(17,14,10,0.6); border-color: rgba(240,205,138,0.35); }
+.cs-head .contact-mark { position: static; width: 32px; height: 32px; font-size: 15px; flex: none; }
+.cs-head b { font-family: 'Fraunces', serif; font-size: 15px; font-weight: 600; color: var(--gold-bright); }
+.cs-head small { text-transform: none; letter-spacing: 0; font-size: 11.5px; color: var(--muted); }
+
+@media (max-width: 1366px) {
+    .contact-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: min(640px, calc(100% - 430px)); }
+}
+@media (max-width: 900px) {
+    .contact-strip { left: 12px; right: 12px; bottom: 34px; max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .footer { left: 0; right: 0; text-align: center; bottom: 10px; }
+}
+
+/* ---------- weather layer ---------- */
+.weather-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+.weather-flash {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(ellipse 120% 90% at 50% 0%, rgba(220,232,255,0.55), rgba(160,190,255,0.12) 60%, rgba(0,0,0,0) 100%);
+    mix-blend-mode: screen;
+}
+.weather-flash.go { animation: flash 900ms ease-out; }
+@keyframes flash {
+    0% { opacity: 0; } 6% { opacity: 1; } 14% { opacity: 0.15; } 22% { opacity: 0.85; } 100% { opacity: 0; }
+}
+/* cool fog for each scene */
+.auth-frame > .ambient::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 4s ease;
+    background: linear-gradient(180deg, rgba(70,90,130,0.22), rgba(0,0,0,0) 60%);
+}
+#stage.weather-rain > .ambient::after { opacity: 1; }
+#stage.weather-snow > .ambient::after { opacity: 0.55; background: linear-gradient(180deg, rgba(150,170,210,0.12), rgba(0,0,0,0) 55%); }
+#stage.weather-rain .mote { animation-play-state: paused; opacity: 0 !important; }
+
+/* chip: which weather is on */
+.weather-chip {
+    position: absolute;
+    top: 22px;
+    right: 24px;
+    z-index: 7;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px 7px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(203, 163, 96, 0.22);
+    background: rgba(17, 14, 10, 0.55);
+    backdrop-filter: blur(12px);
+    font-size: 12px;
+    color: var(--cream);
+    user-select: none;
+}
+.weather-chip i { font-size: 18px; color: #cfe0ff; }
+.weather-chip.rain i { color: #f0cd8a; animation: chipPulse 2.4s ease-in-out infinite; }
+.weather-chip .wc-sep { width: 1px; height: 14px; background: rgba(203,163,96,0.25); }
+.weather-chip .wc-next { color: var(--muted); }
+.weather-chip .wc-next b { color: var(--gold-bright); font-weight: 600; font-variant-numeric: tabular-nums; }
+@keyframes chipPulse { 50% { opacity: 0.55; } }
+
+/* ---------- the rabbit sheltering under the lamp shade ---------- */
+/* it sits on the lamp base, left of the stem, and only fades in / out */
+.rabbit {
+    position: absolute;
+    left: 44px;
+    top: 117px;
+    width: 64px;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 900ms ease;
+}
+.rabbit.show { opacity: 1; }
+.rabbit svg { width: 100%; height: auto; overflow: visible; display: block; }
+
+/* breathing */
+.rabbit.show svg { animation: rbBreath 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes rbBreath { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.025); } }
+
+/* blink */
+.rb-eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: rbBlink 5s infinite; }
+@keyframes rbBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+
+/* ears twitch; flatten when lightning strikes */
+.rb-ear-l, .rb-ear-r { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 220ms ease; }
+.rb-ear-r { animation: rbTwitch 6s ease-in-out infinite 1.5s; }
+@keyframes rbTwitch { 0%, 88%, 100% { transform: rotate(0); } 91% { transform: rotate(8deg); } 94% { transform: rotate(-3deg); } }
+.rabbit.flinch .rb-ear-l { transform: rotate(-50deg) translateY(4px); animation: none; }
+.rabbit.flinch .rb-ear-r { transform: rotate(50deg) translateY(4px); animation: none; }
+
+/* warm light from the bulb right above it */
+#stage.lit .rabbit svg { filter: drop-shadow(0 -6px 14px rgba(255, 214, 140, 0.25)) brightness(1.06); }
+
+@media (prefers-reduced-motion: reduce) {
+    .weather-flash.go { animation: none; }
+    .rabbit.show svg { animation: none; }
+}

@@ -1,0 +1,142 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<link rel="stylesheet" href="{% static 'ai_assistance/css/feature_doc.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="fd-wrapper">
+
+  <div class="fd-page-header">
+    <div>
+      <h4><i class='bx bx-book-content'></i> Feature Documentation</h4>
+      <div class="fd-subtitle">Source of truth for the AI Software Trainer</div>
+    </div>
+    <a href="{% url 'feature_doc_create' %}" class="btn btn-fd-primary">
+      <i class='bx bx-plus-circle'></i> Add New Documentation
+    </a>
+  </div>
+
+  <div class="fd-filter-card">
+    <form method="get" class="row g-2 align-items-center" id="fdFilterForm">
+      <div class="col-md-5">
+        <input type="text" name="search" value="{{ search }}" class="form-control"
+               placeholder="Search by title, description, module, type or feature name...">
+      </div>
+      <div class="col-md-3">
+        <select name="module" class="form-select">
+          <option value="">All Modules</option>
+          {% for m in modules %}
+            <option value="{{ m.module_id }}" {% if module_filter == m.module_id|stringformat:"s" %}selected{% endif %}>
+              {{ m.module_name|default:"(unnamed module)" }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="status" class="form-select">
+          <option value="">All Status</option>
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-grid">
+        <button class="btn btn-outline-primary" type="submit"><i class='bx bx-search'></i> Filter</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="fd-table-card">
+    <div class="table-responsive">
+      <table id="featureDocTable" class="table fd-table align-middle mb-0" style="width:100%">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Module &raquo; Type &raquo; Feature</th>
+            <th>Who Can Use</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for doc in docs %}
+          <tr>
+            <td>
+              <a href="{% url 'feature_doc_detail' doc.pk %}" class="fd-title-link">
+                {{ doc.title|default:"(untitled)" }}
+              </a>
+            </td>
+            <td>
+              <span class="fd-breadcrumb-chip {% if not doc.module_id %}fd-missing{% endif %}">
+                <i class='bx bx-grid-alt'></i>{{ doc.module_id.module_name|default:"Not linked" }}
+              </span>
+              <span class="fd-breadcrumb-chip {% if not doc.type_id %}fd-missing{% endif %}">
+                <i class='bx bx-category'></i>{{ doc.type_id.type_name|default:"Not linked" }}
+              </span>
+              <span class="fd-breadcrumb-chip {% if not doc.feature_id %}fd-missing{% endif %}">
+                <i class='bx bx-cube'></i>{{ doc.feature_id.feature_name|default:"Not linked" }}
+              </span>
+            </td>
+            <td>
+              {% for role in doc.who_can_use_as_list %}
+                <span class="badge-role">{{ role }}</span>
+              {% empty %}<span class="text-muted">-</span>{% endfor %}
+            </td>
+            <td>
+              {% if doc.is_active %}
+                <span class="fd-status-pill active"><i class='bx bx-check-circle'></i> Active</span>
+              {% else %}
+                <span class="fd-status-pill inactive"><i class='bx bx-minus-circle'></i> Inactive</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a href="{% url 'feature_doc_detail' doc.pk %}" class="fd-action-btn view" title="Preview">
+                <i class='bx bx-show'></i>
+              </a>
+              <a href="{% url 'feature_doc_update' doc.pk %}" class="fd-action-btn edit" title="Edit">
+                <i class='bx bx-edit-alt'></i>
+              </a>
+              <a href="{% url 'feature_doc_delete' doc.pk %}" class="fd-action-btn delete" title="Delete">
+                <i class='bx bx-trash'></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if not docs %}
+      <div class="fd-empty-state">
+        <i class='bx bx-folder-open'></i>
+        No feature documentation found yet. Click "Add New Documentation" to create the first one.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+<script>
+$(function () {
+  {% if docs %}
+  $('#featureDocTable').DataTable({
+    pageLength: 10,
+    lengthMenu: [10, 25, 50, 100],
+    order: [],
+    language: {
+      search: "",
+      searchPlaceholder: "Quick search this page...",
+      emptyTable: "No feature documentation found."
+    }
+  });
+  {% endif %}
+
+  {% if messages %}
+    {% for message in messages %}
+      toastr.{{ message.tags|default:"info" }}("{{ message|escapejs }}");
+    {% endfor %}
+  {% endif %}
+});
+</script>
+{% endblock %}

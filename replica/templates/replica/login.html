@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    {% load static %}
+
+    <!----===== Boxicons CSS ===== -->
+    <link rel="stylesheet" href="{% static 'assets/boxicons-2.1.4/css/boxicons.min.css' %}">
+
+    <!--========== FAVICON ICONS ==========-->
+    <link rel="shortcut icon" href="{% static 'fav_icon/favicon.ico' %}">
+
+    <!--========== Bootstrap link ==========-->
+    <link rel="stylesheet" href="{% static 'assets/bootstrap-5.0.2/dist/css/bootstrap.min.css' %}">
+
+    <!-- jQuery CDN -->
+    <script src="{% static 'assets/jquery_3.7.0/js/jquery.3.7.0.min.js' %}"></script>
+
+    <!-- toastr js -->
+    <!-- CSS -->
+    <link rel="stylesheet" href="{% static 'assets/toastr/css/toastr.min.css' %}">
+    <!-- JS -->
+    <script src="{% static 'assets/toastr/js/toastr.min.js' %}"></script>
+
+    <!-- ===== Fonts for the new theme ===== -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,340;9..144,480;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- ===== CSS ===== -->
+    <link rel="stylesheet" type="text/css" href="{% static 'logger_style/login_theme4.css' %}?v=10">
+    <!-- ===== Replica: original theke alada rong + badge ===== -->
+    <style>
+        :root {
+            --bg-1: #03080b;
+            --bg-2: #08161d;
+            --gold-dim: #4f7f8c;
+            --gold: #2fb8c9;
+            --gold-bright: #7fe6f2;
+            --cream: #e3f6f9;
+            --muted: #7c9aa1;
+            --field-border: rgba(47, 184, 201, 0.3);
+            --shade-off: #6f8a90;
+            --shade-on: #dff8fb;
+        }
+        .panel { border-color: rgba(47, 184, 201, 0.35); background: linear-gradient(165deg, rgba(255,255,255,0.055), rgba(255,255,255,0.012)), rgba(6, 18, 24, 0.62); }
+        .signin { color: #04222a; box-shadow: 0 8px 24px -8px rgba(47, 184, 201, 0.6), inset 0 1px 0 rgba(255,255,255,0.35); }
+        .signin:hover { box-shadow: 0 10px 30px -6px rgba(47, 184, 201, 0.75), inset 0 1px 0 rgba(255,255,255,0.4); }
+        .field select { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%232fb8c9' stroke-width='1.3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>"); }
+        .replica-badge {
+            position: absolute; top: 14px; right: 14px;
+            padding: 3px 9px; border-radius: 999px;
+            font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+            color: #04222a; background: linear-gradient(180deg, #7fe6f2, #2fb8c9);
+        }
+        .replica-banner {
+            position: absolute; top: 18px; left: 18px; z-index: 9;
+            display: flex; align-items: center; gap: 8px;
+            padding: 7px 14px; border-radius: 999px;
+            border: 1px solid rgba(47, 184, 201, 0.45); background: rgba(6, 18, 24, 0.7);
+            color: #7fe6f2; font-size: 12px; font-weight: 600; letter-spacing: 0.06em;
+        }
+        .replica-banner i { font-size: 16px; }
+    </style>
+    <title>TBOX</title>
+</head>
+<!--  -->
+
+<body>
+    <div class="auth-frame is-replica" id="stage">
+
+        <!-- ambient atmosphere -->
+        <div class="ambient" aria-hidden="true">
+            <span class="mote m1"></span>
+            <span class="mote m2"></span>
+            <span class="mote m3"></span>
+            <span class="mote m4"></span>
+            <span class="mote m5"></span>
+            <span class="mote m6"></span>
+        </div>
+
+        <!-- weather layer: snow / rain / lightning (static/logger_style/login_weather.js) -->
+        <canvas id="weatherCanvas" class="weather-canvas" aria-hidden="true"></canvas>
+        <div id="weatherFlash" class="weather-flash" aria-hidden="true"></div>
+
+        <!-- top-right: which weather is on and when it changes -->
+        <div class="weather-chip" id="weatherChip" aria-live="off">
+            <i class='bx bx-cloud-snow'></i>
+            <span id="weatherName">Snowfall</span>
+            <span class="wc-sep"></span>
+            <span class="wc-next">changes in <b id="weatherTime">2:00</b></span>
+        </div>
+
+        <!-- bottom: contact info as a grid -->
+        <div class="contact-strip" id="contactCard">
+            <div class="cs-tile cs-head">
+                <span class="contact-mark" aria-hidden="true">T</span>
+                <div><b>Contact</b><small>for any query</small></div>
+            </div>
+            <div class="cs-tile">
+                <span class="contact-icon"><i class='bx bx-buildings'></i></span>
+                <div><small>Company</small><b>TBOX</b></div>
+            </div>
+            <div class="cs-tile">
+                <span class="contact-icon"><i class='bx bx-support'></i></span>
+                <div><small>Support By</small><b>Software Engineer</b></div>
+            </div>
+            <a class="cs-tile" href="tel:+8801309994317">
+                <span class="contact-icon"><i class='bx bx-phone'></i></span>
+                <div><small>Call us</small><b>+8801309-994317</b></div>
+            </a>
+            <a class="cs-tile" href="mailto:tbox.info.bd@gmail.com">
+                <span class="contact-icon"><i class='bx bx-envelope'></i></span>
+                <div><small>Email</small><b>tbox.info.bd@gmail.com</b></div>
+            </a>
+            <a class="cs-tile" href="https://www.facebook.com/profile.php?id=61567056847471&mibextid=JRoKGi" target="_blank" rel="noopener" aria-label="Facebook">
+                <span class="contact-icon"><i class='bx bxl-facebook'></i></span>
+                <div><small>Follow us</small><b>Facebook</b></div>
+            </a>
+        </div>
+
+        <!-- center: login form, revealed once the lamp is lit -->
+        <div class="panel-col" id="panelCol">
+            <div class="panel">
+                <span class="panel-crest" aria-hidden="true">
+                    <svg width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="15" cy="15" r="13.5" stroke="url(#crestGrad)" stroke-width="1.2"/>
+                        <path d="M15 8L17.2 13H22.5L18.2 16.2L19.8 21.5L15 18.2L10.2 21.5L11.8 16.2L7.5 13H12.8L15 8Z" fill="url(#crestGrad)"/>
+                        <defs>
+                            <linearGradient id="crestGrad" x1="0" y1="0" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#7fe6f2"/>
+                                <stop offset="1" stop-color="#2fb8c9"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </span>
+                <h1>Login</h1>
+                <p class="sub">Sign in to your TBOX account</p>
+                <form action="" method="" id="loginForm" autocomplete="off">
+                    <!-- username -->
+                    <div class="field user-box">
+                        <label for="id_username">Username</label>
+                        <input type="text" id="id_username" name="username" placeholder="Enter your User Name"
+                            autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="50" required readonly class="no-saved-login">
+                    </div>
+                    <!-- password -->
+                    <div class="field field-password user-box">
+                        <label for="id_password">Password</label>
+                        <input type="password" id="id_password" name="password" class="password"
+                            placeholder="Enter your Password" autocomplete="new-password" required>
+                        <i class="bx bx-hide showHidePw username_icon"></i>
+                    </div>
+                    <!-- organization -->
+                    <div class="field user-box">
+                        <label for="id_org_name">Organization</label>
+                        <select id="id_org_name" name="org_name" aria-label="Default select example">
+                            <option value="" hidden></option>
+                        </select>
+                    </div>
+                    <button type="submit" class="signin">
+                        <span>Login</span>
+                        <i class='bx bx-right-arrow-alt'></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- bottom: the lamp, always visible, with the pull cord -->
+        <div class="lamp-illustration" id="lampIllustration">
+            <div class="floor-glow"></div>
+            <div class="glow"></div>
+            <div class="lamp" id="lamp">
+                <div class="light-cone" aria-hidden="true"></div>
+                <div class="finial" id="lampFinial"><span class="finial-collar"></span></div>
+                <div class="shade">
+                    <span class="shade-lit"></span>
+                    <span class="shade-pleats"></span>
+                    <span class="shade-piping"></span>
+                    <span class="shade-seam"></span>
+                    <span class="shade-trim"></span>
+                </div>
+                <div class="shade-fringe" aria-hidden="true"></div>
+                <div class="shade-lip" aria-hidden="true">
+                    <span class="bulb-glow"></span>
+                </div>
+                <div class="neck">
+                    <span class="neck-ring"></span>
+                    <span class="neck-ring neck-ring-low"></span>
+                </div>
+                <div class="base"><span class="base-gem"></span></div>
+                <div class="foot"></div>
+                <div class="lamp-shadow" aria-hidden="true"></div>
+
+                <div class="cord-anchor" id="cordAnchor">
+                    <div class="cord" id="cord"></div>
+                    <div class="pull-hit" id="pullHit" role="button" tabindex="0"
+                        aria-label="Pull the cord to turn the lamp on or off">
+                        <div class="pull" id="pull"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p class="text-muted">
+                Copyright &copy; TBOX <span id="currentYear"></span>. All Rights Reserved. Software Versions: 1.0.0
+            </p>
+        </div>
+        <!-- Footer End -->
+    </div>
+
+    <script src="{% static 'logger_style/script.js' %}"></script>
+    <script src="{% static 'logger_style/login_weather.js' %}?v=8"></script>
+    <script>
+        // keep the browser's saved-login list from popping up on load:
+        // the boxes stay read-only until the person clicks or tabs into them
+        (function () {
+            document.querySelectorAll('.no-saved-login').forEach(function (el) {
+                function unlock() { if (el.hasAttribute('readonly')) { el.removeAttribute('readonly'); } }
+                el.addEventListener('pointerdown', unlock);
+                el.addEventListener('focus', unlock);
+                el.addEventListener('keydown', unlock);
+            });
+        })();
+    </script>
+    <script>
+        // Set the current year dynamically
+        document.getElementById('currentYear').textContent = new Date().getFullYear();
+        // Set the current year dynamically
+
+        // login with Ajax
+        $(document).ready(function () {
+            $('#loginForm').submit(function (e) {
+                e.preventDefault(); // Prevent default form submission
+
+                var orgName = document.getElementById('id_org_name');
+                if (!orgName.value.trim()) {
+                    toastr.warning('Organization Name Not Found.');
+                    return false;
+                }
+
+                var formData = new FormData($(this)[0]);
+
+                $.ajax({
+                    headers: {
+                        "X-CSRFToken": '{{ csrf_token }}'
+                    },
+                    url: "{% url 'replica_login_submit' %}",
+                    data: formData,
+                    cache: false,
+                    contentType: false,
+                    processData: false,
+                    method: 'POST',
+                    dataType: 'json',
+                    success: function (resp) {
+                        if (resp.success) {
+                            toastr.success(resp.msg || 'Login successful.');
+                            window.location.href = resp.redirect_url || "/accounts/profile/";
+                        } else {
+                            toastr.error(resp.errmsg || 'Login failed.');
+                            if (resp.redirect_url) {
+                                setTimeout(() => {
+                                    window.location.href = resp.redirect_url;
+                                }, 100); // Show message for 100 milliseconds before redirect
+                            }
+                        }
+                    }
+                });
+            });
+        });
+
+
+        function getCookie(name) {
+            var cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                var cookies = document.cookie.split(';');
+                for (var i = 0; i < cookies.length; i++) {
+                    var cookie = cookies[i].trim();
+                    // Does this cookie string begin with the name we want?
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        var typingTimer; // Timer identifier
+        var doneTypingInterval = 500; // Time in milliseconds, adjust as needed
+
+        $(document).ready(function() {
+            $('#id_username').on('input', function() {
+                clearTimeout(typingTimer);
+                if ($(this).val()) {
+                    typingTimer = setTimeout(fetchOrganizations, doneTypingInterval);
+                }
+            });
+
+            function fetchOrganizations() {
+                var username = $('#id_username').val();
+
+                // Fetch CSRF token
+                var csrftoken = getCookie('csrftoken');
+
+                // Make an AJAX request to fetch organization names based on the username
+                $.ajax({
+                    url: '/fetch_organizations_list/', // Replace with your endpoint to fetch organizations
+                    method: 'POST',
+                    data: {
+                        'username': username
+                    },
+                    dataType: 'json',
+                    beforeSend: function(xhr) {
+                        xhr.setRequestHeader("X-CSRFToken", csrftoken); // Set CSRF token in headers
+                    },
+                    success: function(response) {
+                        var orgSelect = $('#id_org_name');
+                        orgSelect.empty(); // Clear previous options
+
+                        // Append fetched organizations as options to the select field
+                        if (response.organizations && response.organizations.length > 0) {
+                            $.each(response.organizations, function(index, organization) {
+                                orgSelect.append($('<option>', {
+                                    value: organization.org_id,
+                                    text: organization.org_name
+                                }));
+                            });
+                            // Adjust label position when adding options
+                            var $orgLabel = orgSelect.next('label');
+                            $orgLabel.css({ 'top': '-20px', 'left': '0', 'color': '#7fe6f2', 'font-size': '12px' });
+                        }
+
+                        // Store selected org_name if any
+                        var selectedOrg = orgSelect.val();
+                        if (selectedOrg) {
+                            sessionStorage.setItem('org_name', selectedOrg);
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error(error);
+                        // Handle error cases
+                    }
+                });
+            }
+        });
+
+
+        $(document).ready(function() {
+            var $orgName = $('#id_org_name');
+            var $orgLabel = $orgName.next('label');
+
+            $orgName.focus(function() {
+                $orgLabel.css({ 'top': '-20px', 'left': '0', 'color': '#7fe6f2', 'font-size': '12px' });
+            });
+
+            $orgName.blur(function() {
+                if ($(this).val() === '') {
+                    $orgLabel.css({ 'top': '0px', 'color': '#4f7f8c', 'font-size': '0.85rem' });
+                }
+            });
+        });
+
+        ///////////////////////////////////
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const username = document.getElementById('id_username');
+                const password = document.getElementById('id_password');
+
+                if (username) username.value = '';
+                if (password) password.value = '';
+            }, 600);
+        });
+    </script>
+
+    <!--
+        Lamp / pull-cord interaction: pull to reveal the page, pull again to hide it.
+        The lamp body itself now stays perfectly still while the cord is dragged or
+        toggled — only the shade glow/color cross-fades, so nothing "shakes".
+    -->
+    <script>
+        (function () {
+            const stage = document.getElementById('stage');
+            const cordAnchor = document.getElementById('cordAnchor');
+            const cord = document.getElementById('cord');
+            const pullHit = document.getElementById('pullHit');
+            const pull = document.getElementById('pull');
+
+            const REST_HEIGHT = 64;
+            const MAX_DRAG = 46;      // hard cap on visual travel — keeps the cord from feeling elastic/wobbly
+            const OVERDRAG_DAMP = 0.18;
+            const TOGGLE_THRESHOLD = 26;
+
+            let lit = false;
+            let dragging = false;
+            let startY = 0;
+            let currentDrag = 0;
+
+            function setLit(next) {
+                if (next === lit) return;
+                lit = next;
+                stage.classList.toggle('lit', lit);
+            }
+
+            function applyDrag(dist) {
+                cord.style.height = (REST_HEIGHT + dist) + 'px';
+                pull.style.transform = 'translateY(' + dist + 'px)';
+            }
+
+            function resetDrag() {
+                cord.style.height = '';
+                pull.style.transform = '';
+            }
+
+            function onPointerDown(e) {
+                dragging = true;
+                startY = e.clientY;
+                currentDrag = 0;
+                cordAnchor.classList.add('dragging');
+                pullHit.setPointerCapture && e.pointerId != null && pullHit.setPointerCapture(e.pointerId);
+            }
+
+            function onPointerMove(e) {
+                if (!dragging) return;
+                const raw = Math.max(0, e.clientY - startY);
+                currentDrag = raw > MAX_DRAG ? MAX_DRAG + (raw - MAX_DRAG) * OVERDRAG_DAMP : raw;
+                applyDrag(currentDrag);
+            }
+
+            function onPointerUp() {
+                if (!dragging) return;
+                dragging = false;
+                cordAnchor.classList.remove('dragging');
+
+                if (currentDrag >= TOGGLE_THRESHOLD) {
+                    setLit(!lit);
+                }
+                resetDrag();
+                currentDrag = 0;
+            }
+
+            pullHit.addEventListener('pointerdown', onPointerDown);
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('pointercancel', onPointerUp);
+
+            pullHit.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setLit(!lit);
+                }
+            });
+        })();
+    </script>
+
+    <!-- Lamp er upore chhoto knob (finial) e click korle original login page e ferot -->
+    <script>
+        (function () {
+            var knob = document.getElementById('lampFinial');
+            if (!knob) return;
+            knob.addEventListener('click', function (e) {
+                e.stopPropagation();
+                window.location.href = "{% url 'login' %}";
+            });
+        })();
+    </script>
+</body>
+
+</html>

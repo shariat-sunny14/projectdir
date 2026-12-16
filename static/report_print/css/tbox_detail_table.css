@@ -1,0 +1,125 @@
+/* =====================================================================
+   TBOX premium detail table  -  tbox_detail_table.css
+   For invoice-wise detail reports (Collection / Sales / Due details):
+   2-row header, invoice cells with rowspan, item rows, total row,
+   label/value summary rows. Use: <table class="table tb-dtl" data-tb-keep="1">
+   (data-tb-keep stops tbox_report.js from flattening the table).
+   ===================================================================== */
+table.tb-dtl { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body.tb-report table.tb-dtl {
+    --cd-ink: #0f172a; --cd-mut: #64748b; --cd-line: #e2e8f0;
+    --cd-brand: #0f4c47; --cd-brand-2: #14796f; --cd-tint: #eef6f5; --cd-gold: #b8892b;
+    font-size: 10.5px; color: var(--cd-ink); border: 0 !important;
+    border-collapse: separate !important; border-spacing: 0; font-variant-numeric: tabular-nums;
+}
+
+/* ---------- header ---------- */
+body.tb-report table.tb-dtl > thead > tr > th { border: 0 !important; box-shadow: none !important; }
+body.tb-report table.tb-dtl > thead > tr:first-child > th {
+    background: var(--cd-brand) !important; color: #fff !important;
+    font-size: 9.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+    padding: 7px 5px !important; border-right: 1px solid rgba(255,255,255,.12) !important;
+}
+body.tb-report table.tb-dtl > thead > tr:first-child > th:first-child { border-top-left-radius: 6px; }
+body.tb-report table.tb-dtl > thead > tr:first-child > th:last-child {
+    border-top-right-radius: 6px; border-right: 0 !important; background: var(--cd-gold) !important;
+}
+body.tb-report table.tb-dtl > thead > tr:nth-child(2) > th {
+    background: var(--cd-tint) !important; color: var(--cd-brand) !important;
+    font-size: 9px; font-weight: 700; padding: 4px 5px !important;
+    border-bottom: 2px solid var(--cd-brand) !important; border-right: 1px solid #d5e6e3 !important;
+}
+body.tb-report table.tb-dtl > thead > tr:nth-child(2) > th:last-child { border-right: 0 !important; color: var(--cd-gold) !important; }
+
+/* ---------- body ---------- */
+body.tb-report table.tb-dtl > tbody > tr > td {
+    border: 0 !important; border-bottom: 1px solid var(--cd-line) !important;
+    padding: 5px 6px !important; background: #fff !important; line-height: 1.35;
+}
+
+/* invoice cells (rowspan) */
+body.tb-report table.tb-dtl > tbody > tr:has(> td[rowspan]) > td { border-top: 1px solid #cbd5e1 !important; }
+body.tb-report table.tb-dtl > tbody > tr > td[rowspan] { border-bottom: 1px solid #cbd5e1 !important; }
+body.tb-report table.tb-dtl > tbody > tr > td[rowspan]:first-child { color: var(--cd-mut); font-weight: 600; }
+body.tb-report table.tb-dtl > tbody > tr > td[rowspan]:nth-child(2) { font-weight: 700; color: var(--cd-brand); white-space: nowrap; }
+/* amounts after the item block: right aligned */
+body.tb-report table.tb-dtl > tbody > tr > td:not([rowspan]) ~ td[rowspan] { text-align: right !important; white-space: nowrap; }
+body.tb-report table.tb-dtl > tbody > tr > td[rowspan]:last-child {
+    background: #fbf6ea !important; color: #7a5a14; font-weight: 800; font-size: 11px;
+}
+
+/* item block: soft tint, dashed line between items of one invoice */
+body.tb-report table.tb-dtl > tbody > tr:has(> td[rowspan]) > td:not([rowspan]),
+body.tb-report table.tb-dtl > tbody > tr:not(:has(> td[rowspan])):not(:has(> td[colspan])) > td {
+    background: #fafcfc !important; border-bottom: 1px dashed #dbe4e3 !important; font-size: 10px;
+}
+body.tb-report table.tb-dtl > tbody > tr > td[rowspan] + td:not([rowspan]),
+body.tb-report table.tb-dtl > tbody > tr:not(:has(> td[rowspan])):not(:has(> td[colspan])) > td:first-child {
+    border-left: 2px solid #cfe3e0 !important; text-align: left !important;
+}
+/* qty */
+body.tb-report table.tb-dtl > tbody > tr > td[rowspan] + td:not([rowspan]) + td:not([rowspan]),
+body.tb-report table.tb-dtl > tbody > tr:not(:has(> td[rowspan])):not(:has(> td[colspan])) > td:nth-child(2) {
+    white-space: nowrap; color: var(--cd-mut);
+}
+/* price */
+body.tb-report table.tb-dtl > tbody > tr > td[rowspan] + td:not([rowspan]) + td:not([rowspan]) + td:not([rowspan]),
+body.tb-report table.tb-dtl > tbody > tr:not(:has(> td[rowspan])):not(:has(> td[colspan])) > td:nth-child(3) {
+    text-align: right !important; white-space: nowrap;
+}
+
+/* ---------- grand total row: a merged label cell followed by the amounts ---------- */
+body.tb-report table.tb-dtl > tbody > tr:has(> td[colspan]:first-child + td + td) > td {
+    background: var(--cd-brand) !important; color: #fff !important; font-weight: 800 !important;
+    text-align: right !important; padding: 7px 6px !important; border: 0 !important; font-size: 11px !important;
+    white-space: nowrap;
+}
+body.tb-report table.tb-dtl > tbody > tr:has(> td[colspan]:first-child + td + td) > td:first-child {
+    letter-spacing: 1.5px; text-transform: uppercase; font-size: 10px !important;
+}
+body.tb-report table.tb-dtl > tbody > tr > td[colspan]:first-child:empty:has(+ td + td)::before { content: "GRAND TOTAL"; opacity: .9; }
+body.tb-report table.tb-dtl > tbody > tr:has(> td[colspan]:first-child + td + td) > td:last-child { background: var(--cd-gold) !important; }
+
+/* ---------- summary ledger: label (merged) + one value ---------- */
+body.tb-report table.tb-dtl > tbody > tr:has(> td[colspan]:first-child + td:last-child) > td:first-child {
+    background: #fff !important; color: #475569; border-bottom: 1px dotted #e2e8f0 !important;
+    font-size: 10.5px !important; padding: 4px 12px !important; text-align: right !important;
+}
+body.tb-report table.tb-dtl > tbody > tr:has(> td[colspan]:first-child + td:last-child) > td:last-child {
+    text-align: right !important; font-weight: 700; color: var(--cd-ink); min-width: 80px;
+    background: #f8fafc !important; border-left: 2px solid var(--cd-brand-2) !important;
+    border-bottom: 1px dotted #e2e8f0 !important; padding: 4px 8px !important;
+}
+body.tb-report table.tb-dtl > tbody > tr:has(> td[colspan][style*="bold"]:first-child + td:last-child) > td:first-child { color: var(--cd-ink); font-weight: 700 !important; }
+body.tb-report table.tb-dtl > tbody > tr:has(> td[colspan][style*="bold"]:first-child + td:last-child) > td:last-child {
+    background: var(--cd-tint) !important; color: var(--cd-brand);
+}
+/* section titles (one merged cell) */
+body.tb-report table.tb-dtl > tbody > tr > td[colspan]:only-child {
+    background: #fff !important; color: var(--cd-brand); font-size: 11px !important; font-weight: 800 !important;
+    letter-spacing: 1px; text-transform: uppercase; padding: 14px 8px 5px !important;
+    border-bottom: 2px solid var(--cd-brand) !important;
+}
+body.tb-report table.tb-dtl > tbody > tr > td[colspan]:only-child:empty { border: 0 !important; padding: 4px !important; }
+
+/* invoice no. in the 3rd column (e.g. Sales details: SL, Date, Invoice No) */
+body.tb-report table.tb-dtl.tb-dtl-inv3 > tbody > tr > td[rowspan]:nth-child(2) { font-weight: 400; color: var(--cd-mut); }
+body.tb-report table.tb-dtl.tb-dtl-inv3 > tbody > tr > td[rowspan]:nth-child(3) { font-weight: 700; color: var(--cd-brand); white-space: nowrap; }
+
+/* signature row: once, after the last row on the last page
+   (tbox_report.css pins it to the bottom of every printed page, which covers rows on long reports) */
+@media print {
+    body.tb-report:has(table.tb-dtl) main { padding-bottom: 0 !important; }
+    /* the page's table section has margin-bottom: 10rem, which pushed the signature onto a new page */
+    body.tb-report:has(table.tb-dtl) main section:has(table.tb-dtl) { margin-bottom: 0 !important; }
+    body.tb-report:has(table.tb-dtl) main .card, body.tb-report:has(table.tb-dtl) main .card-body { margin-bottom: 0 !important; padding-bottom: 0 !important; }
+    body.tb-report:has(table.tb-dtl) .tb-sign {
+        position: static !important;
+        margin: 28px 6px 0 !important;
+        break-before: avoid; page-break-before: avoid;
+        break-inside: avoid; page-break-inside: avoid;
+    }
+}
+
+/* no signature row on the detail reports (screen and print) */
+body.tb-report:has(table.tb-dtl) .tb-sign { display: none !important; }

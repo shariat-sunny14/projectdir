@@ -1,0 +1,852 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'G_R_N_style/css/G_R_N_with_without.css' %}">
+<link rel="stylesheet" href="{% static 'due_refund_style/css/due_refund.css' %}">
+<!--========== from User setup js file ==========-->
+<script src="{% static 'due_refund_style/js/due_refund.js' %}"></script>
+
+<style>
+    /* ================= Item wise stock details: premium layout ================= */
+    #isr_wrap { --isr-ink:#0f172a; --isr-muted:#64748b; --isr-line:#e2e8f0; --isr-in:#047857; --isr-in-bg:#ecfdf5; --isr-out:#b91c1c; --isr-out-bg:#fef2f2; padding: 4px 2px 18px; }
+    #isr_wrap .isr-empty { text-align:center; color:var(--isr-muted); padding:42px 10px; border:1px dashed var(--isr-line); border-radius:14px; background:#fff; }
+    #isr_wrap .isr-empty i { font-size:34px; color:#94a3b8; display:block; margin-bottom:6px; }
+    .isr-item-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:6px 0 12px; }
+    .isr-item-head h2 { font-size:18px; font-weight:700; color:var(--isr-ink); margin:0; }
+    .isr-item-head .isr-sub { font-size:12.5px; color:var(--isr-muted); }
+    .isr-chip { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:600; background:#f1f5f9; color:#334155; }
+    .isr-kpis { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+    .isr-kpi { background:#fff; border:1px solid var(--isr-line); border-radius:14px; padding:12px 14px; box-shadow:0 1px 2px rgba(15,23,42,.04); position:relative; overflow:hidden; }
+    .isr-kpi::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--k,#0f766e); }
+    .isr-kpi .k-label { font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--isr-muted); }
+    .isr-kpi .k-val { font-size:24px; font-weight:700; color:var(--isr-ink); line-height:1.25; font-variant-numeric:tabular-nums; }
+    .isr-kpi .k-note { font-size:11.5px; color:var(--isr-muted); }
+    .isr-kpi.in { --k:#10b981; } .isr-kpi.out { --k:#ef4444; } .isr-kpi.net { --k:#2563eb; } .isr-kpi.cur { --k:#0891b2; }
+    .isr-kpi.ok { --k:#10b981; } .isr-kpi.warn { --k:#f59e0b; background:#fffbeb; }
+    .isr-group-title { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin:18px 0 8px; }
+    .isr-group-title.in { color:var(--isr-in); } .isr-group-title.out { color:var(--isr-out); }
+    .isr-group-title .g-total { margin-left:auto; font-size:13px; padding:3px 12px; border-radius:999px; }
+    .isr-group-title.in .g-total { background:var(--isr-in-bg); } .isr-group-title.out .g-total { background:var(--isr-out-bg); }
+    .isr-sec { background:#fff; border:1px solid var(--isr-line); border-radius:14px; margin-bottom:10px; overflow:hidden; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+    .isr-sec-head { display:flex; align-items:center; gap:10px; padding:10px 14px; cursor:pointer; user-select:none; }
+    .isr-sec-head:hover { background:#f8fafc; }
+    .isr-sec-head .s-badge { font-size:11px; font-weight:700; padding:2px 8px; border-radius:6px; color:#fff; }
+    .isr-sec.in .s-badge { background:#10b981; } .isr-sec.out .s-badge { background:#ef4444; }
+    .isr-sec-head .s-title { font-weight:700; color:var(--isr-ink); font-size:14px; }
+    .isr-sec-head .s-count { font-size:12px; color:var(--isr-muted); }
+    .isr-sec-head .s-total { margin-left:auto; font-weight:700; font-size:15px; font-variant-numeric:tabular-nums; }
+    .isr-sec.in .s-total { color:var(--isr-in); } .isr-sec.out .s-total { color:var(--isr-out); }
+    .isr-sec-head .s-caret { color:#94a3b8; transition:transform .15s; }
+    .isr-sec.closed .s-caret { transform:rotate(-90deg); }
+    .isr-sec.closed .isr-sec-body { display:none; }
+    .isr-sec.zero .isr-sec-head { opacity:.6; }
+    .isr-table { width:100%; margin:0; font-size:13px; border-collapse:separate; border-spacing:0; }
+    .isr-table thead th { background:#f8fafc; color:var(--isr-muted); font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; text-align:left; padding:8px 10px; border-top:1px solid var(--isr-line); border-bottom:1px solid var(--isr-line); white-space:nowrap; }
+    .isr-table td { padding:8px 10px; border-bottom:1px solid #f1f5f9; vertical-align:middle; color:#1e293b; }
+    .isr-table tbody tr:hover td { background:#f8fafc; }
+    .isr-table .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .isr-table .c { text-align:center; }
+    .isr-table .ref { font-weight:600; color:var(--isr-ink); white-space:nowrap; }
+    .isr-table .ref small, .isr-table .party small { display:block; font-weight:400; font-size:11px; color:var(--isr-muted); }
+    .isr-table .store-row td { background:#f1f5f9 !important; font-weight:600; font-size:12px; color:#334155; padding:6px 10px; }
+    .isr-table .store-row .num { color:#334155; }
+    .isr-table .qty-in { color:var(--isr-in); font-weight:700; } .isr-table .qty-out { color:var(--isr-out); font-weight:700; }
+    .isr-view { border:1px solid #cbd5e1; background:#fff; color:#0f766e; border-radius:8px; padding:3px 10px; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:4px; cursor:pointer; }
+    .isr-view:hover { background:#0f766e; color:#fff; border-color:#0f766e; }
+    .isr-summary { background:#fff; border:1px solid var(--isr-line); border-radius:14px; padding:6px 0; margin-top:16px; }
+    .isr-summary .row-s { display:flex; justify-content:space-between; padding:8px 16px; font-size:14px; }
+    .isr-summary .row-s + .row-s { border-top:1px dashed var(--isr-line); }
+    .isr-summary .row-s b { font-variant-numeric:tabular-nums; }
+    .isr-summary .row-s.big { font-size:16px; font-weight:700; background:#eff6ff; color:#1d4ed8; }
+    .isr-summary .row-s.diff-warn { background:#fffbeb; color:#92400e; }
+    .isr-summary .row-s.diff-ok { background:#ecfdf5; color:#047857; }
+    /* statement layout */
+    .isr-eq { display:flex; align-items:stretch; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+    .isr-eq .eq-box { flex:1 1 150px; background:#fff; border:1px solid var(--isr-line); border-radius:14px; padding:12px 16px; text-align:center; }
+    .isr-eq .eq-box span { display:block; font-size:12px; font-weight:600; color:var(--isr-muted); text-transform:uppercase; letter-spacing:.04em; }
+    .isr-eq .eq-box b { display:block; font-size:28px; line-height:1.2; color:var(--isr-ink); font-variant-numeric:tabular-nums; }
+    .isr-eq .eq-box small { font-size:11.5px; color:#94a3b8; }
+    .isr-eq .eq-box.in b { color:var(--isr-in); } .isr-eq .eq-box.out b { color:var(--isr-out); }
+    .isr-eq .eq-box.res { background:#eff6ff; border-color:#bfdbfe; } .isr-eq .eq-box.res b { color:#1d4ed8; }
+    .isr-eq .eq-op { align-self:center; font-size:26px; font-weight:700; color:#94a3b8; }
+    .isr-status { display:flex; gap:12px; align-items:flex-start; border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:14px; }
+    .isr-status i { font-size:26px; line-height:1; }
+    .isr-status small { display:block; font-size:12.5px; margin-top:3px; opacity:.85; }
+    .isr-status.ok { background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; }
+    .isr-status.bad { background:#fffbeb; color:#92400e; border:1px solid #fde68a; }
+    .isr-status.info { background:#f1f5f9; color:#334155; border:1px solid #e2e8f0; }
+    .isr-card { background:#fff; border:1px solid var(--isr-line); border-radius:14px; overflow:hidden; margin-bottom:14px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+    .isr-card-head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; padding:12px 16px; }
+    .isr-card-head b { font-size:15px; color:var(--isr-ink); } .isr-card-head span { font-size:12px; color:var(--isr-muted); }
+    .isr-type { display:inline-block; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:600; white-space:nowrap; }
+    .isr-type.in { background:var(--isr-in-bg); color:var(--isr-in); } .isr-type.out { background:var(--isr-out-bg); color:var(--isr-out); }
+    .isr-stmt td.bal { font-weight:700; color:#1e3a8a; background:#f8fbff; }
+    .isr-stmt tr.isr-open-row td { background:#f8fafc; color:#334155; }
+    .isr-stmt tfoot td { font-weight:700; background:#f1f5f9; padding:10px; }
+    .isr-types { display:flex; flex-wrap:wrap; gap:10px; padding:0 16px 14px; }
+    .isr-tbox { min-width:140px; border:1px solid var(--isr-line); border-radius:12px; padding:8px 12px; }
+    .isr-tbox span { display:block; font-size:12px; color:var(--isr-muted); } .isr-tbox b { font-size:18px; font-variant-numeric:tabular-nums; } .isr-tbox small { display:block; font-size:11px; color:#94a3b8; }
+    .isr-tbox.in b { color:var(--isr-in); } .isr-tbox.out b { color:var(--isr-out); }
+    /* item search dropdown */
+    .isr-search { position:relative; }
+    .isr-search .typeahead.dropdown-menu { position:absolute !important; top:calc(100% + 6px) !important; left:0 !important; right:0; width:100% !important; min-width:0;
+        max-height:340px; overflow-y:auto; padding:6px; margin:0; border:1px solid #e2e8f0; border-radius:12px; background:#fff; box-shadow:0 14px 34px rgba(15,23,42,.16); z-index:1060; list-style:none; }
+    .isr-search .typeahead.dropdown-menu > li { margin:0; padding:0; border:0; background:none !important; }
+    .isr-search .typeahead.dropdown-menu > li > a { display:block; padding:7px 10px; border-radius:8px; color:#0f172a !important; background:transparent !important; text-decoration:none; white-space:normal; }
+    .isr-search .typeahead.dropdown-menu > li > a:hover, .isr-search .typeahead.dropdown-menu > li.active > a { background:#ecfdf5 !important; color:#065f46 !important; }
+    .isr-ta-row { display:flex; align-items:center; gap:10px; }
+    .isr-ta-ico { flex:0 0 30px; height:30px; border-radius:8px; background:#f1f5f9; color:#0f766e; display:flex; align-items:center; justify-content:center; font-size:16px; }
+    .isr-search li.active .isr-ta-ico { background:#d1fae5; }
+    .isr-ta-text { display:flex; flex-direction:column; line-height:1.25; min-width:0; }
+    .isr-ta-text .itemNameBody { font-size:13.5px; font-weight:600; }
+    .isr-ta-text small { font-size:11px; color:#64748b; font-weight:400; }
+    .isr-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; padding:0 16px 14px; }
+    .isr-steps .st { display:flex; gap:10px; align-items:flex-start; border:1px solid var(--isr-line); border-radius:12px; padding:10px 12px; background:#fff; }
+    .isr-steps .st .n { flex:0 0 26px; height:26px; border-radius:50%; background:#e0f2fe; color:#0369a1; font-weight:700; display:flex; align-items:center; justify-content:center; font-size:13px; }
+    .isr-steps .st small { display:block; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--isr-muted); }
+    .isr-steps .st b { display:block; font-size:18px; color:var(--isr-ink); font-variant-numeric:tabular-nums; }
+    .isr-steps .st em { display:block; font-style:normal; font-size:12px; color:var(--isr-muted); }
+    .isr-steps .st.good { background:#ecfdf5; border-color:#a7f3d0; } .isr-steps .st.good b { color:#047857; }
+    .isr-steps .st.badd { background:#fffbeb; border-color:#fde68a; } .isr-steps .st.badd b, .isr-steps .st.badd em { color:#92400e; }
+    .isr-why { margin:12px 16px 14px; padding:10px 14px; border-radius:10px; background:#fffbeb; border:1px solid #fde68a; color:#78350f; font-size:13px; }
+    .isr-why ul { margin:4px 0 8px 18px; padding:0; }
+    @media (max-width: 900px) { .isr-steps { grid-template-columns:1fr; } }
+    .isr-bd { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:0 16px 14px; }
+    .bd-col { border:1px solid var(--isr-line); border-radius:12px; overflow:hidden; }
+    .bd-head { padding:9px 14px; font-weight:700; font-size:13px; letter-spacing:.03em; text-transform:uppercase; }
+    .bd-col.in .bd-head { background:var(--isr-in-bg); color:var(--isr-in); } .bd-col.out .bd-head { background:var(--isr-out-bg); color:var(--isr-out); }
+    .bd-row { display:grid; grid-template-columns:1fr 90px 80px; align-items:center; gap:8px; padding:8px 14px; border-top:1px solid #f1f5f9; }
+    .bd-row .bd-name b { display:block; font-size:13.5px; color:var(--isr-ink); font-weight:600; } .bd-row .bd-name small { font-size:11.5px; color:var(--isr-muted); }
+    .bd-row .bd-n { font-size:12px; color:var(--isr-muted); text-align:right; }
+    .bd-row .bd-q { text-align:right; font-weight:700; font-size:15px; font-variant-numeric:tabular-nums; }
+    .bd-col.in .bd-row.has .bd-q { color:var(--isr-in); } .bd-col.out .bd-row.has .bd-q { color:var(--isr-out); }
+    .bd-row.zero { opacity:.5; } .bd-row.zero .bd-q { color:#94a3b8; font-weight:500; }
+    .bd-row.has { cursor:pointer; } .bd-row.has:hover { background:#f8fafc; } .bd-row.picked { background:#eff6ff !important; box-shadow:inset 3px 0 0 #2563eb; }
+    .bd-total { display:flex; justify-content:space-between; padding:10px 14px; border-top:2px solid var(--isr-line); font-weight:700; font-size:14px; background:#f8fafc; }
+    .bd-col.in .bd-total b { color:var(--isr-in); } .bd-col.out .bd-total b { color:var(--isr-out); }
+    .bd-final { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:12px 16px; border-top:1px solid var(--isr-line); background:#fbfdff; }
+    .bd-final > div { border:1px solid var(--isr-line); border-radius:10px; padding:6px 14px; background:#fff; text-align:center; min-width:96px; }
+    .bd-final > div span { display:block; font-size:11px; font-weight:600; text-transform:uppercase; color:var(--isr-muted); } .bd-final > div b { font-size:20px; font-variant-numeric:tabular-nums; }
+    .bd-final > i { font-style:normal; font-size:22px; font-weight:700; color:#94a3b8; } .bd-final > i.sep { width:1px; height:36px; background:var(--isr-line); margin:0 6px; }
+    .bd-final .in b { color:var(--isr-in); } .bd-final .out b { color:var(--isr-out); } .bd-final .res { background:#eff6ff; border-color:#bfdbfe; } .bd-final .res b { color:#1d4ed8; }
+    .bd-final .ok { background:#ecfdf5; border-color:#a7f3d0; } .bd-final .ok b { color:#047857; } .bd-final .bad { background:#fffbeb; border-color:#fde68a; } .bd-final .bad b { color:#b45309; }
+    .isr-filter { margin-left:auto; font-size:12.5px; color:#1d4ed8; background:#eff6ff; padding:3px 10px; border-radius:999px; } .isr-filter a { margin-left:6px; font-weight:600; }
+    @media (max-width: 900px) { .isr-bd { grid-template-columns:1fr; } }
+    .isr-zero { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12px; color:#94a3b8; margin:2px 2px 6px; }
+    .isr-zero .isr-chip { font-weight:500; color:#64748b; background:#f1f5f9; }
+    .isr-hint { font-size:12px; color:#92400e; background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:8px 12px; margin-top:10px; }
+    /* view modal */
+    #isr_modal { position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:2000; display:none; align-items:flex-start; justify-content:center; padding:5vh 12px; overflow:auto; }
+    #isr_modal.open { display:flex; }
+    #isr_modal .m-box { background:#fff; border-radius:16px; width:min(980px, 100%); box-shadow:0 20px 50px rgba(15,23,42,.25); overflow:hidden; }
+    #isr_modal .m-head { display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid #e2e8f0; background:linear-gradient(90deg,#f0fdfa,#fff); }
+    #isr_modal .m-head h3 { font-size:17px; font-weight:700; margin:0; color:#0f172a; }
+    #isr_modal .m-close { margin-left:auto; border:0; background:#f1f5f9; width:32px; height:32px; border-radius:8px; font-size:18px; cursor:pointer; }
+    #isr_modal .m-body { padding:16px 18px 20px; }
+    #isr_modal .m-meta { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 18px; margin-bottom:14px; }
+    #isr_modal .m-meta div span { display:block; font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:#64748b; }
+    #isr_modal .m-meta div b { font-size:14px; color:#0f172a; font-weight:600; word-break:break-word; }
+    #isr_modal .isr-table tr.me td { background:#fefce8 !important; font-weight:600; }
+    #isr_modal tfoot td { font-weight:700; background:#f8fafc; }
+    @media (max-width: 1100px) { .isr-kpis { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+    @media (max-width: 700px) { .isr-kpis, #isr_modal .m-meta { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+    @media print { .isr-view, #isr_modal { display:none !important; } .isr-sec.closed .isr-sec-body { display:block; } }
+</style>
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<main>
+    <section class="container-fluid" style="margin-top: 0.5rem; margin-bottom:0.5rem;">
+        <section class="tb-page-shell">
+            <div class="tb-page-head">
+                <!-- Main Heading -->
+                <div class="row" style="display: flex; justify-content: center; text-align: center; align-items: center;">
+                    <div class="col col-md-12 col-md-12 dashboar-head tb-head" style="display:flex; align-items: center;">
+                        <div class="d-sm-flex align-items-center mb-2" style="height: 1.5rem; width: 100%; margin-left: 1rem;">
+                            <div class="col-md-12" style="display: flex; align-items: center;">
+                                <div class="col-md-5" style="display: flex;">
+                                    <i class='bx bx-ghost text-white req-head-icon'></i>
+                                    <h1 class="h3 text-white req-head"><span class="tb-eyebrow">Inventory</span>Item Wise Stock Details<span class="tb-page-sub">Stock movement of a single item</span></h1>
+                                </div>
+                                <!--  -->
+                                <div class="col-md-7" style="display: flex; justify-content: right;">
+                                    <!--  -->
+                                    {% if billingBtn_access %}
+                                    <button type="button" onClick="navigateTo('/item_pos_billing/')" class="btn bg-gradient col-ms-3 text-white btn-xs POSlink_btn"
+                                        style="margin-right: 1rem; font-weight: bolder; box-shadow: 4px 2px 5px 2px #388835ff; border-radius: 1rem; border: 1.5px solid #fff;">
+                                        Billing
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!--  -->
+            <!--  -->
+            <section style="margin-left: 0.5rem; margin-right: 0.5rem;">
+                <form action="" id="ItemWiseStockDtlsForm" method="">
+                    <section>
+                        <div class="row row_item_setup" style="margin-bottom: 0.6rem;">
+                            <div class="col-sm-12">
+                                <div class="card main-card">
+                                    <div class="card-body card-body_item_setup">
+                                        <div class="row row_item_setup">
+                                            <div class="col-sm-12">
+                                                <div class="card main-card">
+                                                    <div class="card-body item_setup_sub">
+
+                                                        <!-- ===== Row 1: Date Range + Store ===== -->
+                                                        <div class="row cash_point_row div_id_item_name"
+                                                            style="display: flex; flex-direction: row; flex-wrap: nowrap;
+                                                                justify-content: space-between; align-items: center; padding: 0.4rem 0.3rem;
+                                                                background: var(--tbc-f3fffe, #f3fffe); border: 1px solid var(--tbc-c9e8ec, #c9e8ec); border-radius: 5px;">
+
+                                                            <!-- Org -->
+                                                            <div class="col-sm-2_mody" style="width: 20%;">
+                                                                <select id="id_org" name="org"
+                                                                    class="form-select item_inputbox" style="margin-top: 0rem;">
+                                                                    {% for org in org_list %}
+                                                                    <option value="{{ org.org_id }}" id="{{ org.org_id }}">
+                                                                        {{ org.org_name }}
+                                                                    </option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </div>
+
+                                                            <!-- Item Type -->
+                                                            <div class="col-sm-2_mody">
+                                                                <select id="items_type"
+                                                                    class="form-control item_inputbox" style="margin-top: 0rem;">
+                                                                    <option value="1" selected>All Type</option>
+                                                                    {% for type in item_tname %}
+                                                                    <option id="{{ type.type_id }}" value="{{ type.type_id }}">
+                                                                        {{ type.type_name }}
+                                                                    </option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </div>
+
+                                                            <!-- Item Name Search -->
+                                                            <div class="col-sm-8_mody" style="width: 40%;">
+                                                                <input type="hidden" class="form-control item_inputbox item_id"
+                                                                    id="item_id" name="item_id">
+                                                                <fieldset class="isr-search">
+                                                                    <input type="search" id="items_name" placeholder="Search..."
+                                                                        class="form-control item_inputbox" autocomplete="off"
+                                                                        style="background: #fffab6; margin-top: 0rem;">
+                                                                </fieldset>
+                                                            </div>
+
+                                                            <!-- Supplier Filter -->
+                                                            <div class="col-sm-3_mody" style="width: 23.7%;">
+                                                                <select id="id_filter_suppliers" name="filter_suppliers"
+                                                                    class="form-select item_inputbox" style="margin-top: 0rem;">
+                                                                </select>
+                                                            </div>
+
+                                                            <!-- Details Button -->
+                                                            <div class="col-sm-1_manual">
+                                                                <button type="button" id="showItemDtlsData"
+                                                                    style="margin-left: 0.1rem;"
+                                                                    class="btn btn-success text-white btn-xs item_add_clear_btn">
+                                                                    Details
+                                                                </button>
+                                                            </div>
+
+                                                        </div>
+                                                        <!-- ===== End Row 1 ===== -->
+
+                                                        <!-- ===== Row 2: Org, Item Type, Item Search, Supplier, Details ===== -->
+                                                        <div class="row cash_point_row"
+                                                            style="display: flex; flex-direction: row; flex-wrap: wrap;
+                                                                align-items: center; margin-bottom: 0.4rem; justify-content: space-between;
+                                                                padding: 0.4rem 0.3rem; background: var(--tbc-f3fffe, #f3fffe);
+                                                                border: 1px solid var(--tbc-c9e8ec, #c9e8ec); border-radius: 5px;">
+
+                                                            <!-- From Date -->
+                                                            <div style="display: flex; align-items: center; margin-left: 5px; margin-right: 5px; width: 32%;">
+                                                                <label for="id_from_date"
+                                                                    style="font-size: 11px; font-weight: 600;
+                                                                        color: var(--tbc-2e94a1, #2e94a1); white-space: nowrap;
+                                                                        margin-right: 5px; margin-bottom: 0;">
+                                                                    From:
+                                                                </label>
+                                                                <input type="text" id="id_from_date" name="from_date"
+                                                                    class="form-control item_inputbox datepicker" autocomplete="off"
+                                                                    style="margin-top: 0; font-size: 11.5px; padding: 0.175rem 0.4rem; cursor: pointer;">
+                                                            </div>
+
+                                                            <!-- To Date -->
+                                                            <div style="display: flex; align-items: center; margin-left: 5px; margin-right: 5px; width: 32%;">
+                                                                <label for="id_to_date"
+                                                                    style="font-size: 11px; font-weight: 600;
+                                                                        color: var(--tbc-2e94a1, #2e94a1); white-space: nowrap;
+                                                                        margin-right: 5px; margin-bottom: 0;">
+                                                                    To:
+                                                                </label>
+                                                                <input type="text" id="id_to_date" name="to_date"
+                                                                    class="form-control item_inputbox datepicker" autocomplete="off"
+                                                                    style="margin-top: 0; font-size: 11.5px; padding: 0.175rem 0.4rem; cursor: pointer;">
+                                                            </div>
+
+                                                            <!-- Store Selection -->
+                                                            <div style="display: flex; align-items: center; margin-left: 5px; margin-right: 5px; width: 32%;">
+                                                                <label for="id_store"
+                                                                    style="font-size: 11px; font-weight: 600;
+                                                                        color: var(--tbc-2e94a1, #2e94a1); white-space: nowrap;
+                                                                        margin-right: 5px; margin-bottom: 0;">
+                                                                    Store:
+                                                                </label>
+                                                                <select id="id_store_name" name="store_name" class="form-select item_inputbox" style="margin-top: 0; font-size: 11.5px; padding: 0.175rem 0.4rem; cursor: pointer;">
+                                                                    <!--  -->
+
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <!-- ===== End Row 2 ===== -->
+
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ===== result ===== -->
+                    <section id="isr_wrap">
+                        <div class="isr-empty"><i class='bx bx-search-alt'></i>Choose an item and press <b>Details</b> to see its stock movement.</div>
+                    </section>
+                </form>
+            </section>
+        </section>
+    </section>
+<!-- document view modal -->
+<div id="isr_modal" aria-hidden="true">
+    <div class="m-box">
+        <div class="m-head"><i class='bx bx-file' style="font-size:22px;color:#0f766e;"></i><h3 id="isr_m_title">Document</h3><button type="button" class="m-close" title="Close">&times;</button></div>
+        <div class="m-body" id="isr_m_body"></div>
+    </div>
+</div>
+</main>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const today = new Date();
+
+        // format: YYYY-MM-DD (recommended)
+        const formattedDate = today.toISOString().split('T')[0];
+
+        document.getElementById("id_from_date").value = "2000-01-01"; // full history: end to end from the first entry
+        document.getElementById("id_to_date").value = formattedDate;
+    });
+    //////////////////////////////////////////////
+    $(document).ready(function () {
+        // Fetch stores and populate the dropdown
+        $.ajax({
+            url: "{% url 'get_user_stores' %}",
+            type: 'GET',
+            dataType: 'json',
+            success: function (response) {
+                if (response.stores) {
+                    var select = $('#id_store_name');
+                    select.empty();
+                    select.append('<option value="1" id="1">All Store</option>');
+                    $.each(response.stores, function (index, store) {
+                        select.append($('<option>', {
+                            value: store.store_id,
+                            id: store.store_id,
+                            text: store.store_name
+                        }));
+                    });
+    
+                    // Trigger the change event after populating the dropdown
+                    $('#id_store_name').trigger('change');
+                    //startLoader();  // Add the startLoader() function here
+                } else {
+                    console.error('Error fetching user stores');
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Error:', error);
+            }
+        });
+    });
+
+    //////////////////////////////////////////////
+    // ================= Item wise stock details =================
+    function isrEsc(v) { return $('<div>').text(v == null ? '' : String(v)).html(); }
+    function isrNum(v) { v = parseFloat(v); if (isNaN(v)) { return '0'; } return (Math.round(v * 1000) / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
+    function isrRate(v) { v = parseFloat(v); return (!v) ? '-' : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+    var ISR_TYPE = {
+        opening_stock: 'Opening', without_grn: 'GRN (Purchase)', recon_add: 'Recon (+)', manual_ret_rec: 'Return Receive',
+        local_Purchase: 'Local Purchase', stock_transfer_in: 'Transfer In', sales_return: 'Sales Return',
+        delivery_chalan: 'Delivery Chalan', manual_delivery_chalan: 'Manual Chalan', direct_sales: 'Sale (Bill)',
+        recon_sub: 'Recon (−)', local_Purchase_return: 'LP Return', grn_return: 'GRN Return', stock_transfer_out: 'Transfer Out'
+    };
+
+    function isrRender(res) {
+        var $w = $('#isr_wrap').empty();
+        var t = res.totals;
+        var storeTxt = $('#id_store_name option:selected').text() || 'All Store';
+        var opening = parseFloat(res.opening_qty) || 0;
+        var stockIn = parseFloat(t.stock_in) || 0, stockOut = parseFloat(t.stock_out) || 0;
+        var closing = opening + stockIn - stockOut;
+        var current = parseFloat(t.grand_in_stock) || 0;
+        var toDate = $('#id_to_date').val() || '';
+        var todayStr = new Date().toISOString().slice(0, 10);
+        var canCompare = toDate >= todayStr;
+        var diff = closing - current;
+
+        // ---- all rows in one date wise list (like a bank statement)
+        var rows = [];
+        var byType = [];
+        res.sections.forEach(function (sec) {
+            var isIn = sec.sign === '+';
+            var stores = res.data[sec.key] || {};
+            var n = 0, q = 0;
+            Object.keys(stores).forEach(function (k) {
+                stores[k].items.forEach(function (r) {
+                    var qty = parseFloat(r.qty) || 0;
+                    // a negative row (e.g. a cancelled return) moves the other way
+                    var inQ = isIn ? qty : 0, outQ = isIn ? 0 : qty;
+                    if (inQ < 0) { outQ = -inQ; inQ = 0; }
+                    if (outQ < 0) { inQ = -outQ; outQ = 0; }
+                    rows.push($.extend({}, r, { key: sec.key, type: ISR_TYPE[sec.key] || sec.title, isIn: isIn, inQ: inQ, outQ: outQ }));
+                    n++; q += qty;
+                });
+            });
+            if (n) { byType.push({ title: ISR_TYPE[sec.key] || sec.title, isIn: isIn, n: n, q: q }); }
+        });
+        rows.sort(function (a, b) { return (a.date || '').localeCompare(b.date || '') || (b.inQ - a.inQ); });
+
+        // ---- header
+        $w.append('<div class="isr-item-head"><div><h2>' + isrEsc(res.item.item_name) + '</h2>' +
+            '<div class="isr-sub">' + isrEsc($('#id_from_date').val()) + ' to ' + isrEsc(toDate) + ' &middot; ' + isrEsc(storeTxt) + '</div></div></div>');
+
+        // ---- the whole calculation in one line
+        var eq = '<div class="isr-eq">' +
+            '<div class="eq-box"><span>Opening</span><b>' + isrNum(opening) + '</b><small>before ' + isrEsc($('#id_from_date').val()) + '</small></div><div class="eq-op">+</div>' +
+            '<div class="eq-box in"><span>Came in</span><b>' + isrNum(stockIn) + '</b><small>purchase, return...</small></div><div class="eq-op">&minus;</div>' +
+            '<div class="eq-box out"><span>Went out</span><b>' + isrNum(stockOut) + '</b><small>chalan, sale...</small></div><div class="eq-op">=</div>' +
+            '<div class="eq-box res"><span>Should be in stock</span><b>' + isrNum(closing) + '</b><small>as per documents</small></div>' +
+            '</div>';
+
+        // ---- end to end: every place that adds (+) or takes away (−) stock
+        var ISR_DESC = {
+            opening_stock: 'Opening stock entry', without_grn: 'Purchase from supplier (qty + bonus)', recon_add: 'Stock Reconciliation ADD',
+            manual_ret_rec: 'Customer return received', local_Purchase: 'Local Purchase (LP)', stock_transfer_in: 'Came from another store',
+            sales_return: 'Item returned on a bill / refund', delivery_chalan: 'Delivered to customer (auto chalan)', manual_delivery_chalan: 'Manual chalan (approved only)',
+            direct_sales: res.uses_delivery_chalan ? 'Not used here: stock leaves at the chalan' : 'Sold on a bill', recon_sub: 'Stock Reconciliation SUB',
+            local_Purchase_return: 'Returned to LP party', grn_return: 'Returned to supplier', stock_transfer_out: 'Sent to another store'
+        };
+        var cnt = {};
+        res.sections.forEach(function (sec) {
+            var n = 0, st = res.data[sec.key] || {};
+            Object.keys(st).forEach(function (k) { n += st[k].items.length; });
+            cnt[sec.key] = n;
+        });
+        function bdList(sign) {
+            var isIn = sign === '+';
+            var h = '<div class="bd-col ' + (isIn ? 'in' : 'out') + '"><div class="bd-head"><span>' + (isIn ? '(+) Stock came IN from' : '(&minus;) Stock went OUT by') + '</span></div>';
+            res.sections.forEach(function (sec) {
+                if (sec.sign !== sign) { return; }
+                var q = parseFloat(t[sec.key]) || 0, n = cnt[sec.key] || 0;
+                h += '<div class="bd-row' + (n ? ' has' : ' zero') + '" data-key="' + sec.key + '" title="' + (n ? 'Click to show only these entries' : '') + '">' +
+                    '<div class="bd-name"><b>' + isrEsc(ISR_TYPE[sec.key] || sec.title) + '</b><small>' + isrEsc(ISR_DESC[sec.key] || '') + '</small></div>' +
+                    '<div class="bd-n">' + (n ? n + ' entr' + (n === 1 ? 'y' : 'ies') : '-') + '</div>' +
+                    '<div class="bd-q">' + (q ? (isIn ? '+' : '&minus;') + isrNum(Math.abs(q)) : '0') + '</div></div>';
+            });
+            h += '<div class="bd-total"><span>Total ' + (isIn ? 'IN' : 'OUT') + '</span><b>' + (isIn ? '+' : '&minus;') + isrNum(isIn ? stockIn : stockOut) + '</b></div></div>';
+            return h;
+        }
+        $w.append('<div class="isr-card"><div class="isr-card-head"><b><i class="bx bx-git-compare"></i> End to end calculation</b><span>Every place that adds or takes away this item. Click a line to see its entries below.</span></div>' +
+            '<div class="isr-bd">' + bdList('+') + bdList('-') + '</div>' +
+            '<div class="bd-final">' +
+            '<div><span>Opening</span><b>' + isrNum(opening) + '</b></div><i>+</i>' +
+            '<div class="in"><span>Total IN</span><b>' + isrNum(stockIn) + '</b></div><i>&minus;</i>' +
+            '<div class="out"><span>Total OUT</span><b>' + isrNum(stockOut) + '</b></div><i>=</i>' +
+            '<div class="res"><span>Should be in stock</span><b>' + isrNum(closing) + '</b></div>' +
+            (canCompare ? '<i class="sep"></i><div><span>System stock now</span><b>' + isrNum(current) + '</b></div>' +
+                '<div class="' + (Math.abs(diff) < 0.001 ? 'ok' : 'bad') + '"><span>Difference</span><b>' + isrNum(diff) + '</b></div>' : '') +
+            '</div></div>');
+
+        // ---- current stock check: documents vs system, store by store
+        var per = {};
+        function perRow(sid, name) { if (!per[sid]) { per[sid] = { name: name || '-', doc: 0, sys: null }; } if (name && per[sid].name === '-') { per[sid].name = name; } return per[sid]; }
+        Object.keys(res.opening_by_store || {}).forEach(function (sid) { perRow(sid).doc += parseFloat(res.opening_by_store[sid]) || 0; });
+        res.sections.forEach(function (sec) {
+            var sg = sec.sign === '+' ? 1 : -1;
+            var stores = res.data[sec.key] || {};
+            Object.keys(stores).forEach(function (sid) { perRow(sid, stores[sid].store_name).doc += sg * (parseFloat(stores[sid].total_qty) || 0); });
+        });
+        Object.keys(res.in_stock || {}).forEach(function (sid) { perRow(sid, res.in_stock[sid].store_name).sys = parseFloat(res.in_stock[sid].total_qty) || 0; });
+
+        var ck = '<div class="isr-card isr-check"><div class="isr-card-head"><b><i class="bx bx-check-shield"></i> Current stock check</b><span>Documents vs the stock the system shows now</span></div>';
+        if (!canCompare) {
+            ck += '<div class="isr-status info" style="margin:0 16px 14px;"><i class="bx bx-info-circle"></i><div>Set <b>To</b> date to today to compare with the current stock. System stock now: <b>' + isrNum(current) + '</b></div></div></div>';
+            $w.append(ck);
+        } else {
+            ck += '<div class="isr-steps">' +
+                '<div class="st"><span class="n">1</span><div><small>As per documents</small><b>' + isrNum(opening) + ' + ' + isrNum(stockIn) + ' &minus; ' + isrNum(stockOut) + ' = ' + isrNum(closing) + '</b><em>Opening + Came in &minus; Went out</em></div></div>' +
+                '<div class="st"><span class="n">2</span><div><small>System stock now</small><b>' + isrNum(current) + '</b><em>What billing and other screens use</em></div></div>' +
+                '<div class="st ' + (Math.abs(diff) < 0.001 ? 'good' : 'badd') + '"><span class="n">3</span><div><small>Difference</small><b>' + isrNum(closing) + ' &minus; (' + isrNum(current) + ') = ' + isrNum(diff) + '</b><em>' +
+                (Math.abs(diff) < 0.001 ? 'Matches: stock is correct' : ('System has ' + isrNum(Math.abs(diff)) + ' ' + (diff > 0 ? 'LESS' : 'MORE') + ' than the documents')) + '</em></div></div>' +
+                '</div>';
+            ck += '<div style="overflow-x:auto;"><table class="isr-table"><thead><tr><th>Store</th><th class="num">As per documents</th><th class="num">System stock now</th><th class="num">Difference</th><th>Status</th></tr></thead><tbody>';
+            Object.keys(per).forEach(function (sid) {
+                var p = per[sid];
+                var sys = p.sys == null ? 0 : p.sys;
+                var d = p.doc - sys;
+                var ok = Math.abs(d) < 0.001;
+                ck += '<tr><td><i class="bx bx-store-alt"></i> ' + isrEsc(p.name) + '</td><td class="num">' + isrNum(p.doc) + '</td><td class="num">' + isrNum(sys) + '</td>' +
+                    '<td class="num" style="font-weight:700;color:' + (ok ? '#047857' : '#b45309') + ';">' + isrNum(d) + '</td>' +
+                    '<td>' + (ok ? '<span class="isr-type in">OK</span>' : '<span class="isr-type out">System ' + isrNum(Math.abs(d)) + ' ' + (d > 0 ? 'less' : 'more') + '</span>') + '</td></tr>';
+            });
+            ck += '</tbody></table></div>';
+            if (Math.abs(diff) >= 0.001) {
+                ck += '<div class="isr-why"><b>Why does this happen?</b><ul>' +
+                    '<li>Bills saved <b>before</b> sales moved to the delivery chalan cut the stock at billing time. Those cuts are not in any document of this list.' + (res.uses_delivery_chalan ? ' If such a bill was delivered later, its chalan cut the stock again.' : '') + '</li>' +
+                    '<li>Stock changed directly in the database or by an old screen.</li></ul>' +
+                    '<b>How to fix:</b> count the item in the store. Then do a <b>Stock Reconciliation</b> so the system stock becomes the real count. ' +
+                    'If the real count is <b>' + isrNum(closing) + '</b> (as per documents), the reconciliation is <b>' + (diff > 0 ? 'ADD ' : 'SUB ') + isrNum(Math.abs(diff)) + '</b>.</div>';
+            }
+            $w.append(ck + '</div>');
+        }
+
+        // ---- statement
+        var tb = '<div class="isr-card"><div class="isr-card-head" id="isr_stmt_head"><b>Date wise stock statement</b><span>' + rows.length + ' entr' + (rows.length === 1 ? 'y' : 'ies') + ' &middot; click View to see the full document</span><span class="isr-filter" style="display:none;"></span></div>' +
+            '<div style="overflow-x:auto;"><table class="isr-table isr-stmt"><thead><tr>' +
+            '<th class="c" style="width:44px;">SL</th><th>Date</th><th>Type</th><th>Document No</th><th>Party</th><th>Store</th>' +
+            '<th class="num">In</th><th class="num">Out</th><th class="num">Balance</th><th class="c" style="width:80px;">View</th></tr></thead><tbody>';
+        var bal = opening;
+        tb += '<tr class="isr-open-row"><td></td><td>' + isrEsc($('#id_from_date').val()) + '</td><td colspan="4"><b>Opening balance</b></td><td></td><td></td><td class="num"><b>' + isrNum(bal) + '</b></td><td></td></tr>';
+        if (!rows.length) {
+            tb += '<tr><td colspan="10" class="c" style="color:#94a3b8;padding:18px;">No stock movement in this period</td></tr>';
+        }
+        rows.forEach(function (r, i) {
+            bal += r.inQ - r.outQ;
+            tb += '<tr class="isr-mv" data-key="' + r.key + '">' +
+                '<td class="c">' + (i + 1) + '</td>' +
+                '<td style="white-space:nowrap;">' + isrEsc(r.date) + '</td>' +
+                '<td><span class="isr-type ' + (r.inQ ? 'in' : 'out') + '">' + isrEsc(r.type) + '</span></td>' +
+                '<td class="ref">' + isrEsc(r.ref_no) + (r.sub_ref ? '<small>' + isrEsc(r.sub_ref) + '</small>' : '') + '</td>' +
+                '<td class="party">' + (isrEsc(r.party) || '<span style="color:#94a3b8;">-</span>') + (r.note ? '<small>' + isrEsc(r.note) + '</small>' : '') + '</td>' +
+                '<td>' + isrEsc(r.store_name) + '</td>' +
+                '<td class="num qty-in">' + (r.inQ ? '+' + isrNum(r.inQ) : '') + '</td>' +
+                '<td class="num qty-out">' + (r.outQ ? '&minus;' + isrNum(r.outQ) : '') + '</td>' +
+                '<td class="num bal">' + isrNum(bal) + '</td>' +
+                '<td class="c">' + (r.doc_id ? '<button type="button" class="isr-view" data-kind="' + isrEsc(r.doc_kind) + '" data-id="' + isrEsc(r.doc_id) + '"><i class="bx bx-show"></i>View</button>' : '') + '</td>' +
+                '</tr>';
+        });
+        tb += '</tbody><tfoot><tr><td colspan="6" class="num">Total / Closing balance</td><td class="num qty-in">+' + isrNum(stockIn) + '</td><td class="num qty-out">&minus;' + isrNum(stockOut) + '</td><td class="num bal">' + isrNum(closing) + '</td><td></td></tr></tfoot></table></div></div>';
+        $w.append(tb);
+
+        // ---- bills still waiting for the delivery chalan
+        var pb = res.pending_bills || [];
+        if (res.uses_delivery_chalan && pb.length) {
+            var tp = 0;
+            var h = '<div class="isr-card"><div class="isr-card-head"><b><i class="bx bx-time-five"></i> Bills waiting for delivery chalan</b><span>Sold, but the stock leaves only at the chalan, so these are NOT counted in "Went out"</span></div>' +
+                '<div style="overflow-x:auto;"><table class="isr-table"><thead><tr><th class="c">SL</th><th>Bill Date</th><th>Bill No</th><th>Party</th><th>Store</th><th class="num">Billed</th><th class="num">Delivered</th><th class="num">Waiting</th><th class="c">View</th></tr></thead><tbody>';
+            pb.forEach(function (b, i) {
+                tp += parseFloat(b.pending) || 0;
+                h += '<tr><td class="c">' + (i + 1) + '</td><td>' + isrEsc(b.date) + '</td><td class="ref">' + isrEsc(b.ref_no) + '</td><td>' + isrEsc(b.party || '-') + '</td><td>' + isrEsc(b.store_name) + '</td>' +
+                    '<td class="num">' + isrNum(b.billed) + '</td><td class="num">' + isrNum(b.delivered) + '</td><td class="num" style="font-weight:700;color:#b45309;">' + isrNum(b.pending) + '</td>' +
+                    '<td class="c"><button type="button" class="isr-view" data-kind="inv" data-id="' + isrEsc(b.doc_id) + '"><i class="bx bx-show"></i>View</button></td></tr>';
+            });
+            h += '</tbody><tfoot><tr><td colspan="7" class="num">Total waiting for chalan</td><td class="num" style="color:#b45309;">' + isrNum(tp) + '</td><td></td></tr></tfoot></table></div>' +
+                '<div class="isr-why" style="margin-top:0;">After all these chalans are made, documents will show <b>' + isrNum(closing - tp) + '</b> in stock (' + isrNum(closing) + ' &minus; ' + isrNum(tp) + ').</div></div>';
+            $w.append(h);
+        }
+
+        // ---- current stock per store
+        var keys = Object.keys(res.in_stock || {});
+        if (keys.length > 1) {
+            var c = '<div class="isr-card"><div class="isr-card-head"><b>System stock now, by store</b></div><div class="isr-types">';
+            keys.forEach(function (k) { c += '<div class="isr-tbox"><span>' + isrEsc(res.in_stock[k].store_name) + '</span><b>' + isrNum(res.in_stock[k].total_qty) + '</b></div>'; });
+            $w.append(c + '</div></div>');
+        }
+    }
+
+    $('#showItemDtlsData').on('click', function () {
+        var item_id = $('#item_id').val();
+        if (!item_id) {
+            toastr.error('Please choose an item first!');
+            return;
+        }
+        $('#isr_wrap').html('<div class="isr-empty"><i class="bx bx-loader-alt bx-spin"></i>Loading stock movement...</div>');
+        $.ajax({
+            url: "{% url 'get_item_wise_opening_stock_data' %}",
+            type: "GET",
+            data: {
+                item_id: item_id,
+                from_date: $('#id_from_date').val(),
+                to_date: $('#id_to_date').val(),
+                store_name: $('#id_store_name').val(),
+            },
+            success: function (res) {
+                if (!res || !res.status) {
+                    $('#isr_wrap').html('<div class="isr-empty">' + isrEsc((res && res.message) || 'No data') + '</div>');
+                    return;
+                }
+                isrRender(res);
+            },
+            error: function () {
+                $('#isr_wrap').html('<div class="isr-empty">Failed to load stock details. Please try again.</div>');
+                toastr.error('Failed to load stock details. Please try again.');
+            }
+        });
+    });
+
+    // click a source in "End to end calculation" -> show only its entries in the statement
+    $(document).on('click', '#isr_wrap .bd-row.has', function () {
+        var key = $(this).data('key');
+        var name = $(this).find('.bd-name b').text();
+        $('#isr_wrap .bd-row').removeClass('picked');
+        $(this).addClass('picked');
+        $('#isr_wrap tr.isr-mv').each(function () { $(this).toggle($(this).data('key') === key); });
+        $('#isr_wrap .isr-filter').html('Showing only: <b>' + isrEsc(name) + '</b> <a href="#" class="isr-clear">Show all</a>').show();
+        var top = $('#isr_stmt_head').offset();
+        if (top) { $('html, body').animate({ scrollTop: top.top - 90 }, 250); }
+    });
+    $(document).on('click', '#isr_wrap .isr-clear', function (e) {
+        e.preventDefault();
+        $('#isr_wrap .bd-row').removeClass('picked');
+        $('#isr_wrap tr.isr-mv').show();
+        $('#isr_wrap .isr-filter').hide();
+    });
+
+    $(document).on('click', '#isr_wrap .isr-sec-head', function () { $(this).closest('.isr-sec').toggleClass('closed'); });
+
+    // ---- View: the whole document in a popup
+    function isrCloseModal() { $('#isr_modal').removeClass('open').attr('aria-hidden', 'true'); }
+    $(document).on('click', '#isr_modal .m-close', isrCloseModal);
+    $(document).on('click', '#isr_modal', function (e) { if (e.target === this) { isrCloseModal(); } });
+    $(document).on('keydown', function (e) { if (e.key === 'Escape') { isrCloseModal(); } });
+
+    $(document).on('click', '#isr_wrap .isr-view', function () {
+        var kind = $(this).data('kind'), id = $(this).data('id');
+        $('#isr_m_title').text('Loading...');
+        $('#isr_m_body').html('<div class="isr-empty" style="border:0;"><i class="bx bx-loader-alt bx-spin"></i>Loading...</div>');
+        $('#isr_modal').addClass('open').attr('aria-hidden', 'false');
+        $.getJSON("{% url 'get_item_stock_doc_view' %}", { kind: kind, id: id, item_id: $('#item_id').val() }).done(function (r) {
+            if (!r || !r.status) {
+                $('#isr_m_title').text('Document');
+                $('#isr_m_body').html('<div class="isr-empty" style="border:0;">' + isrEsc((r && r.message) || 'Not found') + '</div>');
+                return;
+            }
+            $('#isr_m_title').text(r.title);
+            var meta = '<div class="m-meta">';
+            r.head.forEach(function (h) { meta += '<div><span>' + isrEsc(h.label) + '</span><b>' + isrEsc(h.value) + '</b></div>'; });
+            meta += '</div>';
+            var tb = '<div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px;"><table class="isr-table"><thead><tr><th class="c">SL</th><th>Item</th><th>Store</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Dis %</th><th class="num">Amount</th><th>Note</th></tr></thead><tbody>';
+            r.lines.forEach(function (l, i) {
+                tb += '<tr class="' + (l.is_this_item ? 'me' : '') + '"><td class="c">' + (i + 1) + '</td><td>' + isrEsc(l.item_name) + (l.is_this_item ? ' <span class="isr-chip" style="background:#fef9c3;color:#854d0e;">this item</span>' : '') + '</td>' +
+                    '<td>' + isrEsc(l.store) + '</td><td class="num">' + isrNum(l.qty) + '</td><td class="num">' + isrRate(l.rate) + '</td><td class="num">' + (parseFloat(l.dis) ? isrNum(l.dis) : '-') + '</td>' +
+                    '<td class="num">' + isrRate(l.amount) + '</td><td>' + isrEsc(l.note) + '</td></tr>';
+            });
+            if (!r.lines.length) { tb += '<tr><td colspan="8" class="c" style="color:#94a3b8;">No lines</td></tr>'; }
+            var mine = 0;
+            r.lines.forEach(function (l) { if (l.is_this_item) { mine += parseFloat(l.qty) || 0; } });
+            tb += '</tbody><tfoot>' +
+                '<tr style="background:#fefce8;"><td colspan="3" class="num">This item qty (used in the stock report)</td><td class="num">' + isrNum(mine) + '</td><td colspan="4"></td></tr>' +
+                '<tr><td colspan="3" class="num" style="font-weight:500;color:#64748b;">All items in this document</td><td class="num" style="font-weight:500;color:#64748b;">' + isrNum(r.total_qty) + '</td><td></td><td></td><td class="num">' + isrRate(r.total_amount) + '</td><td></td></tr>' +
+                '</tfoot></table></div>';
+            $('#isr_m_body').html(meta + tb);
+        }).fail(function () {
+            $('#isr_m_title').text('Document');
+            $('#isr_m_body').html('<div class="isr-empty" style="border:0;">Could not load the document</div>');
+        });
+    });
+
+    // new code
+    // ==================================================================
+    // ✅ DIFFERENCE
+    // ==================================================================
+    //const diff      = res.totals.difference;
+    //const diffColor = diff === 0 ? '#155724' : (diff > 0 ? '#856404' : '#721c24');
+    //const diffBg    = diff === 0 ? '#d4edda'  : (diff > 0 ? '#fff3cd'  : '#f8d7da');
+    //const diffLabel = diff === 0
+    //    ? '✅ Stock Matched'
+    //    : (diff > 0 ? '⚠️ Surplus Stock' : '❌ Stock Shortage');
+
+    //tbody.append(`
+    //    <tr style="background:${diffBg}; color:${diffColor}; font-weight:bold; font-size:0.95rem;">
+    //        <td colspan="3" class="text-end">
+    //            Difference Qty (Calculated − In Stock) &nbsp;${diffLabel} :
+    //        </td>
+    //        <td style="text-align:center;">${diff}</td>
+    //    </tr>
+    //`);
+
+
+    // old code
+    /* ===== IN STOCK Difference Header ===== */
+    //tbody.append(`
+    //    <tr style="background:#cfe2ff; font-weight:bold; font-size:1rem; color: forestgreen;">
+    //        <td colspan="4" style="text-align: center;">Over All Difference Stock Details</td>
+    //    </tr>
+    //`);
+
+    //tbody.append(`
+    //    <tr style="background:#f8d7da;font-weight:bold;">
+    //        <td colspan="3" class="text-end">
+    //            Difference Qty (Stock − In Stock):
+    //        </td>
+    //        <td style="text-align: center;">${res.totals.difference}</td>
+    //    </tr>
+    //`);
+
+    //=================  Item Search Typeahead Function  =================//
+    $(document).ready(function() {
+        $('#items_name').on('input', function () {
+            let val = $(this).val().trim();
+
+            // যদি search box খালি হয়
+            if (val === '') {
+                $('#item_id').val('');   // item_id clear
+            }
+        });
+
+        $('#items_name').typeahead({
+            source: function(query, result) {
+
+                if (query.length < 3) {
+                    result([]);
+                    return; // Stop further processing for queries less than 3 characters
+                }
+                
+                var selected_type_id = $('#items_type').val(); // Get the selected type_id here
+                var selected_id_org = $('#id_org').val();
+                var selected_supplier_id = $('#id_filter_suppliers').val();
+    
+                $.ajax({
+                    url: '/get_rec_stock_without_grn_list/',
+                    data: {
+                        query: query,
+                        selectedTypeId: selected_type_id,
+                        id_org: selected_id_org,
+                        filter_suppliers: selected_supplier_id,
+                    },
+                    dataType: "json",
+                    type: "GET",
+                    success: function(data) {
+                        var items = data.data.map(function (item) {
+                            return {
+                                name: item.item_name.toString(),
+                                itemNo: item.item_no.toString(),
+                                id: item.item_id,
+                            };
+                        });
+
+                        result(items);
+                    }
+                });
+            },
+            items: 150, // Specify the number of items to display
+            displayText: function (item) {
+                const itemId = item.id ? item.id : '';
+                const name = item.name ? item.name : '';
+                const itemNo = item.itemNo ? item.itemNo : '';
+
+                return `
+                    <span style="display: none;">${itemId}</span>
+                    <span class="isr-ta-ico"><i class='bx bx-package'></i></span>
+                    <span class="isr-ta-text">
+                        <span class="itemNameBody">${name}</span>
+                        <small>${itemNo ? 'Item No: ' + itemNo : ''}</small>
+                    </span>
+                `;
+            },
+            highlighter: function (item) {
+                return `<div class="isr-ta-row">${item}</div>`;
+            },
+            updater: function(item) {
+                var selectedItemId = item.id;
+    
+                $.ajax({
+                    url: '/get_rec_stock_without_grn_details/',
+                    data: {
+                        selectedItem: selectedItemId,
+                        store_id: $('#id_current_store').val(), // Pass the store_id with the selected item ID
+                        selected_id_org: $('#id_org').val(),
+                    },
+                    dataType: "json",
+                    type: "GET",
+                    success: function(response) {
+                        var selectedItemDetails = response.data;
+    
+                        // Assign selected data to the corresponding text input fields
+                        $('#item_id').val(selectedItemDetails[0].item_id);
+                        $('#items_name').val(selectedItemDetails[0].item_name);
+                    }
+                });
+    
+                // Return the selected item name to fill the input field
+                return item.name;
+            },
+        });
+    });
+
+    //=================  Org Wise Type & Supplier Options Update Function  =================//
+    $(document).ready(function () {
+
+        $('#id_org').change(function () {
+            OrgWiseUpdateFilterOptions();
+        });
+
+        OrgWiseUpdateFilterOptions();
+
+        function OrgWiseUpdateFilterOptions() {
+            var selectedOrgId = $('#id_org').val();
+
+            // type options update Function
+            $.ajax({
+                url: '/get_list_of_item_type/',
+                method: 'GET',
+                data: { org_id: selectedOrgId },
+                success: function (data) {
+                    $('#items_type').empty();
+                    $('#items_type').append('<option value="1" selected>All Type</option>');
+                    $.each(data.itype_list, function (index, type) {
+                        $('#items_type').append('<option value="' + type.type_id + '" id="' + type.type_id + '">' + type.type_name + '</option>');
+                    });
+                    $('#items_type').trigger('change');
+                },
+                error: function (error) {
+                    console.error('Error fetching item type:', error);
+                }
+            });
+
+
+
+            // supplier options update Function
+            $.ajax({
+                url: '/get_list_of_supplier/',
+                method: 'GET',
+                data: { org_id: selectedOrgId },
+                success: function (data) {
+                    //<!--  -->
+                    $('#id_filter_suppliers').empty();
+                    $('#id_filter_suppliers').append('<option value="1" selected>All Supplier</option>');
+                    $.each(data.supp_list, function (index, supp) {
+                        $('#id_filter_suppliers').append('<option value="' + supp.supplier_id + '" id="' + supp.supplier_id + '">' + supp.supplier_name + '</option>');
+                    });
+                    $('#id_filter_suppliers').trigger('change');
+                },
+                error: function (error) {
+                    console.error('Error fetching suppliers:', error);
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

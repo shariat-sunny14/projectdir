@@ -1,0 +1,33 @@
+{% extends 'finance_accounts/base.html' %}
+{% load fa_tags %}
+{% block fa_body %}
+<div class="fa-card">
+  <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-book-add"></i></div><div><h3>New journal</h3><p class="sub">Only for what billing cannot record: bKash / card money moved to the bank, owner's capital or drawings, corrections. Debit total must equal credit total.</p></div></div>
+  <form method="post">{% csrf_token %}<input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="action" value="save">
+    <div class="row g-3 mb-3"><div class="col-md-3"><label class="fa-lbl">Date</label><input type="date" name="date" value="{{ today|date:'Y-m-d' }}" class="form-control"></div><div class="col-md-6"><label class="fa-lbl">What is it for?</label><input name="narration" class="form-control" placeholder="e.g. bKash money sent to DBBL"></div><div class="col-md-3"><label class="fa-lbl">Ref no</label><input name="ref_no" class="form-control" placeholder="optional"></div></div>
+    <div class="table-responsive"><table class="fa-table" id="fa_jv"><thead><tr><th style="width:40%">Account</th><th class="num">Debit (in)</th><th class="num">Credit (out)</th><th>Line note</th></tr></thead><tbody>
+    {% for i in blank %}<tr><td><select name="acct" class="form-select form-select-sm"><option value="">Choose account</option>{% for a in leaves %}<option value="{{ a.pk }}">{{ a.code }} {{ a.name }}</option>{% endfor %}</select></td><td><input name="dr" type="number" step="0.01" min="0" class="form-control form-control-sm num fa-dr"></td><td><input name="cr" type="number" step="0.01" min="0" class="form-control form-control-sm num fa-cr"></td><td><input name="lnar" class="form-control form-control-sm"></td></tr>{% endfor %}
+    <tr class="tot"><td>Total</td><td class="num" id="fa_tdr">0.00</td><td class="num" id="fa_tcr">0.00</td><td id="fa_tmsg" class="fa-muted"></td></tr>
+    </tbody></table></div>
+    <div class="d-flex justify-content-end align-items-center gap-3 mt-3"><label class="d-flex gap-2 align-items-center"><input type="checkbox" name="post_now" value="1" checked> Post now (otherwise saved as draft)</label><button class="fa-btn pri"><i class="bx bx-save"></i> Save journal</button></div>
+  </form>
+</div>
+<div class="fa-card fa-dt" data-none="No journals">
+  <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-history"></i></div><h3 class="m-0">Journals</h3></div>
+  {% with ph='Search no. or narration' %}{% include 'finance_accounts/_dtbar.html' %}{% endwith %}
+  <div class="table-responsive"><table class="fa-table"><thead><tr><th>No</th><th>Date</th><th>Status</th><th>For</th><th>Lines</th><th class="num">Amount</th><th></th></tr></thead>
+  <tbody data-rows>{% for v in vouchers %}<tr class="r"><td><b>{{ v.no }}</b></td><td>{{ v.date|date:"d M Y" }}</td><td>{% if v.status == 'POSTED' %}<span class="fa-tag ok">Posted</span>{% elif v.status == 'DRAFT' %}<span class="fa-tag warn">Draft</span>{% else %}<span class="fa-tag">Cancelled</span>{% endif %}</td><td>{{ v.narration }}</td><td>{% for l in v.lines.all %}{{ l.account.name }}: {% if l.debit %}Dr {{ l.debit|tk }}{% else %}Cr {{ l.credit|tk }}{% endif %}<br>{% endfor %}</td><td class="num">{{ v.amount|tk }}</td>
+  <td><form method="post" class="d-flex gap-1 justify-content-end">{% csrf_token %}<input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="jv" value="{{ v.pk }}">
+    {% if v.status == 'DRAFT' %}<button name="action" value="post" class="fa-btn ok">Post</button><button name="action" value="cancel" class="fa-btn ghost">Cancel</button>{% elif v.status == 'POSTED' and not v.reversal_of_id %}<input name="reason" placeholder="Reason to reverse" class="form-control form-control-sm" style="min-width:160px"><button name="action" value="reverse" class="fa-btn danger">Reverse</button>{% endif %}
+  </form></td></tr>{% endfor %}<tr class="none"><td colspan="7" class="empty">No journals yet</td></tr></tbody></table></div>
+  {% include 'finance_accounts/_dtfoot.html' %}
+</div>
+{% endblock %}
+{% block fa_script %}
+<script>
+(function(){function f(x){return x.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function upd(){var d=0,c=0;document.querySelectorAll('.fa-dr').forEach(function(i){d+=parseFloat(i.value)||0});document.querySelectorAll('.fa-cr').forEach(function(i){c+=parseFloat(i.value)||0});
+document.getElementById('fa_tdr').textContent=f(d);document.getElementById('fa_tcr').textContent=f(c);var m=document.getElementById('fa_tmsg');m.textContent=(d||c)?(Math.abs(d-c)<0.005?'Balanced':'Not balanced: difference '+f(Math.abs(d-c))):'';m.className=(d||c)&&Math.abs(d-c)>=0.005?'neg':'fa-muted'}
+document.getElementById('fa_jv').addEventListener('input',upd);upd();})();
+</script>
+{% endblock %}

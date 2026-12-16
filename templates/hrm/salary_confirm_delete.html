@@ -1,0 +1,327 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<style>
+  :root {
+    --bg:           var(--tbc-f2f8f7, #f2f8f7);
+    --card-bg:      #ffffff;
+    --border:       var(--tbc-e4f0ee, #e4f0ee);
+    --red:          #dc2626;
+    --red-light:    #fee2e2;
+    --red-mid:      rgba(220,38,38,.12);
+    --red-glow:     rgba(220,38,38,.25);
+    --text-primary: var(--tbc-122623, #122623);
+    --text-muted:   #6b7280;
+    --text-light:   #9ca3af;
+    --green:        #16a34a;
+    --amber:        #d97706;
+    --blue:         var(--tbc-20c2ad, #20c2ad);
+    --shadow-lg:    0 20px 60px rgba(0,0,0,.10), 0 4px 16px rgba(0,0,0,.06);
+    --font:         'DM Sans', sans-serif;
+    --mono:         'DM Mono', monospace;
+  }
+
+  body { font-family: var(--font); background: var(--bg); }
+
+  /* ── Page wrapper ── */
+  .del-wrapper {
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+
+  /* ── Card ── */
+  .del-card {
+    width: 100%;
+    max-width: 480px;
+    background: var(--card-bg);
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    animation: riseUp .35s cubic-bezier(.22,.68,0,1.2) both;
+  }
+
+  @keyframes riseUp {
+    from { opacity: 0; transform: translateY(24px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0)   scale(1); }
+  }
+
+  /* ── Danger banner ── */
+  .del-banner {
+    position: relative;
+    padding: 32px 32px 28px;
+    background: linear-gradient(135deg, #fff1f1 0%, #ffe4e4 100%);
+    border-bottom: 1px solid #fecaca;
+    overflow: hidden;
+    text-align: center;
+  }
+  .del-banner::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(220,38,38,.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* Animated icon ring */
+  .del-icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 16px;
+  }
+  .del-ring {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: var(--tb-card, #fff);
+    border: 2px solid #fca5a5;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 6px rgba(220,38,38,.07), 0 4px 16px rgba(220,38,38,.15);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 6px rgba(220,38,38,.07), 0 4px 16px rgba(220,38,38,.15); }
+    50%       { box-shadow: 0 0 0 12px rgba(220,38,38,.04), 0 4px 20px rgba(220,38,38,.20); }
+  }
+  .del-ring i { font-size: 32px; color: var(--red); }
+
+  .del-banner h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0 0 6px;
+    letter-spacing: -.3px;
+  }
+  .del-banner p {
+    font-size: 13.5px;
+    color: var(--text-muted);
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  /* ── Info block ── */
+  .del-info {
+    padding: 24px 28px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .info-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--text-light);
+    margin-bottom: 12px;
+  }
+
+  .info-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--tbc-f8fcfb, #f8fcfb);
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+    transition: background .15s;
+  }
+  .info-row:last-child { margin-bottom: 0; }
+
+  .info-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .ic-emp  { background: var(--tbc-f3fbfa, #f3fbfa); color: var(--tbc-20c2ad, #20c2ad); }
+  .ic-cal  { background: #f0fdf4; color: #16a34a; }
+  .ic-type { background: #fefce8; color: #ca8a04; }
+  .ic-net  { background: #fef2f2; color: #dc2626; }
+
+  .info-content .info-main  { font-size: 13.5px; font-weight: 600; color: var(--text-primary); line-height: 1.2; }
+  .info-content .info-sub   { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+  .info-content .info-money { font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--green); }
+
+  /* ── Warning strip ── */
+  .del-warning {
+    margin: 0 28px;
+    padding: 11px 14px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 12px;
+    color: #92400e;
+    line-height: 1.45;
+    margin-top: 0;
+  }
+  .del-warning i { font-size: 16px; color: #d97706; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── Actions ── */
+  .del-actions {
+    padding: 20px 28px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn-destroy {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 13px 20px;
+    background: var(--red);
+    color: #fff;
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all .2s ease;
+    box-shadow: 0 4px 14px var(--red-glow);
+    letter-spacing: .01em;
+  }
+  .btn-destroy:hover {
+    background: #b91c1c;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px var(--red-glow);
+  }
+  .btn-destroy:active { transform: translateY(0); }
+  .btn-destroy i { font-size: 18px; }
+
+  .btn-cancel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    padding: 12px 20px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font);
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    text-decoration: none;
+    transition: all .18s ease;
+  }
+  .btn-cancel:hover {
+    background: #f3f4f6;
+    border-color: #9ca3af;
+    color: var(--text-primary);
+  }
+  .btn-cancel i { font-size: 17px; }
+
+  /* ── Divider with OR ── */
+  .del-or {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-light);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .del-or::before, .del-or::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="del-wrapper">
+  <div class="del-card">
+
+    <!-- Banner -->
+    <div class="del-banner">
+      <div class="del-icon-wrap">
+        <div class="del-ring">
+          <i class='bx bx-trash'></i>
+        </div>
+      </div>
+      <h2>Delete Salary Entry?</h2>
+      <p>This action is permanent and cannot be undone.<br>Please review the details below.</p>
+    </div>
+
+    <!-- Info rows -->
+    <div class="del-info">
+      <div class="info-label">Entry to be deleted</div>
+
+      <div class="info-row">
+        <div class="info-icon ic-emp"><i class='bx bx-user'></i></div>
+        <div class="info-content">
+          <div class="info-main">{{ salary.emp_id.full_name }}</div>
+          <div class="info-sub">{{ salary.emp_id.emp_code }} · {{ salary.emp_id.designation|default:"—" }}</div>
+        </div>
+      </div>
+
+      <div class="info-row">
+        <div class="info-icon ic-cal"><i class='bx bx-calendar'></i></div>
+        <div class="info-content">
+          <div class="info-main">{{ salary.month_name }} {{ salary.salary_year }}</div>
+          <div class="info-sub">Payment: {{ salary.payment_date|date:"d M Y"|default:"—" }} · {{ salary.get_payment_mode_display }}</div>
+        </div>
+      </div>
+
+      <div class="info-row">
+        <div class="info-icon ic-type"><i class='bx bx-category'></i></div>
+        <div class="info-content">
+          <div class="info-main">{{ salary.get_salary_type_display }}</div>
+          <div class="info-sub">Gross ৳{{ salary.gross_salary|floatformat:2 }} · Deductions ৳{{ salary.total_deduction|floatformat:2 }}</div>
+        </div>
+      </div>
+
+      <div class="info-row">
+        <div class="info-icon ic-net"><i class='bx bx-money'></i></div>
+        <div class="info-content">
+          <div class="info-main" style="color:var(--text-muted); font-size:11.5px; font-weight:500;">Net Payable</div>
+          <div class="info-money">৳{{ salary.net_salary|floatformat:2 }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Warning -->
+    <div style="padding: 16px 28px 0;">
+      <div class="del-warning">
+        <i class='bx bx-error'></i>
+        <span>Deleting this entry will permanently remove all salary records including earnings, deductions, and payment history for this period.</span>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="del-actions">
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn-destroy">
+          <i class='bx bx-trash'></i>
+          Yes, Permanently Delete
+        </button>
+      </form>
+
+      <div class="del-or">or</div>
+
+      <a href="{% url 'hrm:salary_list' %}" class="btn-cancel">
+        <i class='bx bx-arrow-back'></i>
+        Go Back to Salary List
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

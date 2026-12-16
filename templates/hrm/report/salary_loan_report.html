@@ -1,0 +1,263 @@
+{# D:\3. new work\pharmacy board grocery billing\storeapp\hrm_report\templates\hrm\report\salary_loan_report.html #}
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% load humanize %}
+{% block title %}Employee Salary & Loan Report{% endblock %}
+{% block extra_link %}
+<style>
+    .sl-filter-card{background:var(--tb-card, #fff);border:1px solid #e5e7eb;border-radius:10px;
+        padding:20px 24px;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:24px;}
+    .sl-filter-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;align-items:end;}
+    .sl-filter-grid label{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;
+        color:#9ca3af;text-transform:uppercase;margin-bottom:6px;}
+    .sl-filter-grid select,.sl-filter-grid input{width:100%;padding:9px 10px;border:1px solid #e5e7eb;
+        border-radius:6px;background:#f9fafb;font-size:14px;color:var(--tbc-122623, #122623);}
+    .sl-filter-grid select:disabled{background:#f3f4f6;color:#9ca3af;}
+    .sl-filter-actions{grid-column:1 / -1;text-align:right;margin-top:6px;}
+    .sl-btn-report{background:var(--tbc-20c2ad, #20c2ad);color:#fff;border:none;padding:9px 22px;border-radius:6px;
+        font-weight:600;font-size:14px;cursor:pointer;}
+    .sl-btn-report:hover{background:var(--tbc-1ea997, #1ea997);}
+
+    .sl-report-card{background:var(--tb-card, #fff);border:1px solid #e5e7eb;border-radius:10px;padding:24px;}
+    .sl-report-header{position:relative;text-align:center;margin-bottom:14px;}
+    .sl-report-header .sl-logo{position:absolute;left:0;top:0;height:64px;width:64px;
+        border-radius:50%;object-fit:cover;}
+    .sl-report-header h2{margin:0;font-size:22px;}
+    .sl-report-header .sl-addr{font-size:12px;color:#374151;margin:4px 0;}
+    .sl-report-header .sl-branch{font-weight:700;margin-top:6px;}
+    .sl-report-header .sl-title{font-weight:700;font-size:16px;margin-top:2px;}
+    .sl-print-btn{position:absolute;top:0;right:0;background:var(--tbc-20c2ad, #20c2ad);color:#fff;border:none;
+        padding:8px 18px;border-radius:6px;font-size:13px;cursor:pointer;}
+
+    .sl-summary-bar{display:flex;gap:16px;margin-bottom:14px;font-size:13px;}
+    .sl-summary-pill{padding:6px 14px;border-radius:20px;font-weight:700;}
+    .sl-summary-pill.paid{background:#dcfce7;color:#166534;}
+    .sl-summary-pill.due{background:#fef3c7;color:#92400e;}
+    .sl-summary-pill.not-given{background:#fee2e2;color:#b91c1c;}
+
+    .sl-report-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;}
+    .sl-report-table th,.sl-report-table td{border:1px solid #d1d5db;padding:6px 8px;text-align:right;}
+    .sl-report-table th{background:#f3f4f6;text-align:center;font-size:12px;}
+    .sl-report-table td.txt{text-align:left;}
+    .sl-report-table tfoot td{font-weight:700;background:#f9fafb;}
+    .sl-due{color:#b91c1c;font-weight:700;}
+
+    .sl-status-badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;}
+    .sl-status-badge.paid{background:#dcfce7;color:#166534;}
+    .sl-status-badge.due{background:#fef3c7;color:#92400e;}
+    .sl-status-badge.not_given{background:#fee2e2;color:#b91c1c;}
+    tr.sl-row-not_given{background:#fff7f7;}
+
+    /* ============ PRINT: isolate #report-area from the whole page ============
+       Hides the base template's sidebar/nav/header too, not just elements on
+       this page — visibility-based technique, not display:none, so layout
+       calculations for #report-area still work correctly. */
+    @media print {
+        body * { visibility: hidden; }
+        #report-area, #report-area * { visibility: visible; }
+        #report-area {
+            position: absolute; left: 0; top: 0; width: 100%;
+            margin: 0; padding: 0; border: none; box-shadow: none;
+        }
+        #report-area .no-print { display: none !important; }
+    }
+</style>
+{% endblock %}
+{% block body %}
+<!-- ============ FILTER BAR ============ -->
+<form method="get" id="sl-filter-form" class="sl-filter-card">
+    {# Carries the "still showing a report" state across filter changes that auto-submit. #}
+    <input type="hidden" name="keep_report" id="keep_report" value="{% if show_report %}1{% endif %}">
+
+    <div class="sl-filter-grid">
+        <div>
+            <label>Organization</label>
+            <select name="org_id" onchange="slOnOrgChange()" {% if not is_super %}disabled{% endif %}>
+                {% if is_super %}<option value="">All Organizations</option>{% endif %}
+                {% for org in organizations %}
+                    <option value="{{ org.org_id }}" {% if selected.org_id == org.org_id|stringformat:"s" %}selected{% endif %}>
+                        {{ org.org_name }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if not is_super %}
+                {# disabled selects don't submit a value, so resend it via a hidden field #}
+                <input type="hidden" name="org_id" value="{{ selected.org_id }}">
+            {% endif %}
+        </div>
+        <div>
+            <label>Branch</label>
+            <select name="branch_id" id="branch_id" onchange="slOnBranchChange()">
+                <option value="">All Branches</option>
+                {% for br in branches %}
+                    <option value="{{ br.branch_id }}" {% if selected.branch_id == br.branch_id|stringformat:"s" %}selected{% endif %}>
+                        {{ br.branch_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label>Employee</label>
+            {% if selected.branch_id %}
+                <select name="emp_id">
+                    <option value="">All Employees</option>
+                    {% for emp in employees %}
+                        <option value="{{ emp.emp_id }}" {% if selected.emp_id == emp.emp_id|stringformat:"s" %}selected{% endif %}>
+                            {{ emp.first_name }} {{ emp.last_name }}{% if emp.emp_code %} ({{ emp.emp_code }}){% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+            {% else %}
+                {# No branch chosen yet -> lock to "All Employees", per requirement #}
+                <select disabled title="Select a branch first">
+                    <option>All Employees</option>
+                </select>
+            {% endif %}
+        </div>
+        <div>
+            <label>Year</label>
+            <select name="salary_year">
+                <option value="">All Years</option>
+                {% for y in years %}
+                    <option value="{{ y }}" {% if selected.salary_year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label>Month</label>
+            <select name="salary_month">
+                <option value="">All Months</option>
+                {% for m_val, m_label in months %}
+                    <option value="{{ m_val }}" {% if selected.salary_month == m_val|stringformat:"s" %}selected{% endif %}>{{ m_label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="sl-filter-actions">
+            <button type="submit" name="report" value="1" class="sl-btn-report">Report</button>
+        </div>
+    </div>
+</form>
+
+<script>
+    // Changing Organization invalidates the currently selected Branch/Employee.
+    function slOnOrgChange() {
+        document.getElementById('branch_id').value = '';
+        document.getElementById('sl-filter-form').submit();
+    }
+    // Changing Branch invalidates the currently selected Employee, and if the
+    // user picks "All Branches" the report must cover "All Employees" too.
+    function slOnBranchChange() {
+        document.getElementById('sl-filter-form').submit();
+    }
+</script>
+
+<!-- ============ REPORT ============ -->
+{% if show_report %}
+<div class="sl-report-card" id="report-area">
+    <div class="sl-report-header">
+        <button type="button" class="sl-print-btn no-print" onclick="window.print()">Print</button>
+        {% if org_info.org_logo %}<img src="{{ org_info.org_logo }}" class="sl-logo" alt="logo">{% endif %}
+        <h2>{{ org_info.org_name }}</h2>
+        <div class="sl-addr">
+            Address: {{ org_info.address }}<br>
+            Email: {{ org_info.email }} &nbsp; Website: {{ org_info.website }}<br>
+            Hotline: {{ org_info.phone }}{% if org_info.hotline %}, {{ org_info.hotline }}{% endif %}
+            &nbsp; Fax: {{ org_info.fax }}
+        </div>
+        <div class="sl-branch">
+            {% if selected_branch_name %}{{ selected_branch_name }}{% else %}All Branches{% endif %}
+        </div>
+        <div class="sl-title">Employee Salary &amp; Loan Details Report</div>
+    </div>
+
+    <div class="sl-summary-bar no-print">
+        <span class="sl-summary-pill paid">Paid: {{ counts.paid }}</span>
+        <span class="sl-summary-pill due">Due: {{ counts.due }}</span>
+        <span class="sl-summary-pill not-given">No Salary Given: {{ counts.not_given }}</span>
+    </div>
+
+    <table class="sl-report-table">
+        <thead>
+            <tr>
+                <th>Sl</th>
+                <th>Employee</th>
+                <th>Year</th>
+                <th>Month</th>
+                <th>Basic<br><small>(Employee Master)</small></th>
+                <th>Paid Basic<br><small>(This Transaction)</small></th>
+                <th>Payment Mode</th>
+                <th>Gross Salary</th>
+                <th>Bonus</th>
+                <th>Deduction</th>
+                <th>Net Salary</th>
+                <th>Loan Disbursed</th>
+                <th>Loan Repaid</th>
+                <th>Loan Outstanding</th>
+                <th>Due Salary</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in report_rows %}
+            <tr class="sl-row-{{ row.status }}">
+                <td>{{ forloop.counter }}</td>
+                <td class="txt">{{ row.emp_display }}</td>
+                <td>{{ row.salary_year }}</td>
+                <td class="txt">{{ row.month_name }}</td>
+                <td>{{ row.basic_amount|floatformat:2|intcomma }}{% if row.is_estimated_basic %}<sup title="No historical snapshot available for this row — showing the employee's current basic salary as a best estimate.">*</sup>{% endif %}</td>
+                <td>{{ row.paid_basic_amount|floatformat:2|intcomma }}</td>
+                <td class="txt">{{ row.payment_mode_display|default:"-" }}</td>
+                <td>{{ row.gross_salary|floatformat:2|intcomma }}</td>
+                <td>{{ row.bonus|floatformat:2|intcomma }}</td>
+                <td>{{ row.total_deduction|floatformat:2|intcomma }}</td>
+                <td>{{ row.net_salary|floatformat:2|intcomma }}</td>
+                <td>{{ row.loan_disbursed|floatformat:2|intcomma }}</td>
+                <td>{{ row.loan_repaid|floatformat:2|intcomma }}</td>
+                <td>{{ row.loan_outstanding|floatformat:2|intcomma }}</td>
+                <td class="{% if row.due_salary > 0 %}sl-due{% endif %}">
+                    {{ row.due_salary|floatformat:2|intcomma }}
+                </td>
+                <td class="txt">
+                    {% if row.status == 'not_given' %}
+                        <span class="sl-status-badge not_given">No Salary Given</span>
+                    {% elif row.status == 'due' %}
+                        <span class="sl-status-badge due">Due</span>
+                    {% else %}
+                        <span class="sl-status-badge paid">Paid</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="16">No records found for the selected filters.</td></tr>
+            {% endfor %}
+        </tbody>
+        {% if report_rows %}
+        <tfoot>
+            <tr>
+                <td colspan="4" class="txt">Grand Total</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>{{ grand_totals.gross_salary|floatformat:2|intcomma }}</td>
+                <td>{{ grand_totals.bonus|floatformat:2|intcomma }}</td>
+                <td>{{ grand_totals.total_deduction|floatformat:2|intcomma }}</td>
+                <td>{{ grand_totals.net_salary|floatformat:2|intcomma }}</td>
+                <td>{{ grand_totals.loan_disbursed|floatformat:2|intcomma }}</td>
+                <td>{{ grand_totals.loan_repaid|floatformat:2|intcomma }}</td>
+                <td>{{ grand_totals.loan_outstanding|floatformat:2|intcomma }}</td>
+                <td class="sl-due">{{ grand_totals.due_salary|floatformat:2|intcomma }}</td>
+                <td></td>
+            </tr>
+        </tfoot>
+        {% endif %}
+    </table>
+    {% if report_rows %}
+        <p class="no-print" style="font-size:12px;color:#6b7280;margin-top:8px;">
+            <sup>*</sup> Basic shown is an estimate using the employee's current basic salary
+            (no historical snapshot recorded for that row / month).
+        </p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

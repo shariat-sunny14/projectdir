@@ -1,0 +1,38 @@
+
+<!-- replica: User Access modal e "Replica Access" tab -->
+<script>
+    (function () {
+        var $storeTab = $('#access-store-tab');
+        if (!$storeTab.length || $('#access-replica-tab').length) return;
+        var userId = $('#user_id').val();
+        if (!userId) return;
+
+        var $li = $('<li class="nav-item" role="presentation"></li>');
+        var $a = $('<a class="nav-link" id="access-replica-tab" data-bs-toggle="tab" href="#accessReplica" type="button" role="tab" aria-controls="access-replica" aria-selected="false">Replica Access</a>');
+        $a.attr('style', $storeTab.attr('style') || '');
+        $li.append($a);
+        $storeTab.closest('li').after($li);
+
+        var $pane = $('<div class="tab-pane fade" id="accessReplica" role="tabpanel" aria-labelledby="access-replica-tab" tabindex="0"></div>');
+        $('#accessStore').after($pane);
+
+        // main tab er moto rong bodlano
+        $a.on('click', function () {
+            $('.nav-link').removeClass('active').css('background', '#68a382d4');
+            $(this).addClass('active').css('background', '#518969');
+        });
+        $storeTab.closest('ul').find('.nav-link').not($a).on('click', function () {
+            $a.removeClass('active').css('background', '#68a382d4');
+        });
+
+        var loaded = false;
+        $a.on('click', function () {
+            if (loaded) return;
+            loaded = true;
+            $pane.html('<p style="padding:10px;font-size:0.8rem;">Loading...</p>');
+            $.get("{% url 'replica_access_tab' %}", { user_id: userId })
+                .done(function (html) { $pane.html(html); })
+                .fail(function () { loaded = false; $pane.html('<p class="text-danger" style="padding:10px;font-size:0.8rem;">Load failed.</p>'); });
+        });
+    })();
+</script>

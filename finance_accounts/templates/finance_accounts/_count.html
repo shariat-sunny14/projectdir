@@ -1,0 +1,19 @@
+{% load fa_tags %}
+<table class="fa-table fa-den">
+  <thead><tr><th>Note / coin</th><th class="num">How many</th><th class="num">Amount</th></tr></thead>
+  <tbody>
+  {% if prefill %}{% for d, n in prefill %}<tr><td><b>{{ d }}</b></td><td class="num"><input type="number" min="0" step="1" name="n_{{ d }}" class="form-control form-control-sm fa-n" data-den="{{ d }}" value="{{ n }}" inputmode="numeric"></td><td class="num fa-amt">0.00</td></tr>{% endfor %}
+  {% else %}{% for d in denoms %}<tr><td><b>{{ d }}</b></td><td class="num"><input type="number" min="0" step="1" name="n_{{ d }}" class="form-control form-control-sm fa-n" data-den="{{ d }}" value="0" inputmode="numeric"></td><td class="num fa-amt">0.00</td></tr>{% endfor %}{% endif %}
+  </tbody>
+</table>
+<div class="fa-sum">
+  <div><div class="k">Counted</div><div class="v" id="fa_counted">0.00</div></div>
+  <div class="hl"><div class="k">Difference</div><div class="v" id="fa_diff" data-exp="{{ expected|stringformat:'s' }}">0.00</div><div class="fa-muted" id="fa_diff_t">Count the notes and coins first</div></div>
+</div>
+<script>
+(function(){var ins=document.querySelectorAll('.fa-n');function f(x){return x.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function upd(){var t=0,any=false;ins.forEach(function(i){var n=parseInt(i.value||0,10)||0;if(n)any=true;var a=n*parseInt(i.dataset.den,10);t+=a;i.closest('tr').querySelector('.fa-amt').textContent=f(a)});
+document.getElementById('fa_counted').textContent=f(t);var d=document.getElementById('fa_diff'),tx=document.getElementById('fa_diff_t'),x=t-parseFloat(d.dataset.exp||0);
+if(!any){d.textContent='-';d.className='v';}else{d.textContent=f(x);d.className='v '+(x<0?'neg':(x>0?'pos':''));}tx.textContent=!any?'Count the notes and coins first':(x==0?'Matches the book':(x<0?'Short: less cash than the book':'Over: more cash than the book'));}
+ins.forEach(function(i){i.addEventListener('input',upd);i.addEventListener('focus',function(){if(i.value=='0')i.value=''});i.addEventListener('blur',function(){if(i.value=='')i.value='0'})});upd();})();
+</script>

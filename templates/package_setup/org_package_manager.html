@@ -1,0 +1,444 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+{% block extra_link %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:var(--tbc-132a27, #132a27); --bg:var(--tbc-f5fbfa, #f5fbfa); --surface:#FFFFFF;
+    --border:var(--tbc-e4f0ee, #e4f0ee); --border-soft:var(--tbc-eef6f5, #eef6f5);
+    --muted:#6B7280; --muted-2:#9198A6;
+    --accent:var(--tbc-0e8f76, #0e8f76); --accent-deep:var(--tbc-0a6f5a, #0a6f5a); --accent-soft:var(--tbc-e3f4ef, #e3f4ef);
+    --gold:#B9924A; --gold-soft:#F8F0DE;
+    --danger:#C1443B; --danger-soft:#FBEAE8;
+    --radius-lg:16px; --radius-md:12px; --radius-sm:8px;
+    --shadow-card:0 1px 2px rgba(var(--tbc-rgb-132a27, 19, 42, 39), .04), 0 10px 26px -14px rgba(var(--tbc-rgb-132a27, 19, 42, 39), .14);
+    --font-display:'Fraunces', Georgia, serif;
+    --font-body:'Inter', -apple-system, sans-serif;
+    --font-mono:'IBM Plex Mono', ui-monospace, monospace;
+  }
+  .op-shell{ background:var(--bg); padding:28px 24px 60px; font-family:var(--font-body); color:var(--ink); }
+  .op-topbar{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:22px; flex-wrap:wrap; }
+  .op-eyebrow{ display:inline-block; font-family:var(--font-mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-deep); background:var(--accent-soft); padding:4px 10px; border-radius:999px; margin-bottom:10px; }
+  .op-title{ font-family:var(--font-display); font-weight:600; font-size:26px; margin:0; }
+  .op-sub{ color:var(--muted); font-size:13.5px; margin-top:6px; }
+  .op-link{ font-weight:600; font-size:13.5px; padding:10px 18px; border-radius:999px; border:1px solid var(--border); background:#fff; color:var(--ink); text-decoration:none; display:inline-flex; align-items:center; gap:8px; }
+  .op-link:hover{ border-color:var(--accent); color:var(--accent-deep); background:var(--accent-soft); }
+
+  .op-alert{ border:1px solid var(--border); border-left:4px solid var(--accent); background:var(--surface); border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:14px; font-size:14px; }
+  .op-alert.alert-error, .op-alert.alert-danger{ border-left-color:var(--danger); }
+  .op-alert.alert-warning{ border-left-color:var(--gold); }
+
+  .op-stats{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; margin-bottom:18px; }
+  .op-stat{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--shadow-card); padding:16px 18px; cursor:pointer; transition:border-color .15s ease, transform .15s ease; }
+  .op-stat:hover, .op-stat.is-on{ border-color:var(--accent); }
+  .op-stat.is-on{ background:var(--accent-soft); }
+  .op-stat .lbl{ font-family:var(--font-mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .op-stat .val{ font-family:var(--font-display); font-size:28px; font-weight:600; margin-top:4px; }
+  .op-stat .val.ok{ color:var(--accent-deep); } .op-stat .val.warn{ color:#8A6C2E; } .op-stat .val.none{ color:var(--muted); }
+
+  .op-pkgs{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; }
+  .op-pkg-pill{ display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--border); border-radius:999px; padding:6px 8px 6px 14px; font-size:13px; font-weight:600; }
+  .op-pkg-pill .n{ font-family:var(--font-mono); font-size:12px; color:var(--accent-deep); background:var(--accent-soft); padding:2px 9px; border-radius:999px; }
+  .op-pkg-pill.is-off{ opacity:.6; }
+
+  .op-toolbar{ display:flex; gap:10px; align-items:center; padding:14px 18px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  .op-search{ flex:1 1 260px; position:relative; }
+  .op-search i{ position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--muted-2); font-size:18px; }
+  .op-input, .op-select{ width:100%; border:1px solid var(--border); border-radius:999px; padding:9px 14px; font-size:14px; background:#fff; color:var(--ink); outline:none; font-family:var(--font-body); }
+  .op-search .op-input{ padding-left:38px; }
+  .op-input:focus, .op-select:focus, .op-textarea:focus{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .op-select{ width:auto; min-width:170px; }
+  .op-count{ font-family:var(--font-mono); font-size:12px; color:var(--muted); margin-left:auto; }
+
+  .op-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); overflow:hidden; margin-bottom:22px; }
+  .op-card-h{ padding:14px 18px; border-bottom:1px solid var(--border); font-family:var(--font-display); font-weight:600; font-size:17px; display:flex; align-items:center; gap:8px; }
+  .op-table{ width:100%; border-collapse:collapse; font-size:14px; }
+  .op-table thead th{ text-align:left; font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); background:#fafdfd; padding:12px 18px; border-bottom:1px solid var(--border); font-weight:600; }
+  .op-table tbody td{ padding:13px 18px; border-bottom:1px solid var(--border-soft); vertical-align:middle; }
+  .op-table tbody tr:last-child td{ border-bottom:none; }
+  .op-table tbody tr:hover{ background:#fafefd; }
+  .op-idx{ font-family:var(--font-mono); color:var(--muted-2); font-size:13px; }
+  .op-name{ font-weight:600; }
+  .op-meta{ font-size:12px; color:var(--muted); margin-top:2px; }
+  .op-code{ font-family:var(--font-mono); font-size:12px; background:var(--tbc-f4f9f8, #f4f9f8); border:1px solid var(--border); padding:2px 8px; border-radius:6px; }
+  .op-dash{ color:var(--muted-2); }
+  .op-type{ display:inline-block; font-size:11.5px; font-weight:600; color:var(--accent-deep); background:var(--accent-soft); padding:2px 9px; border-radius:999px; margin-top:4px; }
+  .op-flag{ display:inline-block; font-size:11.5px; font-weight:600; color:var(--danger); background:var(--danger-soft); padding:2px 9px; border-radius:999px; margin-top:4px; }
+
+  .op-status{ display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; padding:4px 11px; border-radius:999px; white-space:nowrap; }
+  .op-status .dot{ width:6px; height:6px; border-radius:50%; }
+  .op-status.s-active{ background:var(--accent-soft); color:var(--accent-deep); } .op-status.s-active .dot{ background:var(--accent); }
+  .op-status.s-inactive{ background:var(--gold-soft); color:#8A6C2E; } .op-status.s-inactive .dot{ background:var(--gold); }
+  .op-status.s-none{ background:#F1F2F6; color:var(--muted); } .op-status.s-none .dot{ background:var(--muted-2); }
+
+  .op-actions{ display:flex; gap:6px; flex-wrap:wrap; }
+  .op-chip{ font-family:var(--font-body); font-size:12.5px; font-weight:600; padding:6px 12px; border-radius:999px; border:1px solid var(--border); background:#fff; color:var(--ink); cursor:pointer; transition:all .15s ease; display:inline-flex; align-items:center; gap:5px; }
+  .op-chip:hover{ border-color:var(--accent); color:var(--accent-deep); background:var(--accent-soft); }
+  .op-chip.is-primary{ background:var(--ink); color:#fff; border-color:var(--ink); }
+  .op-chip.is-primary:hover{ background:var(--accent-deep); border-color:var(--accent-deep); color:#fff; }
+  .op-chip.is-danger:hover{ border-color:var(--danger); color:var(--danger); background:var(--danger-soft); }
+  .op-empty{ text-align:center; color:var(--muted); padding:36px 20px; font-size:14px; }
+
+  .op-log-act{ font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.06em; padding:3px 9px; border-radius:999px; font-weight:600; }
+  .op-log-act.a-assign, .op-log-act.a-activate{ background:var(--accent-soft); color:var(--accent-deep); }
+  .op-log-act.a-change{ background:#E8EEFB; color:#3B5BA9; }
+  .op-log-act.a-deactivate{ background:var(--danger-soft); color:var(--danger); }
+
+  /* modal */
+  .op-modal{ position:fixed; inset:0; background:rgba(19,42,39,.45); display:none; align-items:center; justify-content:center; z-index:2000; padding:20px; }
+  .op-modal.is-open{ display:flex; }
+  .op-dialog{ background:#fff; border-radius:var(--radius-lg); width:100%; max-width:640px; max-height:90vh; overflow:auto; box-shadow:0 30px 60px -20px rgba(19,42,39,.4); font-family:var(--font-body); color:var(--ink); }
+  .op-dialog.wide{ max-width:820px; }
+  .op-dh{ padding:18px 22px; border-bottom:1px solid var(--border); display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .op-dh h5{ font-family:var(--font-display); font-weight:600; font-size:20px; margin:0; }
+  .op-x{ border:none; background:none; font-size:24px; line-height:1; color:var(--muted); cursor:pointer; }
+  .op-db{ padding:18px 22px; }
+  .op-df{ padding:14px 22px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; }
+  .op-pkg-grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  .op-pkg-opt{ position:relative; border:1.5px solid var(--border); border-radius:var(--radius-md); padding:14px; cursor:pointer; transition:all .15s ease; }
+  .op-pkg-opt:hover{ border-color:var(--accent); }
+  .op-pkg-opt input{ position:absolute; opacity:0; pointer-events:none; }
+  .op-pkg-opt.is-sel{ border-color:var(--accent); background:var(--accent-soft); box-shadow:0 0 0 3px var(--accent-soft); }
+  .op-pkg-opt.is-current::after{ content:'Current'; position:absolute; top:10px; right:10px; font-family:var(--font-mono); font-size:10px; text-transform:uppercase; background:var(--ink); color:#fff; padding:2px 7px; border-radius:999px; }
+  .op-pkg-opt.is-disabled{ opacity:.55; }
+  .op-pkg-opt .nm{ font-weight:700; font-size:14.5px; padding-right:60px; }
+  .op-pkg-opt .ft{ font-family:var(--font-mono); font-size:12.5px; color:var(--muted); margin-top:6px; }
+  .op-label{ font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:16px 0 6px; display:block; }
+  .op-textarea{ width:100%; border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 12px; font-size:14px; font-family:var(--font-body); resize:vertical; min-height:64px; outline:none; }
+  .op-warn{ background:var(--gold-soft); color:#7A5E25; border-radius:var(--radius-sm); padding:10px 12px; font-size:13px; margin-top:14px; }
+  .op-tabs{ display:flex; gap:6px; margin-bottom:14px; }
+  .op-tab{ border:1px solid var(--border); background:#fff; border-radius:999px; padding:6px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+  .op-tab.is-on{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  @media (max-width: 900px){ .op-stats{ grid-template-columns:repeat(2,1fr);} .op-pkg-grid{ grid-template-columns:1fr; } .op-table thead{ display:none; } .op-table tbody td{ display:block; border:none; padding:6px 18px; } .op-table tbody tr{ display:block; border-bottom:1px solid var(--border); padding:8px 0; } }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="op-shell">
+  <div class="op-topbar">
+    <div>
+      <span class="op-eyebrow">Security Services</span>
+      <h4 class="op-title">Organization Package</h4>
+      <div class="op-sub">কোন organization কোন package use করবে এখান থেকে ঠিক করুন। Package change করলে ঐ org এর billing templates ও সাথে সাথে বদলে যাবে।</div>
+    </div>
+    <a href="{% url 'package_setup:package_list' %}" class="op-link"><i class="bx bxs-detail"></i> Package Setup</a>
+  </div>
+
+  {% if messages %}{% for message in messages %}
+    <div class="op-alert alert-{{ message.tags }}">{{ message }}</div>
+  {% endfor %}{% endif %}
+
+  <div class="op-stats">
+    <div class="op-stat is-on" data-filter="">
+      <div class="lbl">Total Organizations</div><div class="val">{{ stats.total }}</div>
+    </div>
+    <div class="op-stat" data-filter="active">
+      <div class="lbl">Active Package</div><div class="val ok">{{ stats.active }}</div>
+    </div>
+    <div class="op-stat" data-filter="inactive">
+      <div class="lbl">Deactivated</div><div class="val warn">{{ stats.inactive }}</div>
+    </div>
+    <div class="op-stat" data-filter="none">
+      <div class="lbl">No Package</div><div class="val none">{{ stats.none }}</div>
+    </div>
+  </div>
+
+  {% if package_cards %}
+  <div class="op-pkgs">
+    {% for p in package_cards %}
+      <span class="op-pkg-pill {% if not p.is_active %}is-off{% endif %}" title="{% if not p.is_active %}Package inactive{% endif %}">
+        {{ p.name }} <span class="n">{{ p.orgs_using }} org</span>
+      </span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="op-card">
+    <div class="op-toolbar">
+      <div class="op-search">
+        <i class="bx bx-search"></i>
+        <input type="text" id="opSearch" class="op-input" placeholder="Organization নাম / No / ID দিয়ে খুঁজুন...">
+      </div>
+      <select id="opPkgFilter" class="op-select">
+        <option value="">সব Package</option>
+        {% for p in packages %}<option value="{{ p.package_id }}">{{ p.package_name }}</option>{% endfor %}
+        <option value="-">Package ছাড়া</option>
+      </select>
+      <select id="opStatusFilter" class="op-select">
+        <option value="">সব Status</option>
+        <option value="active">Active</option>
+        <option value="inactive">Deactivated</option>
+        <option value="none">No Package</option>
+      </select>
+      <span class="op-count" id="opCount"></span>
+    </div>
+    <table class="op-table">
+      <thead>
+        <tr>
+          <th>#</th><th>Organization</th><th>Current Package</th><th>Status</th><th>Last Modified</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="opRows">
+        {% for d in org_data %}
+        <tr class="op-row"
+            data-search="{{ d.org.org_name|default:''|lower }} {{ d.org.org_no|default:''|lower }} {{ d.org.org_id }}"
+            data-status="{{ d.status }}"
+            data-pkg="{% if d.package and d.status == 'active' %}{{ d.package.package_id }}{% else %}-{% endif %}">
+          <td class="op-idx">{{ forloop.counter }}</td>
+          <td>
+            <div class="op-name">{{ d.org.org_name|default:"(নাম নেই)" }}</div>
+            <div class="op-meta">ID <span class="op-code">{{ d.org.org_id }}</span>{% if d.org.org_no %} · No {{ d.org.org_no }}{% endif %}{% if not d.org.is_active %} · <span style="color:var(--danger)">Org inactive</span>{% endif %}</div>
+          </td>
+          <td>
+            {% if d.package %}
+              <div class="op-name">{{ d.package.package_name }}</div>
+              {% if d.store_type %}<span class="op-type">{{ d.store_type }}</span>{% endif %}
+              {% if not d.package.is_active %}<span class="op-flag">Package inactive</span>{% endif %}
+              {% if d.multi_active %}<span class="op-flag" title="একাধিক active row আছে — Change দিয়ে ঠিক করুন">Multiple active</span>{% endif %}
+            {% else %}<span class="op-dash">—</span>{% endif %}
+          </td>
+          <td>
+            {% if d.status == 'active' %}<span class="op-status s-active"><span class="dot"></span>Active</span>
+            {% elif d.status == 'inactive' %}<span class="op-status s-inactive"><span class="dot"></span>Deactivated</span>
+            {% else %}<span class="op-status s-none"><span class="dot"></span>No Package</span>{% endif %}
+          </td>
+          <td>
+            {% if d.modified_on %}
+              <div style="font-size:13px">{{ d.modified_on|date:"d M Y, h:i A" }}</div>
+              <div class="op-meta">by {{ d.modified_by|default:"—" }}</div>
+            {% else %}<span class="op-dash">—</span>{% endif %}
+          </td>
+          <td>
+            <div class="op-actions">
+              <button type="button" class="op-chip is-primary js-assign"
+                      data-org="{{ d.org.org_id }}" data-name="{{ d.org.org_name|default:d.org.org_id }}"
+                      data-current="{% if d.package and d.status == 'active' %}{{ d.package.package_id }}{% endif %}">
+                <i class="bx bx-transfer-alt"></i>{% if d.status == 'none' %}Assign{% else %}Change{% endif %}
+              </button>
+              {% if d.status == 'active' %}
+                <button type="button" class="op-chip is-danger js-toggle" data-org="{{ d.org.org_id }}" data-name="{{ d.org.org_name|default:d.org.org_id }}" data-mode="deactivate" data-pkg="{{ d.package.package_name }}">Deactivate</button>
+              {% elif d.status == 'inactive' %}
+                <button type="button" class="op-chip js-toggle" data-org="{{ d.org.org_id }}" data-name="{{ d.org.org_name|default:d.org.org_id }}" data-mode="activate" data-pkg="{{ d.package.package_name }}">Activate</button>
+              {% endif %}
+              <button type="button" class="op-chip js-history" data-org="{{ d.org.org_id }}"><i class="bx bx-history"></i>History</button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="op-empty">কোনো organization পাওয়া যায়নি</td></tr>
+        {% endfor %}
+        <tr id="opNoMatch" style="display:none"><td colspan="6" class="op-empty">মিল পাওয়া যায়নি</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="op-card">
+    <div class="op-card-h"><i class="bx bx-history"></i> Recent Changes</div>
+    <table class="op-table">
+      <thead><tr><th>When</th><th>Organization</th><th>Action</th><th>Package</th><th>By</th><th>Note</th></tr></thead>
+      <tbody>
+        {% for r in recent_logs %}
+        <tr>
+          <td style="font-size:13px; white-space:nowrap">{{ r.log.ss_created_on|date:"d M Y, h:i A" }}</td>
+          <td class="op-name">{{ r.log.org.org_name|default:"—" }}</td>
+          <td><span class="op-log-act a-{{ r.log.action }}">{{ r.log.get_action_display }}</span></td>
+          <td style="font-size:13px">
+            {% if r.log.action == 'change' %}{{ r.log.old_package.package_name|default:"—" }} → <b>{{ r.log.new_package.package_name|default:"—" }}</b>
+            {% elif r.log.new_package %}<b>{{ r.log.new_package.package_name }}</b>
+            {% else %}{{ r.log.old_package.package_name|default:"—" }}{% endif %}
+          </td>
+          <td style="font-size:13px">{{ r.by|default:"—" }}</td>
+          <td style="font-size:13px; color:var(--muted)">{{ r.log.note|default:"" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="op-empty">এখনো কোনো পরিবর্তন হয়নি। এই পেজ থেকে করা সব change এখানে দেখা যাবে।</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Assign / Change modal -->
+<div class="op-modal" id="assignModal">
+  <form class="op-dialog" method="post" action="{% url 'package_setup:org_package_assign' %}" id="assignForm">
+    {% csrf_token %}
+    <input type="hidden" name="org_id" id="assignOrg">
+    <div class="op-dh">
+      <div><span class="op-eyebrow">Select Package</span><h5 id="assignTitle">Organization</h5></div>
+      <button type="button" class="op-x js-close">&times;</button>
+    </div>
+    <div class="op-db">
+      <div class="op-pkg-grid">
+        {% for p in package_cards %}
+        <label class="op-pkg-opt {% if not p.is_active %}is-disabled{% endif %}" data-id="{{ p.id }}">
+          <input type="radio" name="package_id" value="{{ p.id }}" required>
+          <div class="nm">{{ p.name }}</div>
+          {% if p.store_type %}<span class="op-type">{{ p.store_type }}</span>{% endif %}
+          {% if not p.is_active %}<span class="op-flag">Inactive package</span>{% endif %}
+          <div class="ft">{% if p.code %}{{ p.code }} · {% endif %}Net ৳{{ p.net_total }} · {{ p.orgs_using }} org</div>
+        </label>
+        {% empty %}
+        <div class="op-empty">কোনো package নেই — আগে Package Setup থেকে package তৈরি করুন।</div>
+        {% endfor %}
+      </div>
+      <label class="op-label" for="assignNote">Note (optional)</label>
+      <textarea class="op-textarea" name="note" id="assignNote" maxlength="255" placeholder="কেন change করছেন? (যেমন: customer upgrade চেয়েছে)"></textarea>
+      <div class="op-warn"><i class="bx bx-info-circle"></i> Save করলে এই org এর আগের active package বন্ধ হবে এবং নতুন package এর store type অনুযায়ী billing / cancel / refund / due templates সেট হবে।</div>
+    </div>
+    <div class="op-df">
+      <button type="button" class="op-chip js-close">Cancel</button>
+      <button type="submit" class="op-chip is-primary" id="assignSubmit"><i class="bx bx-check"></i>Save Package</button>
+    </div>
+  </form>
+</div>
+
+<!-- Activate / Deactivate modal -->
+<div class="op-modal" id="toggleModal">
+  <form class="op-dialog" method="post" action="{% url 'package_setup:org_package_toggle' %}">
+    {% csrf_token %}
+    <input type="hidden" name="org_id" id="toggleOrg">
+    <div class="op-dh">
+      <div><span class="op-eyebrow" id="toggleEyebrow">Deactivate</span><h5 id="toggleTitle">Organization</h5></div>
+      <button type="button" class="op-x js-close">&times;</button>
+    </div>
+    <div class="op-db">
+      <div id="toggleMsg" style="font-size:14px"></div>
+      <label class="op-label" for="toggleNote">Note (optional)</label>
+      <textarea class="op-textarea" name="note" id="toggleNote" maxlength="255"></textarea>
+    </div>
+    <div class="op-df">
+      <button type="button" class="op-chip js-close">Cancel</button>
+      <button type="submit" class="op-chip is-primary" id="toggleSubmit">Confirm</button>
+    </div>
+  </form>
+</div>
+
+<!-- History modal -->
+<div class="op-modal" id="historyModal">
+  <div class="op-dialog wide">
+    <div class="op-dh">
+      <div><span class="op-eyebrow">Package History</span><h5 id="historyTitle">Organization</h5></div>
+      <button type="button" class="op-x js-close">&times;</button>
+    </div>
+    <div class="op-db">
+      <div class="op-tabs">
+        <button type="button" class="op-tab is-on" data-tab="logs">Change Log</button>
+        <button type="button" class="op-tab" data-tab="records">Package Records</button>
+      </div>
+      <div id="historyBody"><div class="op-empty">Loading...</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var historyUrl = "{% url 'package_setup:org_package_history' 0 %}".replace(/0\/$/, '');
+  function $(s, r){ return (r||document).querySelector(s); }
+  function $$(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
+  function esc(t){ var d=document.createElement('div'); d.textContent = (t==null?'':String(t)); return d.innerHTML; }
+  function openM(id){ $('#'+id).classList.add('is-open'); }
+  function closeAll(){ $$('.op-modal').forEach(function(m){ m.classList.remove('is-open'); }); }
+  $$('.js-close').forEach(function(b){ b.addEventListener('click', closeAll); });
+  $$('.op-modal').forEach(function(m){ m.addEventListener('click', function(e){ if(e.target===m) closeAll(); }); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeAll(); });
+
+  /* ---------- filters ---------- */
+  var rows = $$('.op-row'), search = $('#opSearch'), pkgF = $('#opPkgFilter'), stF = $('#opStatusFilter');
+  function applyFilter(){
+    var q = (search.value||'').trim().toLowerCase(), p = pkgF.value, s = stF.value, shown = 0;
+    rows.forEach(function(r){
+      var ok = (!q || r.dataset.search.indexOf(q) > -1) && (!p || r.dataset.pkg === p) && (!s || r.dataset.status === s);
+      r.style.display = ok ? '' : 'none'; if(ok) shown++;
+    });
+    $('#opNoMatch').style.display = (rows.length && !shown) ? '' : 'none';
+    $('#opCount').textContent = shown + ' / ' + rows.length + ' org';
+    $$('.op-stat').forEach(function(c){ c.classList.toggle('is-on', c.dataset.filter === s); });
+  }
+  search.addEventListener('input', applyFilter); pkgF.addEventListener('change', applyFilter); stF.addEventListener('change', applyFilter);
+  $$('.op-stat').forEach(function(c){ c.addEventListener('click', function(){ stF.value = c.dataset.filter; applyFilter(); }); });
+  applyFilter();
+
+  /* ---------- assign / change ---------- */
+  var opts = $$('.op-pkg-opt'), currentPkg = '';
+  function markSel(){
+    opts.forEach(function(o){ o.classList.toggle('is-sel', $('input', o).checked); });
+    var sel = $('input[name=package_id]:checked');
+    $('#assignSubmit').disabled = !sel || sel.value === currentPkg;
+  }
+  opts.forEach(function(o){ $('input', o).addEventListener('change', markSel); });
+  $$('.js-assign').forEach(function(b){
+    b.addEventListener('click', function(){
+      currentPkg = b.dataset.current || '';
+      $('#assignOrg').value = b.dataset.org;
+      $('#assignTitle').textContent = b.dataset.name;
+      $('#assignNote').value = '';
+      opts.forEach(function(o){
+        var inp = $('input', o); inp.checked = (o.dataset.id === currentPkg);
+        o.classList.toggle('is-current', o.dataset.id === currentPkg);
+      });
+      markSel(); openM('assignModal');
+    });
+  });
+  $('#assignForm').addEventListener('submit', function(){ $('#assignSubmit').disabled = true; });
+
+  /* ---------- activate / deactivate ---------- */
+  $$('.js-toggle').forEach(function(b){
+    b.addEventListener('click', function(){
+      var deact = b.dataset.mode === 'deactivate';
+      $('#toggleOrg').value = b.dataset.org;
+      $('#toggleTitle').textContent = b.dataset.name;
+      $('#toggleEyebrow').textContent = deact ? 'Deactivate' : 'Activate';
+      $('#toggleNote').value = '';
+      $('#toggleMsg').innerHTML = deact
+        ? 'এই org এর <b>' + esc(b.dataset.pkg) + '</b> package বন্ধ (deactivate) হবে। পরে আবার Activate করা যাবে।'
+        : 'এই org এর শেষ package <b>' + esc(b.dataset.pkg) + '</b> আবার চালু (activate) হবে।';
+      $('#toggleSubmit').textContent = deact ? 'Deactivate' : 'Activate';
+      openM('toggleModal');
+    });
+  });
+
+  /* ---------- history ---------- */
+  var histData = null, histTab = 'logs';
+  function renderHist(){
+    var body = $('#historyBody');
+    if(!histData){ body.innerHTML = '<div class="op-empty">Loading...</div>'; return; }
+    var h = '';
+    if(histTab === 'logs'){
+      if(!histData.logs.length){ body.innerHTML = '<div class="op-empty">এই page থেকে এখনো কোনো change হয়নি। পুরনো data দেখতে "Package Records" দেখুন।</div>'; return; }
+      h = '<table class="op-table"><thead><tr><th>When</th><th>Action</th><th>Package</th><th>By</th><th>Note</th></tr></thead><tbody>';
+      histData.logs.forEach(function(l){
+        var pk = l.action === 'change' ? esc(l.old_package||'—') + ' → <b>' + esc(l.new_package||'—') + '</b>' : '<b>' + esc(l.new_package || l.old_package || '—') + '</b>';
+        h += '<tr><td style="font-size:13px;white-space:nowrap">'+esc(l.on)+'</td><td><span class="op-log-act a-'+esc(l.action)+'">'+esc(l.action_label)+'</span></td><td style="font-size:13px">'+pk+'</td><td style="font-size:13px">'+esc(l.by)+'</td><td style="font-size:13px;color:var(--muted)">'+esc(l.note)+'</td></tr>';
+      });
+    } else {
+      if(!histData.records.length){ body.innerHTML = '<div class="op-empty">কোনো record নেই</div>'; return; }
+      h = '<table class="op-table"><thead><tr><th>Package</th><th>Status</th><th>Created</th><th>Last Modified</th></tr></thead><tbody>';
+      histData.records.forEach(function(r){
+        h += '<tr><td class="op-name">'+esc(r.package)+'</td><td>'+(r.is_active?'<span class="op-status s-active"><span class="dot"></span>Active</span>':'<span class="op-status s-inactive"><span class="dot"></span>Inactive</span>')+'</td><td style="font-size:13px">'+esc(r.created_on)+'<div class="op-meta">by '+esc(r.created_by)+'</div></td><td style="font-size:13px">'+esc(r.modified_on)+'<div class="op-meta">by '+esc(r.modified_by)+'</div></td></tr>';
+      });
+    }
+    body.innerHTML = h + '</tbody></table>';
+  }
+  $$('.op-tab').forEach(function(t){ t.addEventListener('click', function(){
+    histTab = t.dataset.tab; $$('.op-tab').forEach(function(x){ x.classList.toggle('is-on', x===t); }); renderHist();
+  }); });
+  $$('.js-history').forEach(function(b){
+    b.addEventListener('click', function(){
+      histData = null; histTab = 'logs';
+      $$('.op-tab').forEach(function(x){ x.classList.toggle('is-on', x.dataset.tab==='logs'); });
+      $('#historyTitle').textContent = 'Loading...'; renderHist(); openM('historyModal');
+      fetch(historyUrl + b.dataset.org + '/', {credentials:'same-origin'})
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          if(!d.success){ $('#historyBody').innerHTML = '<div class="op-empty">'+esc(d.errmsg||'Error')+'</div>'; return; }
+          histData = d; $('#historyTitle').textContent = d.org_name; renderHist();
+        })
+        .catch(function(){ $('#historyBody').innerHTML = '<div class="op-empty">History load করা যায়নি</div>'; });
+    });
+  });
+})();
+</script>
+{% endblock %}

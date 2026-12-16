@@ -1,0 +1,204 @@
+{% load static %}
+<style>
+    .mbx { --mbx-teal: #0f766e; --mbx-teal-2: #14b8a6; --mbx-ink: #0f172a; --mbx-mute: #64748b; --mbx-line: #e2e8f0; color: var(--mbx-ink); padding: .25rem; }
+    .mbx * { box-sizing: border-box; }
+    .mbx-head { display: flex; align-items: center; gap: .85rem; padding: .25rem .25rem 1rem; border-bottom: 1px solid var(--mbx-line); margin-bottom: 1rem; }
+    .mbx-head-ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 1.4rem; color: #fff;
+                   background: linear-gradient(135deg, var(--mbx-teal), var(--mbx-teal-2)); box-shadow: 0 8px 16px -8px rgba(15, 118, 110, .6); }
+    .mbx-title { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    .mbx-sub { margin: .1rem 0 0; font-size: .8rem; color: var(--mbx-mute); }
+    .mbx-switch { margin-left: auto; display: inline-flex; align-items: center; gap: .5rem; font-size: .82rem; font-weight: 600; color: var(--mbx-mute); cursor: pointer; }
+    .mbx-switch input { display: none; }
+    .mbx-switch .trk { width: 40px; height: 22px; border-radius: 999px; background: #cbd5e1; position: relative; transition: background .15s; }
+    .mbx-switch .trk::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+    .mbx-switch input:checked + .trk { background: var(--mbx-teal-2); }
+    .mbx-switch input:checked + .trk::after { left: 21px; }
+
+    .mbx-label { display: block; text-align: left !important; font-size: .78rem; font-weight: 600; color: #334155; margin: 0 0 .35rem; }
+    .mbx-label .req { color: #e11d48; margin-left: 2px; }
+    .mbx-section { font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--mbx-teal); margin: 0 0 .6rem; }
+
+    .mbx-providers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin-bottom: 1.1rem; }
+    .mbx-providers input { position: absolute; opacity: 0; pointer-events: none; }
+    .mbx-prov { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; margin: 0;
+                padding: .8rem .5rem; border: 1.5px solid var(--mbx-line); border-radius: 14px; background: #fff; cursor: pointer; transition: all .15s; }
+    .mbx-prov:hover { border-color: #94a3b8; transform: translateY(-1px); }
+    .mbx-prov .dot { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: .95rem; }
+    .mbx-prov .nm { font-size: .82rem; font-weight: 700; color: var(--mbx-ink); }
+    .mbx-prov .ck { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border-radius: 50%; display: none; place-items: center;
+                    font-size: .8rem; color: #fff; background: var(--mbx-teal); }
+    .mbx-providers input:checked + .mbx-prov { border-color: var(--mbx-teal); background: #f0fdfa; box-shadow: 0 0 0 3px rgba(20, 184, 166, .15); }
+    .mbx-providers input:checked + .mbx-prov .ck { display: grid; }
+    .p5 .dot { background: #e2136e; } .p6 .dot { background: #f26522; } .p7 .dot { background: #0a4ea3; } .p8 .dot { background: #6d28d9; }
+
+    .mbx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1rem; }
+    .mbx-full { grid-column: 1 / -1; }
+    .mbx-field { position: relative; }
+    .mbx-field i.lead { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 1.05rem; pointer-events: none; }
+    .mbx-ctl { width: 100%; height: 42px; border: 1px solid var(--mbx-line); border-radius: 11px; padding: 0 .8rem 0 2.3rem; font-size: .88rem;
+               color: var(--mbx-ink); background-color: #fff; }
+    select.mbx-ctl { appearance: auto; }
+    .mbx-ctl:focus { outline: none; border-color: var(--mbx-teal-2); box-shadow: 0 0 0 3px rgba(20, 184, 166, .18); }
+    .mbx-hint { font-size: .72rem; color: var(--mbx-mute); margin-top: .25rem; }
+
+    .mbx-foot { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.3rem; padding-top: 1rem; border-top: 1px solid var(--mbx-line); }
+    .mbx-btn { display: inline-flex; align-items: center; gap: .4rem; border-radius: 11px; padding: .6rem 1.1rem; font-size: .86rem; font-weight: 600; cursor: pointer; border: 0; }
+    .mbx-btn-light { background: #fff; border: 1px solid var(--mbx-line); color: #334155; }
+    .mbx-btn-light:hover { background: #f8fafc; }
+    .mbx-btn-primary { background: linear-gradient(135deg, var(--mbx-teal), #0d9488); color: #fff; box-shadow: 0 8px 18px -8px rgba(15, 118, 110, .7); }
+    .mbx-btn-primary:disabled { opacity: .65; cursor: wait; }
+    @media (max-width: 640px) { .mbx-providers { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mbx-grid { grid-template-columns: 1fr; } }
+</style>
+
+<section class="mbx">
+    <form action="" method="" id="mobile-bank-form" autocomplete="off">
+        <input type="hidden" name="mb_id" value="{% if mb_data %}{{ mb_data.mb_id }}{% endif %}">
+
+        <div class="mbx-head">
+            <div class="mbx-head-ic"><i class='bx bx-mobile-alt'></i></div>
+            <div>
+                <h2 class="mbx-title">{% if mb_data %}Edit Mobile Banking Account{% else %}Add Mobile Banking Account{% endif %}</h2>
+                <p class="mbx-sub">This account will show in billing "Bank Name" when its Pay Mode is selected.</p>
+            </div>
+            <label class="mbx-switch" for="id_mb_is_active">
+                Active
+                <input type="checkbox" id="id_mb_is_active" name="is_active" value="1" {% if not mb_data or mb_data.is_active %}checked{% endif %}>
+                <span class="trk"></span>
+            </label>
+        </div>
+
+        <div class="mbx-section">Mobile Banking <span style="color:#e11d48;">*</span></div>
+        <div class="mbx-providers">
+            {% for code, name in providers %}
+            <div>
+                <input type="radio" name="provider" id="id_mb_provider_{{ code }}" value="{{ code }}" {% if mb_data and mb_data.provider == code %}checked{% endif %}>
+                <label class="mbx-prov p{{ code }}" for="id_mb_provider_{{ code }}">
+                    <span class="ck"><i class='bx bx-check'></i></span>
+                    <span class="dot">{{ name|slice:":1" }}</span>
+                    <span class="nm">{{ name }}</span>
+                </label>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="mbx-section">Account Details</div>
+        <div class="mbx-grid">
+            <div>
+                <label for="id_mb_account_name" class="mbx-label">Account Name<span class="req">*</span></label>
+                <div class="mbx-field">
+                    <i class='bx bx-user lead'></i>
+                    <input type="text" class="mbx-ctl" id="id_mb_account_name" name="account_name" maxlength="150" required
+                        placeholder="e.g. Shop bKash Merchant" value="{% if mb_data %}{{ mb_data.account_name }}{% endif %}">
+                </div>
+            </div>
+            <div>
+                <label for="id_mb_account_no" class="mbx-label">Account / Wallet No<span class="req">*</span></label>
+                <div class="mbx-field">
+                    <i class='bx bx-phone lead'></i>
+                    <input type="text" class="mbx-ctl" id="id_mb_account_no" name="account_no" maxlength="30" required inputmode="numeric"
+                        placeholder="01XXXXXXXXX" value="{% if mb_data %}{{ mb_data.account_no }}{% endif %}">
+                </div>
+            </div>
+            <div>
+                <label for="id_mb_account_type" class="mbx-label">Account Type</label>
+                <div class="mbx-field">
+                    <i class='bx bx-category lead'></i>
+                    <select id="id_mb_account_type" name="account_type" class="mbx-ctl">
+                        {% for code, name in account_types %}
+                        <option value="{{ code }}" {% if mb_data and mb_data.account_type == code %}selected{% elif not mb_data and code == 'Merchant' %}selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label for="id_mb_org" class="mbx-label">Org<span class="req">*</span></label>
+                <div class="mbx-field">
+                    <i class='bx bx-buildings lead'></i>
+                    <select id="id_mb_org" name="org_id" class="mbx-ctl" required>
+                        {% for org in org_list %}
+                        <option value="{{ org.org_id }}" {% if mb_data and mb_data.org_id_id == org.org_id %}selected{% endif %}>{{ org.org_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="mbx-full">
+                <label for="id_mb_branch" class="mbx-label">Branch</label>
+                <div class="mbx-field">
+                    <i class='bx bx-store lead'></i>
+                    <select id="id_mb_branch" name="branch_id" class="mbx-ctl">
+                        <option value="" data-org="">All Branches</option>
+                        {% for br in branches %}
+                        <option value="{{ br.branch_id }}" data-org="{{ br.org_id_id }}" {% if mb_data and mb_data.branch_id_id == br.branch_id %}selected{% endif %}>{{ br.branch_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mbx-hint">"All Branches" = every branch of this org can collect into this account.</div>
+            </div>
+            <div class="mbx-full">
+                <label for="id_mb_remarks" class="mbx-label">Remarks</label>
+                <div class="mbx-field">
+                    <i class='bx bx-note lead'></i>
+                    <input type="text" class="mbx-ctl" id="id_mb_remarks" name="remarks" maxlength="150"
+                        value="{% if mb_data and mb_data.remarks %}{{ mb_data.remarks }}{% endif %}">
+                </div>
+            </div>
+        </div>
+
+        <div class="mbx-foot">
+            <button type="button" class="mbx-btn mbx-btn-light" data-bs-dismiss="modal">Close</button>
+            <button type="submit" class="mbx-btn mbx-btn-primary" id="mbx_save"><i class='bx bx-check'></i>Save &amp; Update</button>
+        </div>
+    </form>
+</section>
+
+<script>
+    $(function () {
+        // branch list follows the selected org (new account: default "All Branches")
+        function filterMbBranches() {
+            var org = String($('#id_mb_org').val() || '');
+            $('#id_mb_branch option').each(function () {
+                var o = String($(this).data('org') || '');
+                var show = (o === '' || o === org);
+                $(this).toggle(show).prop('disabled', !show);
+            });
+            var cur = $('#id_mb_branch option:selected');
+            if (cur.length && cur.prop('disabled')) { $('#id_mb_branch').val(''); }
+        }
+        $('#id_mb_org').on('change', filterMbBranches);
+        {% if not mb_data %}$('#id_mb_branch').val('');{% endif %}
+        filterMbBranches();
+
+        $('#mobile-bank-form').submit(function (e) {
+            e.preventDefault();
+            if (!$('input[name="provider"]:checked').length) {
+                toastr.warning('Please select the Mobile Banking (Bkash / Nagad / Upay / UCash).');
+                return false;
+            }
+            var $btn = $('#mbx_save').prop('disabled', true);
+            $.ajax({
+                headers: { "X-CSRFToken": '{{ csrf_token }}' },
+                url: "{% url 'add_update_mobile_bank' %}",
+                data: new FormData($(this)[0]),
+                cache: false,
+                contentType: false,
+                processData: false,
+                method: 'POST',
+                type: 'POST',
+                dataType: 'json',
+                success: function (resp) {
+                    if (resp.success) {
+                        toastr.success(resp.msg);
+                        location.reload();
+                    } else {
+                        toastr.error(resp.errmsg || 'Failed');
+                        $btn.prop('disabled', false);
+                    }
+                },
+                error: function () {
+                    toastr.error('Network error! Please try again.');
+                    $btn.prop('disabled', false);
+                }
+            });
+        });
+    });
+</script>

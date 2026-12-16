@@ -1,0 +1,465 @@
+{% extends 'website_temp/websites/base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<!--========== CSS ==========-->
+<style>
+    /* ============================================================
+       PACKAGE CONFIRMATION FORM — full-page layout.
+       Sticky summary card (sidebar) + wide, multi-column checklist
+       (main). Same holo-ticket tokens as before (foil edge, ledger
+       rows, stamp), just re-laid-out to use the full width instead
+       of a narrow single column.
+       ============================================================ */
+
+    .package-confirmation {
+        padding: 2.75rem 0 5rem;
+        background: #FAFAF9;
+    }
+
+    .package-con-grid {
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        align-items: start;
+        gap: 1.75rem;
+        max-width: 1180px;
+        margin: 0 auto;
+    }
+
+    .pkg-confirm-hero {
+        grid-column: 1 / -1;
+        padding: 0 0.25rem 0.25rem;
+    }
+
+    .pkg-confirm-title {
+        font-size: 1.4rem;
+        font-weight: 600;
+        color: #171512;
+        letter-spacing: -0.01em;
+    }
+
+    .pkg-confirm-sub {
+        margin-top: 0.15rem;
+        font-size: 0.9rem;
+        color: #79746C;
+    }
+
+    .pkg-alert {
+        grid-column: 1 / -1;
+        padding: 0.7rem 1rem;
+        border-radius: 8px;
+        font-size: 0.85rem;
+    }
+
+    .pkg-alert.is-error {
+        background: #FDEEEA;
+        color: #A1332E;
+        border: 1px solid #F3CFC6;
+    }
+
+    .pkg-alert.is-success {
+        background: #EFFBF3;
+        color: #103A2B;
+        border: 1px solid #C9E7D3;
+    }
+
+    .pkg-confirm-form {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        align-items: start;
+        gap: 1.75rem;
+    }
+
+    /* ---------------- Sidebar: identity + price + CTA ---------------- */
+    .pkg-sidebar {
+        position: sticky;
+        top: 1.5rem;
+        background: #FFFDF9;
+        border: 1px solid #EBE6DC;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 18px 40px -22px rgba(23, 21, 18, 0.35);
+    }
+
+    .pkg-foil-edge {
+        height: 5px;
+        background: linear-gradient(90deg, #C9A876, #E8D9B5, #B7C6C2, #D8C9E8, #C9A876);
+        background-size: 200% 100%;
+        animation: pkg-foil-shift 6s linear infinite;
+    }
+
+    @keyframes pkg-foil-shift {
+        to { background-position: 200% 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .pkg-foil-edge { animation: none; }
+    }
+
+    .pkg-sidebar-body {
+        padding: 1.6rem 1.5rem 1.4rem;
+    }
+
+    .pkg-eyebrow {
+        font-size: 0.72rem;
+        letter-spacing: 0.02em;
+        color: #A79B87;
+        margin-bottom: 0.6rem;
+    }
+
+    .pkg-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .pkg-logo img {
+        width: 38px;
+        height: 38px;
+        object-fit: contain;
+    }
+
+    .pkg-heading { flex: 1; min-width: 0; }
+
+    .pkg-name {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #171512;
+        line-height: 1.25;
+    }
+
+    .pkg-code {
+        font-size: 0.8rem;
+        color: #A79B87;
+        margin-top: 0.1rem;
+    }
+
+    .pkg-stamp {
+        border: 1.5px solid #A15C2E;
+        color: #A15C2E;
+        background: #FBF2EA;
+        border-radius: 999px;
+        padding: 0.3rem 0.8rem;
+        font-size: 0.7rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .pkg-desc {
+        margin-top: 0.9rem;
+        font-size: 0.88rem;
+        line-height: 1.55;
+        color: #55504A;
+    }
+
+    .pkg-pricing { margin-top: 1.5rem; }
+
+    .pkg-ledger-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+    }
+
+    .pkg-ledger-row {
+        display: flex;
+        align-items: baseline;
+        gap: 0.6rem;
+        font-size: 0.88rem;
+    }
+
+    .pkg-ledger-label {
+        flex: none;
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+        color: #79746C;
+        white-space: nowrap;
+    }
+
+    .pkg-ledger-leader {
+        flex: 1;
+        min-width: 0.75rem;
+        border-bottom: 1px dotted #D8D2C4;
+        transform: translateY(-0.3rem);
+    }
+
+    .pkg-ledger-value {
+        flex: none;
+        color: #171512;
+        font-weight: 500;
+        text-align: right;
+    }
+
+    .pkg-ledger-discount {
+        display: block;
+        font-size: 0.74rem;
+        color: #A15C2E;
+        font-weight: 400;
+    }
+
+    .pkg-ledger-total {
+        margin-top: 1rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid #EBE6DC;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .stat-label { font-size: 0.85rem; color: #55504A; }
+    .stat-value { font-size: 1.25rem; font-weight: 700; color: #171512; }
+
+    .pkg-tear {
+        height: 14px;
+        background:
+            radial-gradient(circle at 8px 0, transparent 7px, #FFFDF9 7.5px) top / 16px 100% repeat-x,
+            #FAFAF9;
+    }
+
+    .pkg-confirm-note {
+        margin: 1.1rem 1.5rem 0.9rem;
+        font-size: 0.76rem;
+        color: #A79B87;
+        line-height: 1.5;
+    }
+
+    .pkg-confirm-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        padding: 0 1.5rem 1.5rem;
+    }
+
+    .pkg-confirm-actions .btn {
+        border-radius: 8px;
+        padding: 0.7rem 1rem;
+        font-size: 0.9rem;
+        font-weight: 500;
+        text-align: center;
+        border: 1px solid transparent;
+        cursor: pointer;
+    }
+
+    .pkg-btn-primary {
+        background: #171512;
+        color: #FFFDF9;
+        border-color: #171512;
+    }
+
+    .pkg-btn-primary:hover { background: #030302; color: #FFFDF9; }
+
+    .pkg-btn-ghost {
+        background: transparent;
+        color: #171512;
+        border-color: #DED8CB;
+    }
+
+    .pkg-btn-ghost:hover { background: #F5F2EA; }
+
+    /* ---------------- Main: description + wide checklist -------------- */
+    .pkg-main { min-width: 0; }
+
+    .pkg-included-label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #171512;
+        margin-bottom: 0.9rem;
+    }
+
+    .pkg-included-count {
+        background: #F1EDE3;
+        color: #79746C;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 500;
+        padding: 0.05rem 0.55rem;
+    }
+
+    .pkg-checklist-card {
+        background: #FFFDF9;
+        border: 1px solid #EBE6DC;
+        border-radius: 14px;
+        padding: 1.5rem 1.6rem;
+    }
+
+    .pkg-checklist {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 0.65rem 1.5rem;
+    }
+
+    .pkg-check-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.55rem;
+        font-size: 0.86rem;
+        color: #3A362F;
+        line-height: 1.4;
+    }
+
+    .pkg-check-mark {
+        flex: none;
+        color: #103A2B;
+        font-weight: 700;
+    }
+
+    /* ---------------- Responsive: stack on smaller screens -------------- */
+    @media (max-width: 900px) {
+        .package-con-grid,
+        .pkg-confirm-form {
+            grid-template-columns: 1fr;
+        }
+
+        .pkg-sidebar {
+            position: static;
+        }
+
+        .pkg-checklist {
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        }
+    }
+
+    @media (max-width: 576px) {
+        .pkg-sidebar-body { padding: 1.3rem 1.2rem 1.1rem; }
+        .pkg-confirm-note { margin: 1rem 1.2rem 0.85rem; }
+        .pkg-confirm-actions { padding: 0 1.2rem 1.3rem; }
+        .pkg-checklist-card { padding: 1.2rem 1.2rem; }
+        .pkg-checklist { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block body %}
+
+<!--- HEADER -->
+<header style="border-bottom: 1px solid var(--cultured)">
+    {% include 'website_temp/websites/sub_header.html' %}
+</header>
+
+<!-- PACKAGE CONFIRMATION FORM -->
+<section class="package-confirmation" style="margin-top: 3rem;">
+    <div class="container">
+        <div class="package-con-grid">
+
+            <div class="pkg-confirm-hero">
+                <div class="pkg-confirm-title">Confirm your package</div>
+                <div class="pkg-confirm-sub">Review what's included below, then confirm to activate it on your account.</div>
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="pkg-alert {% if message.tags %}is-{{ message.tags }}{% endif %}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post" action="" class="pkg-confirm-form">
+                {% csrf_token %}
+
+                <!-- Sidebar: identity, pricing, CTA — stays visible while scrolling the checklist -->
+                <aside class="pkg-sidebar">
+                    <div class="pkg-foil-edge"></div>
+
+                    <div class="pkg-sidebar-body">
+                        <div class="pkg-eyebrow">Package Details</div>
+
+                        <div class="pkg-header">
+                            <div class="pkg-logo">
+                                <img src="{% static 'images/tbox_logo/orginal logo.png' %}" alt="TBOX Logo">
+                            </div>
+
+                            <div class="pkg-heading">
+                                <div class="pkg-name">{{ package.package_name }}</div>
+                                {% if package.package_code %}
+                                    <div class="pkg-code">{{ package.package_code }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="pkg-stamp">
+                                <span>Pending confirmation</span>
+                            </div>
+                        </div>
+
+                        {% if package.package_description %}
+                            <p class="pkg-desc">{{ package.package_description }}</p>
+                        {% endif %}
+
+                        <div class="pkg-pricing">
+                            <div class="pkg-ledger-rows">
+                                <div class="pkg-ledger-row">
+                                    <div class="pkg-ledger-label">
+                                        Installation
+                                        <span class="pkg-ledger-leader"></span>
+                                    </div>
+                                    <div class="pkg-ledger-value">
+                                        ৳{{ package.installation_fee|default:0|floatformat:2 }}
+                                        {% if package.installation_discount %}
+                                            <span class="pkg-ledger-discount">− ৳{{ package.installation_discount|floatformat:2 }} ({{ package.installation_discount_percentage|floatformat:0 }}%)</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="pkg-ledger-row">
+                                    <div class="pkg-ledger-label">
+                                        Service
+                                        <span class="pkg-ledger-leader"></span>
+                                    </div>
+                                    <div class="pkg-ledger-value">
+                                        ৳{{ package.service_fee|default:0|floatformat:2 }}
+                                        {% if package.service_discount %}
+                                            <span class="pkg-ledger-discount">− ৳{{ package.service_discount|floatformat:2 }} ({{ package.service_discount_percentage|floatformat:0 }}%)</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pkg-ledger-total">
+                                <div class="stat-label">Total due</div>
+                                <div class="stat-value">৳{{ package.net_total_fee|floatformat:2 }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pkg-tear"></div>
+
+                    <p class="pkg-confirm-note">By confirming, this package is activated on your organization's account.</p>
+
+                    <div class="pkg-confirm-actions">
+                        <button type="submit" class="btn pkg-btn-primary">Confirm &amp; activate</button>
+                        <a href="{% url 'websites' %}#home" class="btn pkg-btn-ghost">Cancel</a>
+                    </div>
+                </aside>
+
+                <!-- Main: full-width checklist -->
+                <div class="pkg-main">
+                    {% if grouped_data %}
+                        <div class="pkg-included-label">
+                            What's included
+                            <span class="pkg-included-count">{{ grouped_data|length }}</span>
+                        </div>
+
+                        <div class="pkg-checklist-card">
+                            <div class="pkg-checklist">
+                                {% for header, items in grouped_data.items %}
+                                    <div class="pkg-check-item">
+                                        <span class="pkg-check-mark">✓</span>
+                                        <span>{{ header }}</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </form>
+
+        </div>
+    </div>
+</section>
+
+{% include 'website_temp/websites/footer.html' %}
+
+{% endblock %}

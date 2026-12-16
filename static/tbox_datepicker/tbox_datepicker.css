@@ -1,0 +1,462 @@
+/* =====================================================================
+   TBOX premium datepicker  (pairs with tbox_datepicker.js)
+   Colours follow the TBOX theme tokens (--tb-*), so Teal / Sand /
+   Midnight all recolour it; fallbacks are used on pages without the theme.
+   ===================================================================== */
+
+/* ---------- the date field itself ---------- */
+input[type="date"]:not(.no-datepicker):not([data-native-date]) {
+    cursor: pointer;
+    padding-right: 2.1rem !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3Ccircle cx='8.5' cy='14.5' r='.6' fill='%230f766e'/%3E%3Ccircle cx='12' cy='14.5' r='.6' fill='%230f766e'/%3E%3Ccircle cx='15.5' cy='14.5' r='.6' fill='%230f766e'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right .65rem center !important;
+    background-size: 15px 15px !important;
+}
+input[type="date"]:not(.no-datepicker):not([data-native-date])::-webkit-calendar-picker-indicator {
+    display: none;
+    opacity: 0;
+    -webkit-appearance: none;
+}
+input[type="date"].tdp-active {
+    border-color: var(--tb-primary-400, #14a394) !important;
+    box-shadow: var(--tb-ring, 0 0 0 3px rgba(20, 163, 148, .18)) !important;
+}
+input[type="date"]:disabled,
+input[type="date"][readonly] { cursor: default; }
+
+/* ---------- popup ---------- */
+.tdp {
+    --tdp-p: var(--tb-primary, #0f766e);
+    --tdp-p4: var(--tb-primary-400, #14a394);
+    --tdp-p7: var(--tb-primary-700, #0b5a54);
+    --tdp-p50: var(--tb-primary-50, #effaf7);
+    --tdp-p100: var(--tb-primary-100, #e0f2ee);
+    --tdp-ink: var(--tb-ink, #10201d);
+    --tdp-text: var(--tb-text, #33433f);
+    --tdp-muted: var(--tb-muted, #6b7c78);
+    --tdp-line: var(--tb-line, #dfe9e6);
+    --tdp-surface: var(--tb-surface, #ffffff);
+    --tdp-danger: var(--tb-danger, #dc4b4b);
+    --tdp-accent: var(--tb-accent, #e8a33d);
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 2147483000;
+    display: none;
+    width: 256px;
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+    background: var(--tdp-surface);
+    border: 1px solid var(--tdp-line);
+    border-radius: 14px;
+    box-shadow: 0 16px 40px -12px rgba(10, 40, 36, .26), 0 6px 14px -8px rgba(10, 40, 36, .14), 0 0 0 1px rgba(255, 255, 255, .6) inset;
+    font-family: var(--tb-font, 'Plus Jakarta Sans', 'Poppins', system-ui, sans-serif);
+    font-size: 13px;
+    line-height: 1.2;
+    color: var(--tdp-text);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-6px) scale(.97);
+    transform-origin: top left;
+    transition: opacity .16s ease, transform .18s cubic-bezier(.2, .8, .2, 1);
+    -webkit-user-select: none;
+    user-select: none;
+    text-align: left;
+}
+.tdp.tdp-up { transform-origin: bottom left; transform: translateY(6px) scale(.97); }
+.tdp.tdp-open { display: block; }
+.tdp.tdp-in { opacity: 1; transform: none; }
+.tdp *, .tdp *::before, .tdp *::after { box-sizing: border-box; }
+
+/* reset anything a page / theme puts on buttons and selects */
+.tdp button, .tdp select {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font: inherit;
+    color: inherit;
+    text-transform: none;
+    letter-spacing: normal;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    width: auto;
+    line-height: 1;
+    outline: none;
+    cursor: pointer;
+}
+.tdp button:disabled { cursor: not-allowed; }
+
+/* ---------- hero band ---------- */
+.tdp-hero {
+    position: relative;
+    padding: 9px 14px 10px;
+    color: #fff;
+    background:
+        radial-gradient(120px 120px at 92% -20%, rgba(255, 255, 255, .22), transparent 70%),
+        radial-gradient(90px 90px at 10% 130%, rgba(255, 255, 255, .12), transparent 70%),
+        linear-gradient(135deg, var(--tdp-p7) 0%, var(--tdp-p) 45%, var(--tdp-p4) 100%);
+}
+.tdp-hero::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--tdp-accent), transparent);
+    opacity: .85;
+}
+.tdp-hero-lbl {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    opacity: .78;
+}
+.tdp-hero-row { display: flex; align-items: baseline; justify-content: space-between; margin-top: 2px; }
+.tdp-hero-date { font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+.tdp-hero-year { font-size: 12.5px; font-weight: 600; opacity: .85; }
+.tdp.tdp-empty .tdp-hero-date { font-size: 14.5px; font-weight: 700; opacity: .9; }
+
+/* ---------- month / year header ---------- */
+.tdp-body { padding: 8px 10px 4px; }
+.tdp-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 4px; }
+.tdp .tdp-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    color: var(--tdp-p);
+    border: 1px solid var(--tdp-line);
+    background: var(--tdp-surface);
+    transition: background .15s, color .15s, border-color .15s, transform .1s;
+}
+.tdp .tdp-nav:hover:not(:disabled) { background: var(--tdp-p50); border-color: var(--tdp-p100); }
+.tdp .tdp-nav:active:not(:disabled) { transform: scale(.94); }
+.tdp .tdp-nav:disabled { opacity: .35; }
+.tdp-title { display: flex; align-items: center; gap: 4px; }
+.tdp .tdp-sel {
+    padding: 5px 20px 5px 7px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--tdp-ink);
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7c78' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 4px center / 11px 11px;
+    transition: background-color .15s;
+}
+.tdp .tdp-sel:hover, .tdp .tdp-sel:focus { background-color: var(--tdp-p50); }
+.tdp .tdp-sel:focus-visible { box-shadow: 0 0 0 2px var(--tdp-p100); }
+.tdp .tdp-sel option { color: #10201d; background: #fff; font-weight: 500; }
+
+/* ---------- week + days ---------- */
+.tdp-week, .tdp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.tdp-week span {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--tdp-muted);
+    padding: 4px 0 5px;
+}
+.tdp-week span.tdp-we { color: var(--tdp-danger); opacity: .8; }
+.tdp .tdp-day {
+    position: relative;
+    height: 29px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--tdp-ink);
+    text-align: center;
+    transition: background .12s, color .12s, transform .1s, box-shadow .12s;
+}
+.tdp .tdp-day.tdp-we { color: var(--tdp-danger); }
+.tdp .tdp-day.tdp-out { color: var(--tdp-muted); opacity: .45; font-weight: 500; }
+.tdp .tdp-day:hover:not(:disabled):not(.tdp-sel-day) { background: var(--tdp-p50); color: var(--tdp-p7); }
+.tdp .tdp-day:active:not(:disabled) { transform: scale(.92); }
+.tdp .tdp-day:focus-visible { box-shadow: 0 0 0 2px var(--tdp-p4); }
+.tdp .tdp-day.tdp-is-today { color: var(--tdp-p); font-weight: 800; box-shadow: inset 0 0 0 1.5px var(--tdp-p4); }
+.tdp .tdp-day.tdp-is-today::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    width: 3px;
+    height: 3px;
+    margin-left: -1.5px;
+    border-radius: 50%;
+    background: var(--tdp-accent);
+}
+.tdp .tdp-day.tdp-sel-day {
+    color: #fff;
+    font-weight: 800;
+    opacity: 1;
+    background: linear-gradient(160deg, var(--tdp-p4) 0%, var(--tdp-p) 100%);
+    box-shadow: 0 4px 10px -4px rgba(15, 118, 110, .55);
+}
+.tdp .tdp-day.tdp-sel-day.tdp-is-today::after { background: #fff; }
+.tdp .tdp-day:disabled { color: var(--tdp-muted); opacity: .28; text-decoration: line-through; box-shadow: none; }
+
+/* ---------- footer ---------- */
+.tdp-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px 9px;
+    border-top: 1px solid var(--tdp-line);
+    background: linear-gradient(180deg, rgba(239, 250, 247, .0), rgba(239, 250, 247, .55));
+}
+.tdp-foot-r { display: flex; gap: 5px; }
+.tdp .tdp-btn {
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    transition: background .15s, color .15s, transform .1s, box-shadow .15s;
+}
+.tdp .tdp-btn:active:not(:disabled) { transform: scale(.95); }
+.tdp .tdp-btn:disabled { opacity: .4; }
+.tdp .tdp-clear { color: var(--tdp-danger); }
+.tdp .tdp-clear:hover { background: rgba(220, 75, 75, .08); }
+.tdp .tdp-yday { color: var(--tdp-text); border: 1px solid var(--tdp-line); background: var(--tdp-surface); }
+.tdp .tdp-yday:hover:not(:disabled) { background: var(--tdp-p50); }
+.tdp .tdp-today {
+    color: #fff;
+    background: var(--tb-btn-grad, linear-gradient(180deg, #129184 0%, #0f766e 100%));
+    box-shadow: 0 4px 10px -3px rgba(15, 118, 110, .5);
+}
+.tdp .tdp-today:hover:not(:disabled) { filter: brightness(1.07); }
+
+@media (max-width: 380px) {
+    .tdp .tdp-day { height: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tdp, .tdp * { transition: none !important; }
+}
+@media print {
+    .tdp { display: none !important; }
+    input[type="date"] { background-image: none !important; padding-right: .75rem !important; }
+}
+
+/* =====================================================================
+   jQuery UI datepicker (pages that use $(...).datepicker() on a text
+   field: Invoice List, Opening Stock, GRN ...) -> same TBOX look
+   ===================================================================== */
+input.hasDatepicker:not(.no-datepicker) {
+    cursor: pointer;
+    padding-right: 2.1rem !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3Ccircle cx='8.5' cy='14.5' r='.6' fill='%230f766e'/%3E%3Ccircle cx='12' cy='14.5' r='.6' fill='%230f766e'/%3E%3Ccircle cx='15.5' cy='14.5' r='.6' fill='%230f766e'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right .65rem center !important;
+    background-size: 15px 15px !important;
+}
+#ui-datepicker-div.ui-datepicker {
+    --tdp-p: var(--tb-primary, #0f766e);
+    --tdp-p4: var(--tb-primary-400, #14a394);
+    --tdp-p7: var(--tb-primary-700, #0b5a54);
+    --tdp-p50: var(--tb-primary-50, #effaf7);
+    --tdp-p100: var(--tb-primary-100, #e0f2ee);
+    --tdp-ink: var(--tb-ink, #10201d);
+    --tdp-muted: var(--tb-muted, #6b7c78);
+    --tdp-line: var(--tb-line, #dfe9e6);
+    --tdp-danger: var(--tb-danger, #dc4b4b);
+    --tdp-accent: var(--tb-accent, #e8a33d);
+    width: 256px !important;
+    max-width: calc(100vw - 16px);
+    padding: 0 !important;
+    margin-top: 5px;
+    z-index: 2147483000 !important;
+    background: var(--tb-surface, #fff) !important;
+    border: 1px solid var(--tdp-line) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 16px 40px -12px rgba(10, 40, 36, .26), 0 6px 14px -8px rgba(10, 40, 36, .14) !important;
+    font-family: var(--tb-font, 'Plus Jakarta Sans', 'Poppins', system-ui, sans-serif) !important;
+    font-size: 13px !important;
+    color: var(--tdp-ink) !important;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+#ui-datepicker-div.ui-datepicker * { box-sizing: border-box; font-family: inherit; }
+#ui-datepicker-div .tdp-hero { border-radius: 0; }
+
+/* header: month / year + arrows */
+#ui-datepicker-div .ui-datepicker-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    margin: 8px 10px 2px;
+    padding: 0 30px !important;
+    background: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: var(--tdp-ink) !important;
+}
+#ui-datepicker-div .ui-datepicker-prev,
+#ui-datepicker-div .ui-datepicker-next {
+    position: absolute;
+    top: 50% !important;
+    width: 28px !important;
+    height: 28px !important;
+    margin-top: -14px;
+    border-radius: 8px !important;
+    border: 1px solid var(--tdp-line) !important;
+    background: var(--tb-surface, #fff) no-repeat center / 15px 15px !important;
+    cursor: pointer;
+    transition: background-color .15s;
+}
+#ui-datepicker-div .ui-datepicker-prev { left: 0 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 6l-6 6 6 6'/%3E%3C/svg%3E") !important; }
+#ui-datepicker-div .ui-datepicker-next { right: 0 !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") !important; }
+#ui-datepicker-div .ui-datepicker-prev:hover,
+#ui-datepicker-div .ui-datepicker-next:hover { background-color: var(--tdp-p50) !important; }
+#ui-datepicker-div .ui-datepicker-prev.ui-state-disabled,
+#ui-datepicker-div .ui-datepicker-next.ui-state-disabled { opacity: .35; cursor: default; }
+#ui-datepicker-div .ui-datepicker-prev span,
+#ui-datepicker-div .ui-datepicker-next span { display: none !important; }
+#ui-datepicker-div .ui-datepicker-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    margin: 0 !important;
+    font-size: 13px !important;
+    font-weight: 700;
+    line-height: 1.2;
+}
+#ui-datepicker-div .ui-datepicker-title select {
+    -webkit-appearance: none;
+    appearance: none;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 5px 20px 5px 7px !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    outline: none;
+    font: inherit;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--tdp-ink) !important;
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7c78' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 4px center / 11px 11px !important;
+    cursor: pointer;
+}
+#ui-datepicker-div .ui-datepicker-title select:hover,
+#ui-datepicker-div .ui-datepicker-title select:focus { background-color: var(--tdp-p50) !important; }
+
+/* calendar grid */
+#ui-datepicker-div table.ui-datepicker-calendar {
+    width: calc(100% - 20px) !important;
+    margin: 0 10px 6px !important;
+    border-collapse: separate !important;
+    border-spacing: 2px !important;
+    font-size: 12.5px !important;
+    table-layout: fixed;
+}
+#ui-datepicker-div .ui-datepicker-calendar th {
+    padding: 4px 0 3px !important;
+    border: 0 !important;
+    background: none !important;
+    text-align: center;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--tdp-muted) !important;
+}
+#ui-datepicker-div .ui-datepicker-calendar td { padding: 0 !important; border: 0 !important; background: none !important; opacity: 1 !important; }
+#ui-datepicker-div .ui-datepicker-calendar td a,
+#ui-datepicker-div .ui-datepicker-calendar td span {
+    position: relative;
+    display: block;
+    height: 29px;
+    line-height: 29px;
+    padding: 0 !important;
+    margin: 0 !important;
+    text-align: center !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: none !important;
+    box-shadow: none;
+    font-weight: 600 !important;
+    font-size: 12.5px;
+    color: var(--tdp-ink) !important;
+    text-decoration: none !important;
+    transition: background-color .12s, color .12s, transform .1s;
+}
+#ui-datepicker-div .ui-datepicker-calendar td:nth-child(6) a { color: var(--tdp-danger) !important; }
+#ui-datepicker-div .ui-datepicker-calendar td a:hover { background: var(--tdp-p50) !important; color: var(--tdp-p7) !important; }
+#ui-datepicker-div .ui-datepicker-calendar td a:active { transform: scale(.92); }
+#ui-datepicker-div .ui-datepicker-calendar td.ui-datepicker-other-month a,
+#ui-datepicker-div .ui-datepicker-calendar td.ui-datepicker-other-month span { opacity: .45; color: var(--tdp-muted) !important; font-weight: 500 !important; }
+#ui-datepicker-div .ui-datepicker-calendar td.ui-state-disabled span { opacity: .28; color: var(--tdp-muted) !important; text-decoration: line-through !important; }
+#ui-datepicker-div .ui-datepicker-calendar td a.ui-state-highlight {
+    color: var(--tdp-p) !important;
+    font-weight: 800 !important;
+    box-shadow: inset 0 0 0 1.5px var(--tdp-p4) !important;
+}
+#ui-datepicker-div .ui-datepicker-calendar td a.ui-state-highlight::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    width: 3px;
+    height: 3px;
+    margin-left: -1.5px;
+    border-radius: 50%;
+    background: var(--tdp-accent);
+}
+#ui-datepicker-div .ui-datepicker-calendar td a.ui-state-active {
+    color: #fff !important;
+    font-weight: 800 !important;
+    background: linear-gradient(160deg, var(--tdp-p4) 0%, var(--tdp-p) 100%) !important;
+    box-shadow: 0 4px 10px -4px rgba(15, 118, 110, .55) !important;
+}
+#ui-datepicker-div .ui-datepicker-calendar td a.ui-state-active::after { background: #fff; }
+
+/* Today / Close buttons */
+#ui-datepicker-div .ui-datepicker-buttonpane {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    margin: 0 !important;
+    padding: 7px 10px 9px !important;
+    border-top: 1px solid var(--tdp-line) !important;
+    background: linear-gradient(180deg, rgba(239, 250, 247, 0), rgba(239, 250, 247, .55)) !important;
+}
+#ui-datepicker-div .ui-datepicker-buttonpane button {
+    float: none !important;
+    margin: 0 !important;
+    padding: 5px 10px !important;
+    width: auto !important;
+    border-radius: 8px !important;
+    font: inherit;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+    opacity: 1 !important;
+    cursor: pointer;
+    transition: filter .15s, background-color .15s;
+}
+#ui-datepicker-div .ui-datepicker-buttonpane button.ui-datepicker-current {
+    color: #fff !important;
+    border: 0 !important;
+    background: var(--tb-btn-grad, linear-gradient(180deg, #129184 0%, #0f766e 100%)) !important;
+    box-shadow: 0 4px 10px -3px rgba(15, 118, 110, .5) !important;
+}
+#ui-datepicker-div .ui-datepicker-buttonpane button.ui-datepicker-current:hover { filter: brightness(1.07); }
+#ui-datepicker-div .ui-datepicker-buttonpane button.ui-datepicker-close {
+    color: var(--tb-text, #33433f) !important;
+    border: 1px solid var(--tdp-line) !important;
+    background: var(--tb-surface, #fff) !important;
+    box-shadow: none !important;
+}
+#ui-datepicker-div .ui-datepicker-buttonpane button.ui-datepicker-close:hover { background: var(--tdp-p50) !important; }
+@media print { #ui-datepicker-div { display: none !important; } }

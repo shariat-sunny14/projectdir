@@ -1,0 +1,690 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+{% block extra_link %}
+<style>
+/* =====================================================================
+   Seven Days Billing Collections Status (redesign)
+   Scoped to .s7 and built on the TBOX theme tokens, so it follows the theme.
+   ===================================================================== */
+.s7 {
+    --s7-p: var(--tb-primary, #0f766e);
+    --s7-p7: var(--tb-primary-700, #0b5a54);
+    --s7-p4: var(--tb-primary-400, #14a394);
+    --s7-p50: var(--tb-primary-50, #effaf7);
+    --s7-p100: var(--tb-primary-100, #e0f2ee);
+    --s7-ink: var(--tb-ink, #10201d);
+    --s7-text: var(--tb-text, #33433f);
+    --s7-muted: var(--tb-muted, #6b7c78);
+    --s7-line: var(--tb-line, #dfe9e6);
+    --s7-soft: var(--tb-line-soft, #edf3f1);
+    --s7-bg: var(--tb-bg, #f3f7f6);
+    --s7-card: var(--tb-surface, #ffffff);
+    --s7-good: #15803d;
+    --s7-bad: var(--tb-danger, #dc4b4b);
+    --s7-warn: var(--tb-warning, #d48a12);
+    --s7-r: 16px;
+    --s7-shadow: var(--tb-shadow, 0 1px 2px rgba(16,32,29,.04), 0 6px 22px rgba(16,60,54,.06));
+    font-family: var(--tb-font, 'Plus Jakarta Sans', system-ui, sans-serif);
+    color: var(--s7-text);
+    padding: 18px 20px 40px;
+    min-height: 80vh;
+}
+.s7 *, .s7 *::before, .s7 *::after { box-sizing: border-box; }
+.s7 h1, .s7 h3, .s7 p { margin: 0; }
+
+/* ---------- hero ---------- */
+.s7-hero {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+    padding: 22px 26px; border-radius: 20px; color: #fff; position: relative; overflow: hidden;
+    background:
+        radial-gradient(1200px 300px at 100% -40%, rgba(255,255,255,.18), transparent 60%),
+        radial-gradient(500px 220px at 0% 140%, rgba(232,163,61,.35), transparent 60%),
+        linear-gradient(120deg, var(--s7-p7) 0%, var(--s7-p) 55%, var(--s7-p4) 100%);
+    box-shadow: 0 18px 40px -18px rgba(11,90,84,.55);
+}
+.s7-hero::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .12;
+    background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: linear-gradient(90deg, transparent 30%, #000); -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000);
+}
+.s7-hero-main { display: flex; align-items: center; gap: 14px; z-index: 1; }
+.s7-hero-icon {
+    width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 28px;
+    background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28);
+}
+.s7-eyebrow { display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.s7-hero-title { font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: #fff; line-height: 1.2; }
+.s7-hero-sub { font-size: 13px; opacity: .9; margin-top: 3px; }
+.s7-hero-side { display: flex; align-items: center; gap: 10px; z-index: 1; flex-wrap: wrap; }
+.s7-btn {
+    height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,.32);
+    background: rgba(255,255,255,.14); color: #fff; font: inherit; font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: background .15s, transform .15s;
+}
+.s7-btn i { font-size: 18px; }
+.s7-btn:hover { background: rgba(255,255,255,.26); transform: translateY(-1px); }
+.s7-btn-solid { background: #fff; color: var(--s7-p7); border-color: #fff; }
+.s7-btn-solid:hover { background: #f1fbf8; }
+.s7-icon-btn { width: 40px; padding: 0; justify-content: center; }
+
+/* ---------- filters ---------- */
+.s7-filters {
+    display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end;
+    margin: 16px 0 18px; padding: 14px 18px; border-radius: var(--s7-r);
+    background: var(--s7-card); border: 1px solid var(--s7-line); box-shadow: var(--s7-shadow);
+}
+.s7-field { display: flex; flex-direction: column; gap: 6px; min-width: 240px; flex: 0 1 320px; }
+.s7-field label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--s7-muted); margin: 0; }
+.s7-field label i { color: var(--s7-p); }
+.s7-select {
+    height: 40px; border-radius: 10px; border: 1px solid var(--s7-line); background: var(--s7-bg);
+    padding: 0 12px; font: inherit; font-size: 13.5px; color: var(--s7-ink); outline: none; width: 100%;
+}
+.s7-select:focus { border-color: var(--s7-p4); box-shadow: var(--tb-ring, 0 0 0 3px rgba(20,163,148,.18)); }
+.s7-range {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px;
+    border-radius: 10px; background: var(--s7-p50); color: var(--s7-p7); font-size: 13px; font-weight: 700;
+}
+.s7-error {
+    margin-bottom: 14px; padding: 12px 16px; border-radius: 12px; font-size: 13px;
+    background: var(--tb-danger-50, #fdf0f0); color: var(--s7-bad); border: 1px solid var(--tb-danger-200, #f5caca);
+}
+
+/* ---------- KPI tiles ---------- */
+.s7-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.s7-kpi {
+    position: relative; overflow: hidden; padding: 16px 16px 14px; border-radius: var(--s7-r);
+    background: var(--s7-card); border: 1px solid var(--s7-line); box-shadow: var(--s7-shadow);
+    display: flex; flex-direction: column; min-height: 138px; animation: s7Up .45s both;
+}
+.s7-kpi:nth-child(2){animation-delay:.04s}.s7-kpi:nth-child(3){animation-delay:.08s}
+.s7-kpi:nth-child(4){animation-delay:.12s}.s7-kpi:nth-child(5){animation-delay:.16s}.s7-kpi:nth-child(6){animation-delay:.2s}
+.s7-kpi::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--k, var(--s7-p)); opacity: .85; }
+.s7-kpi-hero { background: linear-gradient(160deg, var(--s7-p50), var(--s7-card) 70%); }
+.s7-kpi-top { display: flex; align-items: center; gap: 8px; }
+.s7-kpi-ic {
+    width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 17px;
+    background: color-mix(in srgb, var(--k, #0f766e) 12%, transparent); color: var(--k, var(--s7-p));
+}
+.s7-kpi-label { font-size: 11.5px; font-weight: 700; color: var(--s7-muted); text-transform: uppercase; letter-spacing: .05em; line-height: 1.25; }
+.s7-kpi-value { font-size: 23px; font-weight: 800; color: var(--s7-ink); letter-spacing: -.02em; margin-top: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.s7-kpi-value.neg { color: var(--s7-bad); }
+.s7-kpi-sub { font-size: 12px; color: var(--s7-muted); margin-top: auto; padding-top: 6px; }
+.s7-kpi-sub b { color: var(--s7-text); font-variant-numeric: tabular-nums; }
+.s7-kpi-sub b.neg { color: var(--s7-bad); }
+
+/* ---------- cards ---------- */
+.s7-card {
+    background: var(--s7-card); border: 1px solid var(--s7-line); border-radius: var(--s7-r);
+    box-shadow: var(--s7-shadow); padding: 16px 18px; margin-bottom: 16px; min-width: 0; position: relative;
+}
+.s7-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.s7-card-head h3 { font-size: 16px; font-weight: 800; color: var(--s7-ink); letter-spacing: -.01em; }
+.s7-card-head p { font-size: 12.5px; color: var(--s7-muted); margin-top: 2px; }
+.s7-seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--s7-bg); flex-wrap: wrap; }
+.s7-seg button {
+    height: 30px; padding: 0 13px; border-radius: 999px; border: 0; background: transparent; color: var(--s7-text);
+    font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all .15s;
+}
+.s7-seg button:hover { color: var(--s7-p); }
+.s7-seg button.is-on { background: var(--s7-p); color: #fff; box-shadow: 0 4px 10px -4px rgba(15,118,110,.6); }
+.s7-head-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* series chips */
+.s7-series { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.s7-chip {
+    display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--s7-line); background: var(--s7-card); color: var(--s7-text);
+    font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s;
+}
+.s7-chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.s7-chip.off { color: var(--s7-muted); background: var(--s7-bg); }
+.s7-chip.off .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
+.s7-chip:hover { border-color: var(--c); }
+.s7-chart { position: relative; height: 380px; }
+
+/* ---------- table ---------- */
+.s7-table-wrap { overflow-x: auto; border: 1px solid var(--s7-line); border-radius: 12px; }
+.s7-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 980px; }
+.s7-table th, .s7-table td { padding: 9px 12px; border-bottom: 1px solid var(--s7-soft); white-space: nowrap; }
+.s7-table thead th {
+    position: sticky; top: 0; z-index: 2; background: var(--s7-p50); color: var(--s7-p7);
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; text-align: right;
+    border-bottom: 1px solid var(--s7-line);
+}
+.s7-table thead th small { display: block; font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--s7-muted); margin-top: 2px; }
+.s7-table thead th:first-child, .s7-table tbody td:first-child { text-align: left; position: sticky; left: 0; z-index: 1; }
+.s7-table thead th:first-child { z-index: 3; }
+.s7-table tbody td:first-child { background: var(--s7-card); font-weight: 600; color: var(--s7-ink); border-right: 1px solid var(--s7-soft); }
+.s7-table tbody td { text-align: right; font-variant-numeric: tabular-nums; color: var(--s7-text); background: var(--s7-card); }
+.s7-table tbody tr:hover td { background: var(--s7-p50); }
+.s7-table td.z { color: #b3c1bd; }
+.s7-table td.neg { color: var(--s7-bad); font-weight: 700; }
+.s7-table th.today, .s7-table td.today { background: color-mix(in srgb, var(--s7-p) 7%, var(--s7-card)); }
+.s7-table thead th.today { background: var(--s7-p); color: #fff; }
+.s7-table thead th.today small { color: rgba(255,255,255,.85); }
+.s7-table th.tot, .s7-table td.tot { border-left: 2px solid var(--s7-line); font-weight: 800; color: var(--s7-ink); }
+.s7-table tr.grp td {
+    background: var(--s7-bg) !important; color: var(--s7-p7); font-size: 11px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: .07em; padding: 7px 12px;
+}
+.s7-table tr.grp td i { font-size: 14px; vertical-align: -2px; margin-right: 4px; }
+.s7-table tr.key td { font-weight: 800; color: var(--s7-ink); }
+.s7-table tr.key td.neg { color: var(--s7-bad); }
+.s7-table tr.final td { background: var(--s7-p50); font-weight: 800; color: var(--s7-p7); border-top: 2px solid var(--s7-p100); border-bottom: 0; }
+.s7-table tr.final td.neg { color: var(--s7-bad); }
+.s7-legend-note { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--s7-muted); margin-top: 10px; }
+.s7-legend-note span { display: inline-flex; align-items: center; gap: 6px; }
+.s7-legend-note i.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* ---------- loading ---------- */
+.s7-loading {
+    position: absolute; inset: 0; display: none; place-items: center; z-index: 5; border-radius: var(--s7-r);
+    background: color-mix(in srgb, var(--s7-card) 70%, transparent);
+}
+.s7.is-loading .s7-loading { display: grid; }
+.s7-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--s7-p100); border-top-color: var(--s7-p); animation: s7Spin .8s linear infinite; }
+.s7-empty { padding: 40px 10px; text-align: center; color: var(--s7-muted); font-size: 13px; }
+
+@keyframes s7Up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes s7Spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 1400px) { .s7-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px)  { .s7-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .s7-range { margin-left: 0; } .s7-chart { height: 300px; } }
+</style>
+{% include 'after_close/ac_report_panel.html' with ac_tbody='#collectionTBody' %}
+{% endblock %}
+
+{% block body %}
+<main class="s7" id="s7Root">
+
+    <!-- ═════════════ HERO ═════════════ -->
+    <header class="s7-hero">
+        <div class="s7-hero-main">
+            <div class="s7-hero-icon"><i class='bx bx-scatter-chart'></i></div>
+            <div>
+                <span class="s7-eyebrow">Reports</span>
+                <h1 class="s7-hero-title">Seven Days Billing Collections Status</h1>
+                <p class="s7-hero-sub" id="s7Sub">Billing and collections of the last seven days</p>
+            </div>
+        </div>
+        <div class="s7-hero-side">
+            <button type="button" class="s7-btn s7-icon-btn" id="s7Refresh" title="Refresh"><i class='bx bx-refresh'></i></button>
+            <button type="button" class="s7-btn seven_days_report_btn"><i class='bx bx-printer'></i> View Report</button>
+            {% if billingBtn_access %}
+            <button type="button" class="s7-btn s7-btn-solid" onClick="navigateTo('/item_pos_billing/')"><i class='bx bx-receipt'></i> Billing</button>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- ═════════════ FILTERS ═════════════ -->
+    <section class="s7-filters">
+        <div class="s7-field">
+            <label for="id_filter_org"><i class='bx bx-buildings'></i> Organization</label>
+            <select id="id_filter_org" name="filter_org" class="s7-select">
+                {% for org in org_list %}
+                <option id="{{org.org_id}}" value="{{org.org_id}}">{{org.org_name}}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="s7-field">
+            <label for="id_filter_branch"><i class='bx bx-git-branch'></i> Branch</label>
+            <select id="id_filter_branch" name="filter_branch" class="s7-select"></select>
+        </div>
+        <div class="s7-range" id="s7Range"><i class='bx bx-calendar'></i> <span>Last 7 days + today</span></div>
+    </section>
+
+    <div class="s7-error" id="s7Error" hidden></div>
+
+    <!-- ═════════════ KPI TILES ═════════════ -->
+    <section class="s7-kpis">
+        <article class="s7-kpi s7-kpi-hero" style="--k:#0f766e">
+            <div class="s7-kpi-top"><span class="s7-kpi-ic"><i class='bx bx-wallet'></i></span><span class="s7-kpi-label">Total collection</span></div>
+            <div class="s7-kpi-value" id="kTotColl">–</div>
+            <div class="s7-kpi-sub" id="kTotCollSub">&nbsp;</div>
+        </article>
+        <article class="s7-kpi" style="--k:#2563eb">
+            <div class="s7-kpi-top"><span class="s7-kpi-ic"><i class='bx bx-money'></i></span><span class="s7-kpi-label">Net coll (cash)</span></div>
+            <div class="s7-kpi-value" id="kNetCash">–</div>
+            <div class="s7-kpi-sub" id="kNetCashSub">&nbsp;</div>
+        </article>
+        <article class="s7-kpi" style="--k:#7c3aed">
+            <div class="s7-kpi-top"><span class="s7-kpi-ic"><i class='bx bx-credit-card'></i></span><span class="s7-kpi-label">Bank + mobile</span></div>
+            <div class="s7-kpi-value" id="kDigital">–</div>
+            <div class="s7-kpi-sub" id="kDigitalSub">&nbsp;</div>
+        </article>
+        <article class="s7-kpi" style="--k:#d48a12">
+            <div class="s7-kpi-top"><span class="s7-kpi-ic"><i class='bx bxs-bank'></i></span><span class="s7-kpi-label">Deposit in bank</span></div>
+            <div class="s7-kpi-value" id="kDeposit">–</div>
+            <div class="s7-kpi-sub" id="kDepositSub">&nbsp;</div>
+        </article>
+        <article class="s7-kpi" style="--k:#dc4b4b">
+            <div class="s7-kpi-top"><span class="s7-kpi-ic"><i class='bx bx-trending-down'></i></span><span class="s7-kpi-label">Refund + expense</span></div>
+            <div class="s7-kpi-value" id="kOut">–</div>
+            <div class="s7-kpi-sub" id="kOutSub">&nbsp;</div>
+        </article>
+        <article class="s7-kpi" style="--k:#15803d">
+            <div class="s7-kpi-top"><span class="s7-kpi-ic"><i class='bx bx-coin-stack'></i></span><span class="s7-kpi-label">Cash on hand (today)</span></div>
+            <div class="s7-kpi-value" id="kCash">–</div>
+            <div class="s7-kpi-sub" id="kCashSub">&nbsp;</div>
+        </article>
+    </section>
+
+    <!-- ═════════════ CHART ═════════════ -->
+    <article class="s7-card">
+        <div class="s7-loading"><div class="s7-spin"></div></div>
+        <header class="s7-card-head">
+            <div>
+                <h3>Collection trend</h3>
+                <p>Pick a group, then tap a series to show or hide it</p>
+            </div>
+            <div class="s7-head-tools">
+                <div class="s7-seg" id="s7Group">
+                    <button type="button" data-g="coll" class="is-on">Collection</button>
+                    <button type="button" data-g="cash">Cash flow</button>
+                    <button type="button" data-g="chan">Bank &amp; mobile</button>
+                    <button type="button" data-g="pay">Payments &amp; expense</button>
+                    <button type="button" data-g="all">All</button>
+                </div>
+                <div class="s7-seg" id="s7Type">
+                    <button type="button" data-t="line" class="is-on" title="Line"><i class='bx bx-line-chart'></i></button>
+                    <button type="button" data-t="bar" title="Bar"><i class='bx bx-bar-chart-alt-2'></i></button>
+                </div>
+            </div>
+        </header>
+        <div class="s7-series" id="s7Series"></div>
+        <div class="s7-chart"><canvas id="collectionChart"></canvas></div>
+    </article>
+
+    <!-- ═════════════ TABLE ═════════════ -->
+    <article class="s7-card">
+        <div class="s7-loading"><div class="s7-spin"></div></div>
+        <header class="s7-card-head">
+            <div>
+                <h3>Day by day particulars</h3>
+                <p>Amounts in BDT. Today is highlighted; the last column totals the period.</p>
+            </div>
+        </header>
+        <div class="s7-table-wrap">
+            <table id="collectionTB" class="s7-table">
+                <thead><tr id="collectionTHead"><th>Particulars</th></tr></thead>
+                <tbody id="collectionTBody">
+                    <tr><td colspan="10" class="s7-empty">Select an organization and branch to load data</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="s7-legend-note">
+            <span><i class="sw" style="background:var(--s7-bad)"></i> Negative amount</span>
+            <span><i class="sw" style="background:var(--s7-p)"></i> Today</span>
+            <span>Opening cash and cash on hand are balances, so they have no period total.</span>
+        </div>
+    </article>
+
+    <script>
+        // ================= Report button (unchanged behaviour) =================
+        $(document).ready(function () {
+            $('.seven_days_report_btn').on('click', function () {
+                const orgId = $('#id_filter_org').val();
+                const branchId = $('#id_filter_branch').val();
+                if (!orgId || !branchId) {
+                    toastr.warning('⚠️ Please select both Organization and Branch before viewing report.');
+                    return;
+                }
+                window.open(`/report_seven_days_billing_status/?org_id=${orgId}&branch_id=${branchId}`, '_blank');
+            });
+        });
+
+        // ================= Config =================
+        const API_URL = '/present_to_seven_days_collection_summary_report/';
+        let chart = null;
+        let lastData = null;
+        let chartType = 'line';
+        let activeGroup = 'coll';
+        const hidden = {};   // key -> true when the user switched a series off
+
+        // Every series from the old chart, same keys, grouped so the chart stays readable.
+        const SERIES = [
+            { key: 'total_collection',           label: 'Instant Coll',                   color: '#14a394', g: 'coll' },
+            { key: 'total_due_collection',       label: 'Due Coll',                       color: '#e8a33d', g: 'coll' },
+            { key: 'total_grand_collection',     label: 'Total Coll',                     color: '#0b5a54', g: 'coll', bold: true },
+            { key: 'total_refund_collection',    label: 'Total Refund',                   color: '#dc4b4b', g: 'coll' },
+            { key: 'grand_total_net_collection', label: 'Net Sub Total Coll',             color: '#7c3aed', g: 'coll', dash: true },
+
+            { key: 'net_sub_total_coll_cash',    label: 'Net Sub Tot Coll (Cash)',        color: '#2563eb', g: 'cash' },
+            { key: 'grand_total_collection',     label: 'Total Net Coll (Cash)',          color: '#0f766e', g: 'cash', bold: true },
+            { key: 'total_daily_deposit',        label: 'Daily Coll Deposit In Bank',     color: '#d48a12', g: 'cash' },
+            { key: 'total_remaining_collection', label: 'Remaining Collection',           color: '#be185d', g: 'cash', dash: true },
+            { key: 'dep_rec_sub_branch',         label: 'Daily coll Rec from Sub Branch', color: '#0891b2', g: 'cash' },
+            { key: 'deposit_main_branch',        label: 'Daily coll Dep from Main Branch',color: '#64748b', g: 'cash' },
+            { key: 'home_transfer',              label: 'Cash Transfer (Shop to Home)',   color: '#a16207', g: 'cash' },
+
+            { key: 'grand_mobile_bank_coll',     label: 'Mobile Bank Coll',               color: '#db2777', g: 'chan' },
+            { key: 'grand_total_bank_coll',      label: 'Bank Coll',                      color: '#4f46e5', g: 'chan' },
+
+            { key: 'total_other_exp_amt',        label: 'Other Expense (Cash)',           color: '#dc4b4b', g: 'pay' },
+            { key: 'grand_carrying_pay_amt',     label: 'Carrying/Lifting Cost',          color: '#92400e', g: 'pay' },
+            { key: 'grand_total_amt',            label: 'Total LP On Cash',               color: '#d48a12', g: 'pay' },
+            { key: 'grand_ret_total_amt',        label: 'Total LP Ret On Cash',           color: '#0891b2', g: 'pay' },
+            { key: 'grand_mrr_total_amt',        label: 'Total Manual Ret Rec',           color: '#9333ea', g: 'pay' },
+            { key: 'grand_woinvcoll_amt',        label: 'Without Inv Coll (Cash)',        color: '#15803d', g: 'pay' },
+            { key: 'grand_regclipay_amt',        label: 'Reg LC Pay Amt (Cash)',          color: '#c026d3', g: 'pay' },
+            { key: 'grand_suppclipay_amt',       label: 'Supp/Party Pay Amt(Cash)',       color: '#475569', g: 'pay' },
+            { key: 'salary_cash',                label: 'Salary Paid (Cash)',             color: '#0f766e', g: 'pay' },
+            { key: 'loan_cash',                  label: 'Loan Given (Cash)',              color: '#b45309', g: 'pay' },
+            { key: 'loan_repay_cash',            label: 'Loan Repayment (Cash)',          color: '#16a34a', g: 'pay' },
+        ];
+
+        // Same rows and keys as before, now grouped into sections.
+        const TABLE = [
+            { section: 'Collection', icon: 'bx-wallet' },
+            { label: 'Instant Coll.', key: 'total_collection' },
+            { label: 'Due Coll.', key: 'total_due_collection' },
+            { label: 'Total Coll.', key: 'total_grand_collection', key_row: true },
+            { label: 'Total Refund', key: 'total_refund_collection' },
+            { label: 'Net Sub Total Coll.', key: 'grand_total_net_collection', key_row: true },
+            { label: 'Mobile Bank Coll.', key: 'grand_mobile_bank_coll' },
+            { label: 'Bank Coll.', key: 'grand_total_bank_coll' },
+            { section: 'Cash', icon: 'bx-money' },
+            { label: 'Opening Cash', key: 'opening_cash', balance: true },
+            { label: 'Net Sub Tot Coll (Cash)', key: 'net_sub_total_coll_cash', key_row: true },
+            { section: 'Payments, purchase & expense', icon: 'bx-transfer' },
+            { label: 'Other Expense (Cash)', key: 'total_other_exp_amt' },
+            { label: 'Carrying/Lifting Cost', key: 'grand_carrying_pay_amt' },
+            { label: 'Total LP On Cash', key: 'grand_total_amt' },
+            { label: 'Total LP Ret On Cash', key: 'grand_ret_total_amt' },
+            { label: 'Total Manual Ret Rec', key: 'grand_mrr_total_amt' },
+            { label: 'Without Inv Coll (Cash)', key: 'grand_woinvcoll_amt' },
+            { label: 'Reg LC Pay Amt (Cash)', key: 'grand_regclipay_amt' },
+            { label: 'Supp/Party Pay Amt(Cash)', key: 'grand_suppclipay_amt' },
+            { label: 'Salary Paid (Cash)', key: 'salary_cash' },
+            { label: 'Loan Given (Cash)', key: 'loan_cash' },
+            { label: 'Loan Repayment (Cash)', key: 'loan_repay_cash' },
+            { label: 'Daily coll Rec from Sub Branch', key: 'dep_rec_sub_branch' },
+            { section: 'Net & closing', icon: 'bx-coin-stack' },
+            { label: 'Total Net Coll (Cash)', key: 'grand_total_collection', key_row: true },
+            { label: 'Daily coll Dep from Main Branch', key: 'deposit_main_branch' },
+            { label: 'Daily Coll Deposit In Bank', key: 'total_daily_deposit' },
+            { label: 'Cash Transfer (Shop to Home)', key: 'home_transfer' },
+            { label: 'Remaining Collection', key: 'total_remaining_collection', key_row: true },
+            { label: 'Cash on Hand (Opening + Remaining)', key: 'total_cash_on_hand', balance: true, final: true },
+        ];
+
+        // ================= Helpers =================
+        const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
+        const fmt = v => num(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        const money = v => '৳' + fmt(v);
+        const sum = (days, key) => days.reduce((a, d) => a + num(d[key]), 0);
+        const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const WDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        function parseDate(s) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+            return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+        }
+        function shortDate(s) { const d = parseDate(s); return d ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : (s || ''); }
+        function weekDay(s) { const d = parseDate(s); return d ? WDAYS[d.getDay()] : ''; }
+        function setVal(id, v) { $('#' + id).text(money(v)).toggleClass('neg', num(v) < 0); }
+        function b(v) { return `<b class="${num(v) < 0 ? 'neg' : ''}">${money(v)}</b>`; }
+
+        function showLoading(show) { $('#s7Root').toggleClass('is-loading', !!show); }
+        function showError(msg) { $('#s7Error').text(msg).prop('hidden', false); }
+        function hideError() { $('#s7Error').prop('hidden', true); }
+
+        // ================= Init =================
+        $(document).ready(function () {
+            loadBranches();
+            $('#id_filter_org').on('change', loadBranches);
+            $('#id_filter_branch').on('change', function () {
+                const orgId = $('#id_filter_org').val();
+                const branchId = $(this).val();
+                if (orgId && branchId) loadChartData(orgId, branchId);
+            });
+            $('#s7Refresh').on('click', function () {
+                const orgId = $('#id_filter_org').val();
+                const branchId = $('#id_filter_branch').val();
+                if (orgId && branchId) loadChartData(orgId, branchId);
+            });
+            $('#s7Group').on('click', 'button', function () {
+                $('#s7Group button').removeClass('is-on'); $(this).addClass('is-on');
+                activeGroup = $(this).data('g');
+                if (lastData) renderChart(lastData);
+            });
+            $('#s7Type').on('click', 'button', function () {
+                $('#s7Type button').removeClass('is-on'); $(this).addClass('is-on');
+                chartType = $(this).data('t');
+                if (lastData) renderChart(lastData);
+            });
+            $('#s7Series').on('click', '.s7-chip', function () {
+                const key = $(this).data('k');
+                hidden[key] = !hidden[key];
+                $(this).toggleClass('off', !!hidden[key]);
+                if (!chart) return;
+                const idx = chart.data.datasets.findIndex(ds => ds._key === key);
+                if (idx > -1) { chart.setDatasetVisibility(idx, !hidden[key]); chart.update(); }
+            });
+        });
+
+        // ================= Load Branches =================
+        function loadBranches() {
+            const orgId = $('#id_filter_org').val();
+            const $branch = $('#id_filter_branch');
+            if (!orgId) { $branch.html('<option value="">-- Select Branch --</option>'); return; }
+
+            $.ajax({
+                url: '/get_branch_options/',
+                method: 'GET',
+                data: { org_id: orgId },
+                beforeSend: () => showLoading(true),
+                success: (data) => {
+                    $branch.empty().append('<option value="">-- Select Branch --</option>');
+                    $.each(data.branch_list, function (i, br) {
+                        const selected = i === 0 ? 'selected' : '';
+                        $branch.append(`<option value="${br.branch_id}" ${selected}>${br.branch_name}</option>`);
+                    });
+                    showLoading(false);
+                    if (data.branch_list.length > 0) loadChartData(orgId, data.branch_list[0].branch_id);
+                },
+                error: () => { showLoading(false); showError('Failed to load branches'); }
+            });
+        }
+
+        // ================= Load Data =================
+        function loadChartData(orgId, branchId) {
+            const formData = new URLSearchParams();
+            formData.append('org_id', orgId);
+            formData.append('branch_id', branchId);
+            showLoading(true);
+            hideError();
+
+            fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': '{{ csrf_token }}' },
+                body: formData
+            })
+            .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+            .then(data => {
+                showLoading(false);
+                lastData = data;
+                renderHeader(data);
+                renderKpis(data);
+                renderChart(data);
+                renderCollectionTable(data);
+            })
+            .catch(err => { showLoading(false); showError('Failed to load data: ' + err.message); });
+        }
+
+        // ================= Header + KPIs =================
+        function renderHeader(data) {
+            const parts = [data.org_name, data.branch_name].filter(Boolean).join(' · ');
+            if (parts) $('#s7Sub').text(parts);
+            if (data.date_range) {
+                $('#s7Range span').text(`${shortDate(data.date_range.start)} – ${shortDate(data.date_range.end)}`);
+            }
+        }
+
+        function renderKpis(data) {
+            const days = (data.summary_by_date || []).slice(-8);
+            const today = days[days.length - 1] || {};
+            const n = days.length;
+
+            setVal('kTotColl', sum(days, 'total_grand_collection'));
+            $('#kTotCollSub').html(`Today ${b(today.total_grand_collection)} · ${n} days`);
+
+            setVal('kNetCash', sum(days, 'grand_total_collection'));
+            $('#kNetCashSub').html(`Today ${b(today.grand_total_collection)}`);
+
+            const bank = sum(days, 'grand_total_bank_coll'), mob = sum(days, 'grand_mobile_bank_coll');
+            setVal('kDigital', bank + mob);
+            $('#kDigitalSub').html(`Bank ${b(bank)} · Mobile ${b(mob)}`);
+
+            setVal('kDeposit', sum(days, 'total_daily_deposit'));
+            $('#kDepositSub').html(`Today ${b(today.total_daily_deposit)}`);
+
+            const refund = sum(days, 'total_refund_collection');
+            // all pay modes (cash + mobile bank + bank) of Other Expense
+            const exp = days.reduce((a, d) => a + (Number(d.total_other_exp_all ?? d.total_other_exp_amt) || 0), 0) + sum(days, 'grand_carrying_pay_amt');
+            setVal('kOut', refund + exp);
+            $('#kOutSub').html(`Refund ${b(refund)} · Exp ${b(exp)}`);
+
+            setVal('kCash', today.total_cash_on_hand);
+            $('#kCashSub').html(`Opening ${b(today.opening_cash)}`);
+        }
+
+        // ================= Chart =================
+        function hexA(hex, a) {
+            const h = hex.replace('#', '');
+            const r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), bl = parseInt(h.substr(4, 2), 16);
+            return `rgba(${r},${g},${bl},${a})`;
+        }
+
+        function renderChart(data) {
+            const rows = data.summary_by_date || [];
+            const labels = rows.map(d => [shortDate(d.date), weekDay(d.date)]);
+            const list = SERIES.filter(s => activeGroup === 'all' || s.g === activeGroup);
+
+            // chips
+            $('#s7Series').html(list.map(s =>
+                `<button type="button" class="s7-chip ${hidden[s.key] ? 'off' : ''}" data-k="${s.key}" style="--c:${s.color}"><span class="dot"></span>${s.label}</button>`
+            ).join(''));
+
+            // fresh canvas each time (same fix as before)
+            const $old = $('#collectionChart'); const $wrap = $old.parent();
+            if (chart) { chart.destroy(); chart = null; }
+            $old.remove();
+            $wrap.append('<canvas id="collectionChart"></canvas>');
+            const ctx = document.getElementById('collectionChart').getContext('2d');
+
+            const isBar = chartType === 'bar';
+            const css = getComputedStyle(document.getElementById('s7Root'));
+            const muted = (css.getPropertyValue('--s7-muted') || '#6b7c78').trim();
+            const grid = (css.getPropertyValue('--s7-soft') || '#edf3f1').trim();
+
+            const datasets = list.map(s => {
+                const grad = ctx.createLinearGradient(0, 0, 0, 380);
+                grad.addColorStop(0, hexA(s.color, .18));
+                grad.addColorStop(1, hexA(s.color, 0));
+                return {
+                    _key: s.key,
+                    label: s.label,
+                    data: rows.map(d => num(d[s.key])),
+                    borderColor: s.color,
+                    backgroundColor: isBar ? hexA(s.color, .85) : grad,
+                    fill: !isBar && !!s.bold,
+                    tension: 0.35,
+                    borderWidth: isBar ? 0 : (s.bold ? 3 : 2),
+                    borderDash: s.dash ? [6, 4] : [],
+                    pointRadius: isBar ? 0 : 3,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: '#fff',
+                    pointBorderWidth: 2,
+                    borderRadius: isBar ? 6 : 0,
+                    maxBarThickness: 26,
+                    hidden: !!hidden[s.key],
+                };
+            });
+
+            chart = new Chart(ctx, {
+                type: isBar ? 'bar' : 'line',
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: false },
+                        datalabels: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(16,32,29,.92)',
+                            padding: 12, cornerRadius: 10, boxPadding: 4, usePointStyle: true,
+                            titleFont: { weight: '700' },
+                            callbacks: {
+                                title: items => items.length ? rows[items[0].dataIndex].date : '',
+                                label: c => ` ${c.dataset.label}: ৳${Number(c.parsed.y).toLocaleString('en-IN')}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: grid, drawBorder: false },
+                            border: { display: false },
+                            ticks: { color: muted, padding: 8, callback: v => '৳' + Number(v).toLocaleString('en-IN') }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: muted, font: { weight: '600' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ================= Table =================
+        function renderCollectionTable(data) {
+            const days = (data.summary_by_date || []).slice(-8);
+            const last = days.length - 1;
+            const $head = $('#collectionTHead');
+            const tbody = document.getElementById('collectionTBody');
+
+            if (!days.length) {
+                $head.html('<th>Particulars</th>');
+                tbody.innerHTML = '<tr><td colspan="10" class="s7-empty">No data for this branch</td></tr>';
+                return;
+            }
+
+            let h = '<th>Particulars</th>';
+            days.forEach((d, i) => {
+                const tag = i === last ? 'Today' : `Day −${last - i}`;
+                h += `<th class="${i === last ? 'today' : ''}">${tag}<small>${weekDay(d.date)}, ${shortDate(d.date)}</small></th>`;
+            });
+            h += '<th class="tot">Period total<small>' + days.length + ' days</small></th>';
+            $head.html(h);
+
+            const cols = days.length + 2;
+            let html = '';
+            TABLE.forEach(row => {
+                if (row.section) {
+                    html += `<tr class="grp"><td colspan="${cols}"><i class='bx ${row.icon}'></i>${row.section}</td></tr>`;
+                    return;
+                }
+                const cls = row.final ? 'final' : (row.key_row ? 'key' : '');
+                html += `<tr class="${cls}"><td>${row.label}</td>`;
+                days.forEach((d, i) => {
+                    const v = num(d[row.key]);
+                    const c = [i === last ? 'today' : '', v < 0 ? 'neg' : '', v === 0 ? 'z' : ''].join(' ');
+                    html += `<td class="${c}">${fmt(v)}</td>`;
+                });
+                if (row.balance) {
+                    html += '<td class="tot z">—</td>';
+                } else {
+                    const t = sum(days, row.key);
+                    html += `<td class="tot ${t < 0 ? 'neg' : ''} ${t === 0 ? 'z' : ''}">${fmt(t)}</td>`;
+                }
+                html += '</tr>';
+            });
+            tbody.innerHTML = html;
+        }
+    </script>
+</main>
+{% endblock %}

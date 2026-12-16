@@ -1,0 +1,115 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<link rel="stylesheet" href="{% static 'ai_assistance/css/feature_doc.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="fd-wrapper">
+
+  <div class="fd-page-header">
+    <div>
+      <h4><i class='bx bx-book-content'></i> {{ doc.title|default:"(untitled)" }}</h4>
+      <div class="fd-subtitle">
+        <span class="fd-breadcrumb-chip {% if not doc.module_id %}fd-missing{% endif %}" style="background:rgba(255,255,255,.18);border-color:transparent;color:#fff;">
+          <i class='bx bx-grid-alt'></i>{{ doc.module_id.module_name|default:"Not linked" }}
+        </span>
+        <span class="fd-breadcrumb-chip {% if not doc.type_id %}fd-missing{% endif %}" style="background:rgba(255,255,255,.18);border-color:transparent;color:#fff;">
+          <i class='bx bx-category'></i>{{ doc.type_id.type_name|default:"Not linked" }}
+        </span>
+        <span class="fd-breadcrumb-chip {% if not doc.feature_id %}fd-missing{% endif %}" style="background:rgba(255,255,255,.18);border-color:transparent;color:#fff;">
+          <i class='bx bx-cube'></i>{{ doc.feature_id.feature_name|default:"Not linked" }}
+        </span>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'feature_doc_update' doc.pk %}" class="btn btn-fd-primary"><i class='bx bx-edit-alt'></i> Edit</a>
+      <a href="{% url 'feature_doc_list' %}" class="btn btn-light"><i class='bx bx-arrow-back'></i> Back</a>
+    </div>
+  </div>
+
+  {% if not doc.is_complete %}
+  <div class="fd-warning-banner">
+    <i class='bx bx-error-circle'></i>
+    <div>This feature has not yet been fully documented. Title, Description, Purpose and Steps are required
+    before the AI Trainer can use it reliably.</div>
+  </div>
+  {% endif %}
+
+  <div class="fd-card">
+    <div class="card-body fd-detail-section">
+
+      <h6><i class='bx bx-target-lock'></i> Purpose</h6>
+      <p>{{ doc.purpose|default:"-"|linebreaks }}</p>
+
+      <h6><i class='bx bx-align-left'></i> Description</h6>
+      <p>{{ doc.description|default:"-"|linebreaks }}</p>
+
+      <h6><i class='bx bx-group'></i> Who Can Use</h6>
+      <p>
+        {% for role in doc.who_can_use_as_list %}
+          <span class="badge-role">{{ role }}</span>
+        {% empty %}<span class="text-muted">-</span>{% endfor %}
+      </p>
+
+      <h6><i class='bx bx-map-alt'></i> Navigation</h6>
+      <p>{{ doc.navigation|default:"-"|linebreaks }}</p>
+
+      <h6><i class='bx bx-list-ol'></i> Step-by-Step Instructions</h6>
+      {% for step in doc.steps_as_list %}
+        <div class="fd-step-line">{{ step }}</div>
+      {% empty %}<p class="text-muted">-</p>{% endfor %}
+
+      <h6><i class='bx bx-check-square'></i> Required Fields</h6>
+      <ul>
+        {% for field in doc.required_fields_as_list %}<li>{{ field }}</li>{% empty %}<li class="text-muted">-</li>{% endfor %}
+      </ul>
+
+      <h6><i class='bx bx-shield-quarter'></i> Validation Rules</h6>
+      <p>{{ doc.validation_rules|default:"-"|linebreaks }}</p>
+
+      <h6><i class='bx bx-key'></i> Permissions</h6>
+      <p>{{ doc.permissions|default:"-"|linebreaks }}</p>
+
+      <h6><i class='bx bx-error'></i> Common Mistakes</h6>
+      <p>{{ doc.common_mistakes|default:"-"|linebreaks }}</p>
+
+      <h6><i class='bx bx-wrench'></i> Troubleshooting</h6>
+      <p>{{ doc.troubleshooting|default:"-"|linebreaks }}</p>
+
+      <h6><i class='bx bx-bulb'></i> Tips</h6>
+      <p>{{ doc.tips|default:"-"|linebreaks }}</p>
+
+      <h6><i class='bx bx-help-circle'></i> FAQ</h6>
+      <p>{{ doc.faq|default:"-"|linebreaks }}</p>
+
+      <h6><i class='bx bx-note'></i> Important Notes</h6>
+      <p>{{ doc.important_notes|default:"-"|linebreaks }}</p>
+
+      {% if doc.screenshot %}
+        <h6><i class='bx bx-image'></i> Screenshot</h6>
+        <img src="{{ doc.screenshot.url }}" class="img-fluid rounded border mb-3" alt="screenshot" style="max-height:420px;">
+      {% endif %}
+
+      {% if doc.video_link %}
+        <h6><i class='bx bx-video'></i> Training Video</h6>
+        <a href="{{ doc.video_link }}" target="_blank"><i class='bx bx-link-external'></i> {{ doc.video_link }}</a>
+      {% endif %}
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+$(function () {
+  {% if messages %}
+    {% for message in messages %}
+      toastr.{{ message.tags|default:"info" }}("{{ message|escapejs }}");
+    {% endfor %}
+  {% endif %}
+});
+</script>
+{% endblock %}

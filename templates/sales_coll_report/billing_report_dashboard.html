@@ -1,0 +1,621 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+{% block extra_link %}
+<style>
+/* =====================================================================
+   Billing Summary Reports (redesign)
+   Scoped to .bs and built on the TBOX theme tokens, so it follows the theme.
+   ===================================================================== */
+.bs {
+    --bs-p: var(--tb-primary, #0f766e);
+    --bs-p7: var(--tb-primary-700, #0b5a54);
+    --bs-p4: var(--tb-primary-400, #14a394);
+    --bs-p50: var(--tb-primary-50, #effaf7);
+    --bs-p100: var(--tb-primary-100, #e0f2ee);
+    --bs-ink: var(--tb-ink, #10201d);
+    --bs-text: var(--tb-text, #33433f);
+    --bs-muted: var(--tb-muted, #6b7c78);
+    --bs-line: var(--tb-line, #dfe9e6);
+    --bs-soft: var(--tb-line-soft, #edf3f1);
+    --bs-bg: var(--tb-bg, #f3f7f6);
+    --bs-card: var(--tb-surface, #ffffff);
+    --bs-good: #15803d;
+    --bs-bad: var(--tb-danger, #dc4b4b);
+    --bs-warn: var(--tb-warning, #d48a12);
+    --bs-r: 16px;
+    --bs-shadow: var(--tb-shadow, 0 1px 2px rgba(16,32,29,.04), 0 6px 22px rgba(16,60,54,.06));
+    font-family: var(--tb-font, 'Plus Jakarta Sans', system-ui, sans-serif);
+    color: var(--bs-text);
+    padding: 18px 20px 40px;
+    min-height: 80vh;
+}
+.bs *, .bs *::before, .bs *::after { box-sizing: border-box; }
+.bs h1, .bs h3, .bs p { margin: 0; }
+.bs .amt { font-variant-numeric: tabular-nums; }
+
+/* ---------- hero ---------- */
+.bs-hero {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+    padding: 22px 26px; border-radius: 20px; color: #fff; position: relative; overflow: hidden;
+    background:
+        radial-gradient(1200px 300px at 100% -40%, rgba(255,255,255,.18), transparent 60%),
+        radial-gradient(500px 220px at 0% 140%, rgba(232,163,61,.35), transparent 60%),
+        linear-gradient(120deg, var(--bs-p7) 0%, var(--bs-p) 55%, var(--bs-p4) 100%);
+    box-shadow: 0 18px 40px -18px rgba(11,90,84,.55);
+}
+.bs-hero::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .12;
+    background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: linear-gradient(90deg, transparent 30%, #000); -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000);
+}
+.bs-hero-main { display: flex; align-items: center; gap: 14px; z-index: 1; }
+.bs-hero-icon {
+    width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 28px;
+    background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28);
+}
+.bs-eyebrow { display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.bs-hero-title { font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: #fff; line-height: 1.2; }
+.bs-hero-sub { font-size: 13px; opacity: .9; margin-top: 3px; }
+.bs-hero-side { display: flex; align-items: center; gap: 10px; z-index: 1; flex-wrap: wrap; }
+.bs-hero-stat {
+    padding: 8px 14px; border-radius: 12px; background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.22); min-width: 140px;
+}
+.bs-hero-stat span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
+.bs-hero-stat strong { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bs-btn {
+    height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,.32);
+    background: rgba(255,255,255,.14); color: #fff; font: inherit; font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: background .15s, transform .15s;
+}
+.bs-btn i { font-size: 18px; }
+.bs-btn:hover { background: rgba(255,255,255,.26); transform: translateY(-1px); }
+.bs-btn-solid { background: #fff; color: var(--bs-p7); border-color: #fff; }
+.bs-btn-solid:hover { background: #f1fbf8; }
+.bs-icon-btn { width: 40px; padding: 0; justify-content: center; }
+
+/* ---------- filters ---------- */
+.bs-filters {
+    display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end;
+    margin: 16px 0 18px; padding: 14px 18px; border-radius: var(--bs-r);
+    background: var(--bs-card); border: 1px solid var(--bs-line); box-shadow: var(--bs-shadow);
+}
+.bs-field { display: flex; flex-direction: column; gap: 6px; min-width: 200px; flex: 1 1 220px; }
+.bs-field-date { flex: 0 1 160px; min-width: 140px; }
+.bs-field label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--bs-muted); margin: 0; }
+.bs-field label i { color: var(--bs-p); }
+.bs-select, .bs-input {
+    height: 40px; border-radius: 10px; border: 1px solid var(--bs-line); background: var(--bs-bg);
+    padding: 0 12px; font: inherit; font-size: 13.5px; color: var(--bs-ink); outline: none; width: 100%;
+}
+.bs-input { text-align: center; }
+.bs-select:focus, .bs-input:focus { border-color: var(--bs-p4); box-shadow: var(--tb-ring, 0 0 0 3px rgba(20,163,148,.18)); }
+.bs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bs-chips button {
+    height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--bs-line);
+    background: var(--bs-card); color: var(--bs-text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all .15s;
+}
+.bs-chips button:hover { border-color: var(--bs-p4); color: var(--bs-p); }
+.bs-chips button.is-on { background: var(--bs-p); border-color: var(--bs-p); color: #fff; }
+
+/* ---------- section title ---------- */
+.bs-sec { display: flex; align-items: center; gap: 10px; margin: 22px 2px 12px; }
+.bs-sec i { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; background: var(--bs-p50); color: var(--bs-p); }
+.bs-sec h2 { font-size: 15px; font-weight: 800; color: var(--bs-ink); margin: 0; letter-spacing: -.01em; }
+.bs-sec span { font-size: 12.5px; color: var(--bs-muted); }
+.bs-sec::after { content: ""; flex: 1; height: 1px; background: var(--bs-line); }
+
+/* ---------- KPI tiles ---------- */
+.bs-grid { display: grid; gap: 14px; }
+.bs-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bs-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bs-grid-ledger { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr); }
+.bs-kpi {
+    position: relative; overflow: hidden; padding: 18px 18px 14px; border-radius: var(--bs-r);
+    background: var(--bs-card); border: 1px solid var(--bs-line); box-shadow: var(--bs-shadow);
+    display: flex; flex-direction: column; min-height: 132px; animation: bsUp .45s both;
+}
+.bs-kpi::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--k, var(--bs-p)); }
+.bs-kpi::after {
+    content: ""; position: absolute; right: -40px; top: -40px; width: 140px; height: 140px; border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--k, #0f766e) 10%, transparent), transparent 70%);
+    pointer-events: none;
+}
+.bs-kpi-top { display: flex; align-items: center; gap: 10px; }
+.bs-kpi-ic {
+    width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-size: 20px; flex: none;
+    background: color-mix(in srgb, var(--k, #0f766e) 12%, transparent); color: var(--k, var(--bs-p));
+}
+.bs-kpi-label { font-size: 12px; font-weight: 700; color: var(--bs-muted); text-transform: uppercase; letter-spacing: .05em; line-height: 1.3; }
+.bs-kpi-value { font-size: 28px; font-weight: 800; color: var(--bs-ink); letter-spacing: -.02em; margin-top: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bs-kpi-sm .bs-kpi-value { font-size: 23px; }
+.bs-kpi-note { font-size: 12px; color: var(--bs-muted); margin-top: 4px; line-height: 1.45; }
+.bs-kpi-foot { margin-top: auto; padding-top: 10px; display: flex; justify-content: flex-end; }
+.bs-link {
+    display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--bs-line); background: var(--bs-card); color: var(--bs-p7);
+    font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: all .15s;
+}
+.bs-link i { font-size: 15px; }
+.bs-link:hover { background: var(--bs-p); border-color: var(--bs-p); color: #fff; }
+.bs-link-sm { height: 24px; padding: 0 8px; font-size: 11px; }
+
+.bs .neg { color: var(--bs-bad) !important; }
+.bs .is-zero { color: #a9b8b4; }
+.bs .loading-val { color: transparent !important; border-radius: 8px; background: linear-gradient(90deg, var(--bs-soft) 25%, var(--bs-p50) 50%, var(--bs-soft) 75%); background-size: 200% 100%; animation: bsShimmer 1.2s infinite; }
+.bs-kpi-value.loading-val { width: 60%; min-height: 32px; }
+.bs-row .loading-val { display: inline-block; min-width: 80px; min-height: 16px; }
+
+/* ---------- ledger / list cards ---------- */
+.bs-card {
+    background: var(--bs-card); border: 1px solid var(--bs-line); border-radius: var(--bs-r);
+    box-shadow: var(--bs-shadow); padding: 16px 18px; min-width: 0; display: flex; flex-direction: column;
+    animation: bsUp .45s both;
+}
+.bs-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.bs-card-head h3 { font-size: 14.5px; font-weight: 800; color: var(--bs-ink); display: flex; align-items: center; gap: 8px; }
+.bs-card-head h3 i { font-size: 18px; color: var(--k, var(--bs-p)); }
+.bs-card-head p { font-size: 12px; color: var(--bs-muted); }
+.bs-tag { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+.bs-tag.in { background: #e7f6ec; color: var(--bs-good); }
+.bs-tag.out { background: var(--tb-danger-50, #fdf0f0); color: var(--bs-bad); }
+.bs-tag.bal { background: var(--bs-p50); color: var(--bs-p7); }
+
+.bs-rows { display: flex; flex-direction: column; }
+.bs-row {
+    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+    padding: 10px 2px; border-bottom: 1px dashed var(--bs-line);
+}
+.bs-row:last-child { border-bottom: 0; }
+.bs-sign { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+.bs-sign.p { background: #e7f6ec; color: var(--bs-good); }
+.bs-sign.m { background: var(--tb-danger-50, #fdf0f0); color: var(--bs-bad); }
+.bs-sign.e { background: var(--bs-p50); color: var(--bs-p7); }
+.bs-row-label { font-size: 13px; color: var(--bs-text); font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bs-row-val { font-size: 14px; font-weight: 800; color: var(--bs-ink); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bs-row.total { margin-top: 4px; padding: 12px 10px; border-radius: 12px; border: 0; background: var(--bs-p50); }
+.bs-row.total .bs-row-label { color: var(--bs-p7); font-weight: 800; }
+.bs-row.total .bs-row-val { color: var(--bs-p7); font-size: 16px; }
+
+/* channel cards with share bars */
+.bs-ch { padding: 10px 2px; border-bottom: 1px dashed var(--bs-line); }
+.bs-ch:last-of-type { border-bottom: 0; }
+.bs-ch-top { display: flex; align-items: center; gap: 10px; }
+.bs-ch-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
+.bs-ch-name { flex: 1; font-size: 13px; font-weight: 600; color: var(--bs-text); }
+.bs-ch-pct { font-size: 11.5px; font-weight: 700; color: var(--bs-muted); min-width: 40px; text-align: right; }
+.bs-ch-bar { height: 6px; border-radius: 99px; background: var(--bs-soft); margin: 7px 0 0 20px; overflow: hidden; }
+.bs-ch-bar span { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--c); transition: width .6s; }
+.bs-ch-total { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; padding: 12px 14px; border-radius: 12px; background: var(--bs-p50); }
+.bs-ch-total span { font-size: 12px; font-weight: 700; color: var(--bs-p7); text-transform: uppercase; letter-spacing: .05em; }
+.bs-ch-total strong { font-size: 22px; font-weight: 800; color: var(--bs-p7); font-variant-numeric: tabular-nums; }
+
+@keyframes bsUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes bsShimmer { to { background-position: -200% 0; } }
+
+@media (max-width: 1300px) { .bs-grid-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px)  { .bs-grid-3, .bs-grid-2, .bs-grid-ledger { grid-template-columns: 1fr; } }
+</style>
+{% include 'after_close/ac_report_panel.html' with ac_inside='#bsRoot' %}
+{% endblock %}
+
+{% block body %}
+<main class="bs" id="bsRoot">
+
+    <!-- ═════════════ HERO ═════════════ -->
+    <header class="bs-hero">
+        <div class="bs-hero-main">
+            <div class="bs-hero-icon"><i class='bx bx-bar-chart-square'></i></div>
+            <div>
+                <span class="bs-eyebrow">Reports</span>
+                <h1 class="bs-hero-title">Billing Summary Reports</h1>
+                <p class="bs-hero-sub" id="bsSub">Sales · Collection · Due · Banking · Mobile Banking</p>
+            </div>
+        </div>
+        <div class="bs-hero-side">
+            <div class="bs-hero-stat"><span>Net collection</span><strong id="heroNet">–</strong></div>
+            <div class="bs-hero-stat"><span>Cash on hand</span><strong id="heroCash">–</strong></div>
+            <button type="button" class="bs-btn bs-icon-btn" id="bsRefresh" title="Refresh"><i class='bx bx-refresh'></i></button>
+            {% if billingBtn_access %}
+            <button type="button" class="bs-btn bs-btn-solid" onclick="navigateTo('/item_pos_billing/')"><i class='bx bx-receipt'></i> Billing</button>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- ═════════════ FILTERS ═════════════ -->
+    <section class="bs-filters">
+        <div class="bs-field">
+            <label for="id_filter_org"><i class='bx bx-buildings'></i> Organisation</label>
+            <select id="id_filter_org" name="filter_org" class="bs-select">
+                {% for org in org_list %}
+                <option id="{{ org.org_id }}" value="{{ org.org_id }}">{{ org.org_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="bs-field">
+            <label for="id_filter_branch"><i class='bx bx-git-branch'></i> Branch</label>
+            <select id="id_filter_branch" name="filter_branch" class="bs-select"></select>
+        </div>
+        <div class="bs-field bs-field-date">
+            <label for="start_from"><i class='bx bx-calendar'></i> From</label>
+            <input type="text" id="start_from" name="start_from" class="bs-input datepicker" autocomplete="off" placeholder="yyyy-mm-dd" required>
+        </div>
+        <div class="bs-field bs-field-date">
+            <label for="end_from"><i class='bx bx-calendar'></i> To</label>
+            <input type="text" id="end_from" name="end_from" class="bs-input datepicker" autocomplete="off" placeholder="yyyy-mm-dd" required>
+        </div>
+        <div class="bs-field" style="flex: 1 1 300px;">
+            <label>Quick range</label>
+            <div class="bs-chips" id="bsChips">
+                <button type="button" data-r="today" class="is-on">Today</button>
+                <button type="button" data-r="yday">Yesterday</button>
+                <button type="button" data-r="7d">Last 7 days</button>
+                <button type="button" data-r="month">This month</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═════════════ 1. SALES / COLLECTION / DUE ═════════════ -->
+    <div class="bs-sec"><i class='bx bx-line-chart'></i><h2>Sales, collection &amp; due</h2></div>
+    <section class="bs-grid bs-grid-3">
+        <article class="bs-kpi" style="--k:#2563eb">
+            <div class="bs-kpi-top"><span class="bs-kpi-ic"><i class='bx bx-cart'></i></span><span class="bs-kpi-label">Total sales</span></div>
+            <div class="bs-kpi-value loading-val" id="totalSalesAmt">Loading…</div>
+            <div class="bs-kpi-foot"><button type="button" class="bs-link salesDtlsReport"><i class='bx bx-show'></i> View details</button></div>
+        </article>
+        <article class="bs-kpi" style="--k:#0f766e">
+            <div class="bs-kpi-top"><span class="bs-kpi-ic"><i class='bx bx-money'></i></span><span class="bs-kpi-label">Total collections (cash)</span></div>
+            <div class="bs-kpi-value loading-val" id="totalCashCollAmt">Loading…</div>
+            <div class="bs-kpi-foot"><button type="button" class="bs-link collDtlsReport"><i class='bx bx-show'></i> View details</button></div>
+        </article>
+        <article class="bs-kpi" style="--k:#dc4b4b">
+            <div class="bs-kpi-top"><span class="bs-kpi-ic"><i class='bx bx-time-five'></i></span><span class="bs-kpi-label">Total dues</span></div>
+            <div class="bs-kpi-value loading-val" id="totalDuesAmt">Loading…</div>
+            <div class="bs-kpi-foot"><button type="button" class="bs-link duesDtlsReport"><i class='bx bx-show'></i> View details</button></div>
+        </article>
+    </section>
+
+    <!-- ═════════════ 2. CASH POSITION ═════════════ -->
+    <div class="bs-sec"><i class='bx bx-wallet'></i><h2>Cash position</h2><span>Previous &amp; today remaining, cash on hand</span></div>
+    <section class="bs-grid bs-grid-3">
+        <article class="bs-kpi bs-kpi-sm" style="--k:#d48a12">
+            <div class="bs-kpi-top"><span class="bs-kpi-ic"><i class='bx bx-history'></i></span><span class="bs-kpi-label">Previous remaining from total net coll.</span></div>
+            <div class="bs-kpi-value loading-val" id="totalPreviousRemainingFromTotalNetColl">Loading…</div>
+        </article>
+        <article class="bs-kpi bs-kpi-sm" style="--k:#0891b2">
+            <div class="bs-kpi-top"><span class="bs-kpi-ic"><i class='bx bx-loader-circle'></i></span><span class="bs-kpi-label">Remaining from total net collection</span></div>
+            <div class="bs-kpi-value loading-val" id="totalRemainingFromTotalNetColl">Loading…</div>
+        </article>
+        <article class="bs-kpi bs-kpi-sm" style="--k:#15803d">
+            <div class="bs-kpi-top"><span class="bs-kpi-ic"><i class='bx bx-coin-stack'></i></span><span class="bs-kpi-label">Total cash on hands</span></div>
+            <div class="bs-kpi-value loading-val" id="TotalCashonHands">Loading…</div>
+            <div class="bs-kpi-note" id="OpeningCashNote"></div>
+        </article>
+    </section>
+
+    <!-- ═════════════ 3. CASH FLOW LEDGER ═════════════ -->
+    <div class="bs-sec"><i class='bx bx-transfer-alt'></i><h2>Cash collection breakdown</h2><span>+ adds to cash, − takes from cash</span></div>
+    <section class="bs-grid bs-grid-ledger">
+        <article class="bs-card" style="--k:#15803d">
+            <header class="bs-card-head"><h3><i class='bx bx-down-arrow-circle'></i> Cash in</h3><span class="bs-tag in">+ Adds</span></header>
+            <div class="bs-rows">
+                <div class="bs-row"><span class="bs-sign e">=</span><span class="bs-row-label">Net sub total collections (cash)</span><span class="bs-row-val loading-val" id="totalNetCollCash">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign p">+</span><span class="bs-row-label">Local purchase return on cash</span><span class="bs-row-val loading-val" id="totalLPRetOnCash">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign p">+</span><span class="bs-row-label">Without invoice collection (cash)</span><span class="bs-row-val loading-val" id="totalWithoutInvCollCash">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign p">+</span><span class="bs-row-label">Daily coll. rec. from sub branch</span><span class="bs-row-val loading-val" id="totalDailyCollRecFromSubB">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign p">+</span><span class="bs-row-label">Loan repayment (cash)</span><span class="bs-row-val loading-val" id="totalLoanRepayCash">Loading…</span></div>
+            </div>
+        </article>
+
+        <article class="bs-card" style="--k:#dc4b4b">
+            <header class="bs-card-head"><h3><i class='bx bx-up-arrow-circle'></i> Cash out</h3><span class="bs-tag out">− Takes</span></header>
+            <div class="bs-rows">
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Other expense (cash) <button type="button" class="bs-link bs-link-sm OtherExpenseReport"><i class='bx bx-show'></i> Details</button></span><span class="bs-row-val loading-val" id="totalOtherExpense">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Carrying / lifting cost <button type="button" class="bs-link bs-link-sm CarryingLiftingCostReport"><i class='bx bx-show'></i> Details</button></span><span class="bs-row-val loading-val" id="totalCarryingLiftingCost">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Local purchase on cash</span><span class="bs-row-val loading-val" id="totalLPOnCash">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Manual return received</span><span class="bs-row-val loading-val" id="totalManualRetRec">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Reg. local client payment (cash)</span><span class="bs-row-val loading-val" id="totalLClientPayAmtCash">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Supplier / party payment (cash)</span><span class="bs-row-val loading-val" id="totalSupplierPartyPayAmtCash">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Salary paid (cash)</span><span class="bs-row-val loading-val" id="totalSalaryCash">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Loan given (cash)</span><span class="bs-row-val loading-val" id="totalLoanCash">Loading…</span></div>
+            </div>
+        </article>
+
+        <article class="bs-card" style="--k:#0f766e">
+            <header class="bs-card-head"><h3><i class='bx bx-calculator'></i> Net &amp; deposits</h3><span class="bs-tag bal">Result</span></header>
+            <div class="bs-rows">
+                <div class="bs-row total"><span class="bs-sign e">=</span><span class="bs-row-label">Total net collection</span><span class="bs-row-val loading-val" id="totalNetCollection">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Deposit from main branch</span><span class="bs-row-val loading-val" id="totalDailyCollDepFromMainB">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Daily collection bank deposit</span><span class="bs-row-val loading-val" id="totalDailyCollBankDeposit">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Cash transfer (shop to home)</span><span class="bs-row-val loading-val" id="totalHomeTransfer">Loading…</span></div>
+            </div>
+            <header class="bs-card-head" style="margin-top: 14px;"><h3><i class='bx bx-store-alt' style="color:#d48a12"></i> Supplier / party payment</h3></header>
+            <div class="bs-rows">
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Mobile bank</span><span class="bs-row-val loading-val" id="totalSupplierPartyPayAmtMobileBank">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Bank</span><span class="bs-row-val loading-val" id="totalSupplierPartyPayAmtBank">Loading…</span></div>
+            </div>
+            <header class="bs-card-head" style="margin-top: 14px;"><h3><i class='bx bx-cart-alt' style="color:#dc4b4b"></i> Other expense (non-cash)</h3></header>
+            <div class="bs-rows">
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Mobile bank</span><span class="bs-row-val loading-val" id="totalOtherExpenseMobileBank">Loading…</span></div>
+                <div class="bs-row"><span class="bs-sign m">−</span><span class="bs-row-label">Bank</span><span class="bs-row-val loading-val" id="totalOtherExpenseBank">Loading…</span></div>
+            </div>
+        </article>
+    </section>
+
+    <!-- ═════════════ 4. BANKING + MOBILE BANKING ═════════════ -->
+    <div class="bs-sec"><i class='bx bxs-bank'></i><h2>Banking &amp; mobile banking</h2><span>Non-cash collection by channel</span></div>
+    <section class="bs-grid bs-grid-2">
+        <article class="bs-card" id="bankCard">
+            <header class="bs-card-head"><div><h3><i class='bx bxs-bank' style="color:#4f46e5"></i> Banking collection</h3><p>Cheque, card and bank deposit</p></div></header>
+            <div class="bs-ch-total"><span>Total</span><strong id="bankTotal">–</strong></div>
+            <div class="bs-ch" style="--c:#4f46e5"><div class="bs-ch-top"><span class="bs-ch-dot"></span><span class="bs-ch-name">Cheque</span><button type="button" class="bs-link bs-link-sm ChequeCollReport"><i class='bx bx-show'></i></button><span class="bs-row-val loading-val" id="totalChequeColl">Loading…</span><span class="bs-ch-pct"></span></div><div class="bs-ch-bar"><span></span></div></div>
+            <div class="bs-ch" style="--c:#0f766e"><div class="bs-ch-top"><span class="bs-ch-dot"></span><span class="bs-ch-name">Debit card</span><button type="button" class="bs-link bs-link-sm DebitCardCollReport"><i class='bx bx-show'></i></button><span class="bs-row-val loading-val" id="totalDebitCardColl">Loading…</span><span class="bs-ch-pct"></span></div><div class="bs-ch-bar"><span></span></div></div>
+            <div class="bs-ch" style="--c:#dc4b4b"><div class="bs-ch-top"><span class="bs-ch-dot"></span><span class="bs-ch-name">Credit card</span><button type="button" class="bs-link bs-link-sm CreditCardCollReport"><i class='bx bx-show'></i></button><span class="bs-row-val loading-val" id="totalCreditCardColl">Loading…</span><span class="bs-ch-pct"></span></div><div class="bs-ch-bar"><span></span></div></div>
+            <div class="bs-ch" style="--c:#d48a12"><div class="bs-ch-top"><span class="bs-ch-dot"></span><span class="bs-ch-name">Bank deposit</span><button type="button" class="bs-link bs-link-sm BankDepositCollReport"><i class='bx bx-show'></i></button><span class="bs-row-val loading-val" id="totalBankDepositColl">Loading…</span><span class="bs-ch-pct"></span></div><div class="bs-ch-bar"><span></span></div></div>
+            <div class="bs-ch" style="--c:#64748b"><div class="bs-ch-top"><span class="bs-ch-dot"></span><span class="bs-ch-name">Without invoice (bank)</span><button type="button" class="bs-link bs-link-sm WithoutInvCollBankReport"><i class='bx bx-show'></i></button><span class="bs-row-val loading-val" id="totalWithoutInvCollBank">Loading…</span><span class="bs-ch-pct"></span></div><div class="bs-ch-bar"><span></span></div></div>
+        </article>
+
+        <article class="bs-card" id="mobileCard">
+            <header class="bs-card-head"><div><h3><i class='bx bx-mobile-alt' style="color:#db2777"></i> Mobile banking collection</h3><p>bKash, Nagad, Upay, UCash</p></div></header>
+            <div class="bs-ch-total"><span>Total</span><strong id="mobileTotal">–</strong></div>
+            <div class="bs-ch" style="--c:#db2777"><div class="bs-ch-top"><span class="bs-ch-dot"></span><span class="bs-ch-name">bKash</span><button type="button" class="bs-link bs-link-sm BkashCollReport"><i class='bx bx-show'></i></button><span class="bs-row-val loading-val" id="totalBkashColl">Loading…</span><span class="bs-ch-pct"></span></div><div class="bs-ch-bar"><span></span></div></div>
+            <div class="bs-ch" style="--c:#ea580c"><div class="bs-ch-top"><span class="bs-ch-dot"></span><span class="bs-ch-name">Nagad</span><button type="button" class="bs-link bs-link-sm NagadCollReport"><i class='bx bx-show'></i></button><span class="bs-row-val loading-val" id="totalNagadColl">Loading…</span><span class="bs-ch-pct"></span></div><div class="bs-ch-bar"><span></span></div></div>
+            <div class="bs-ch" style="--c:#2563eb"><div class="bs-ch-top"><span class="bs-ch-dot"></span><span class="bs-ch-name">Upay</span><button type="button" class="bs-link bs-link-sm UpayCollReport"><i class='bx bx-show'></i></button><span class="bs-row-val loading-val" id="totalUpayColl">Loading…</span><span class="bs-ch-pct"></span></div><div class="bs-ch-bar"><span></span></div></div>
+            <div class="bs-ch" style="--c:#7c3aed"><div class="bs-ch-top"><span class="bs-ch-dot"></span><span class="bs-ch-name">UCash</span><button type="button" class="bs-link bs-link-sm UCashCollReport"><i class='bx bx-show'></i></button><span class="bs-row-val loading-val" id="totalUCashColl">Loading…</span><span class="bs-ch-pct"></span></div><div class="bs-ch-bar"><span></span></div></div>
+            <div class="bs-ch" style="--c:#64748b"><div class="bs-ch-top"><span class="bs-ch-dot"></span><span class="bs-ch-name">Without invoice (mobile bank)</span><button type="button" class="bs-link bs-link-sm WithoutInvCollMobileBReport"><i class='bx bx-show'></i></button><span class="bs-row-val loading-val" id="totalWithoutInvCollMobileB">Loading…</span><span class="bs-ch-pct"></span></div><div class="bs-ch-bar"><span></span></div></div>
+        </article>
+    </section>
+
+    <script>
+        // ================= Formatting helpers (display only) =================
+        function bsNum(v) {
+            if (v === null || v === undefined || v === '') return null;
+            const n = Number(String(v).replace(/,/g, ''));
+            return isFinite(n) ? n : null;
+        }
+        function bsFmt(v) {
+            const n = bsNum(v);
+            if (n === null) return (v ?? '') + ' Tk.';
+            return '৳ ' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        }
+        // put an amount into an element: format, colour negatives, dim zeros, drop the shimmer
+        function bsSet(sel, v) {
+            const n = bsNum(v);
+            $(sel).text(bsFmt(v)).removeClass('loading-val')
+                .toggleClass('neg', n !== null && n < 0)
+                .toggleClass('is-zero', n === 0);
+        }
+        function bsLoading() {
+            $('#bsRoot .bs-kpi-value, #bsRoot .bs-row-val').addClass('loading-val');
+            $('#bankTotal, #mobileTotal, #heroNet, #heroCash').text('–');
+        }
+        // share bars for the banking / mobile cards
+        function bsShares(cardSel, totalSel, values) {
+            const nums = values.map(v => bsNum(v) || 0);
+            const tot = nums.reduce((a, b) => a + b, 0);
+            $(totalSel).text(bsFmt(tot));
+            $(cardSel + ' .bs-ch').each(function (i) {
+                const pct = tot > 0 ? Math.max(0, nums[i]) / tot * 100 : 0;
+                $(this).find('.bs-ch-pct').text(tot > 0 ? pct.toFixed(0) + '%' : '');
+                $(this).find('.bs-ch-bar span').css('width', pct + '%');
+            });
+        }
+        function bsSubtitle() {
+            const org = $('#id_filter_org option:selected').text().trim();
+            const br = $('#id_filter_branch option:selected').text().trim();
+            const s = $('#start_from').val(), e = $('#end_from').val();
+            const range = s && e ? (s === e ? s : s + ' → ' + e) : '';
+            $('#bsSub').text([org, br, range].filter(Boolean).join(' · '));
+        }
+
+        // ================= View details (unchanged behaviour) =================
+        $(function () {
+            $(document).on('click', '.salesDtlsReport', function (e) {
+                e.preventDefault();
+                var url = "{% url 'sales_details_reports' %}" +
+                    "?org_id=" + encodeURIComponent($('#id_filter_org').val()) +
+                    "&branch_id=" + encodeURIComponent($('#id_filter_branch').val()) +
+                    "&start_from=" + encodeURIComponent($('#start_from').val()) +
+                    "&end_from=" + encodeURIComponent($('#end_from').val());
+                window.open(url, '_blank');
+            });
+            $(document).on('click', '.collDtlsReport', function (e) {
+                e.preventDefault();
+                var url = "{% url 'collections_details_reports' %}" +
+                    "?org_id=" + encodeURIComponent($('#id_filter_org').val()) +
+                    "&branch_id=" + encodeURIComponent($('#id_filter_branch').val()) +
+                    "&start_from=" + encodeURIComponent($('#start_from').val()) +
+                    "&end_from=" + encodeURIComponent($('#end_from').val());
+                window.open(url, '_blank');
+            });
+            $(document).on('click', '.duesDtlsReport', function (e) {
+                e.preventDefault();
+                var url = "{% url 'dues_details_reports' %}" +
+                    "?org_id=" + encodeURIComponent($('#id_filter_org').val()) +
+                    "&branch_id=" + encodeURIComponent($('#id_filter_branch').val()) +
+                    "&start_from=" + encodeURIComponent($('#start_from').val()) +
+                    "&end_from=" + encodeURIComponent($('#end_from').val());
+                window.open(url, '_blank');
+            });
+        });
+
+        // ================= Other "Details" buttons → separate printable reports (like Sales Details Report) =================
+        const BS_DETAILS = {
+            OtherExpenseReport:          'other_expense',
+            CarryingLiftingCostReport:   'carrying_cost',
+            ChequeCollReport:            'cheque',
+            DebitCardCollReport:         'debit_card',
+            CreditCardCollReport:        'credit_card',
+            BankDepositCollReport:       'bank_deposit',
+            BkashCollReport:             'bkash',
+            NagadCollReport:             'nagad',
+            UpayCollReport:              'upay',
+            UCashCollReport:             'ucash',
+            WithoutInvCollBankReport:    'woinv_bank',
+            WithoutInvCollMobileBReport: 'woinv_mobile',
+        };
+        Object.keys(BS_DETAILS).forEach(function (cls) {
+            $(document).on('click', '.' + cls, function (e) {
+                e.preventDefault();
+                const q = new URLSearchParams({
+                    type: BS_DETAILS[cls],
+                    org_id: $('#id_filter_org').val() || '',
+                    branch_id: $('#id_filter_branch').val() || '',
+                    start_from: $('#start_from').val() || '',
+                    end_from: $('#end_from').val() || '',
+                });
+                window.open("{% url 'billing_details_report' %}?" + q.toString(), '_blank');
+            });
+        });
+
+        // ================= Dates =================
+        function bsYmd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+        var today = new Date();
+        $('#start_from').val(bsYmd(today));
+        $('#end_from').val(bsYmd(today));
+
+        $(document).on('click', '#bsChips button', function () {
+            const r = $(this).data('r');
+            const t = new Date(); let s = new Date(t), e = new Date(t);
+            if (r === 'yday') { s.setDate(t.getDate() - 1); e = new Date(s); }
+            else if (r === '7d') { s.setDate(t.getDate() - 6); }
+            else if (r === 'month') { s = new Date(t.getFullYear(), t.getMonth(), 1); }
+            $('#bsChips button').removeClass('is-on'); $(this).addClass('is-on');
+            $('#start_from').val(bsYmd(s));
+            $('#end_from').val(bsYmd(e)).trigger('change');
+        });
+        $('#start_from, #end_from').on('input', function () { $('#bsChips button').removeClass('is-on'); });
+
+        // ================= Branch options =================
+        $(document).ready(function () {
+            updateBranchOptionsfilter();
+            $('#id_filter_org').change(function () { updateBranchOptionsfilter(); });
+
+            function updateBranchOptionsfilter() {
+                $.ajax({
+                    url: '/get_branch_options/',
+                    method: 'GET',
+                    data: { org_id: $('#id_filter_org').val() },
+                    success: function (data) {
+                        $('#id_filter_branch').empty();
+                        $.each(data.branch_list, function (index, branch) {
+                            $('#id_filter_branch').append('<option value="' + branch.branch_id + '">' + branch.branch_name + '</option>');
+                        });
+                        $('#id_filter_branch').trigger('change');
+                    },
+                    error: function (error) { console.error('Error fetching branch options:', error); }
+                });
+            }
+        });
+
+        // ================= Data (same endpoints & fields as before) =================
+        $(document).ready(function () {
+            function updateSalesTotalAmt() {
+                var filterOrg = $('#id_filter_org').val();
+                var filterBranch = $('#id_filter_branch').val();
+                var startDate = $('#start_from').val();
+                var endDate = $('#end_from').val();
+                if (!filterBranch) { return; }
+
+                bsSubtitle();
+                bsLoading();
+
+                var rangeData = { 'org_id': filterOrg, 'branch_id': filterBranch, 'start_from': startDate, 'end_from': endDate };
+
+                // total sales
+                $.ajax({
+                    headers: { "X-CSRFToken": '{{csrf_token}}' },
+                    url: '{% url "statistics_dashboard:get_statistics_total_sales_report" %}',
+                    method: 'POST', data: rangeData, dataType: 'json',
+                    success: function (response) { bsSet('#totalSalesAmt', response.all_total_net_bill); }
+                });
+
+                // total collection cash
+                $.ajax({
+                    headers: { "X-CSRFToken": '{{csrf_token}}' },
+                    url: '{% url "statistics_dashboard:get_statistics_total_cash_coll_report" %}',
+                    method: 'POST', data: rangeData, dataType: 'json',
+                    success: function (response) { bsSet('#totalCashCollAmt', response.grand_total_collection); }
+                });
+
+                // total dues
+                $.ajax({
+                    headers: { "X-CSRFToken": '{{csrf_token}}' },
+                    url: '{% url "statistics_dashboard:get_statistics_total_dues_report" %}',
+                    method: 'POST', data: rangeData, dataType: 'json',
+                    success: function (response) { bsSet('#totalDuesAmt', response.grand_total_dues); }
+                });
+
+                // previous remaining from total net collection
+                $.ajax({
+                    headers: { "X-CSRFToken": '{{csrf_token}}' },
+                    url: '{% url "previous_remaining_from_total_net_collection" %}',
+                    method: 'POST', data: { 'org_id': filterOrg, 'branch_id': filterBranch }, dataType: 'json',
+                    success: function (response) { bsSet('#totalPreviousRemainingFromTotalNetColl', response.previous_total_remaining_collection); }
+                });
+
+                // others / bank / mobile bank collection summary
+                $.ajax({
+                    headers: { "X-CSRFToken": '{{csrf_token}}' },
+                    url: '{% url "others_bank_bkash_etc_collection_summary_report" %}',
+                    method: 'POST', data: rangeData, dataType: 'json',
+                    success: function (response) {
+                        bsSet('#totalRemainingFromTotalNetColl', response.total_remaining_collection);
+                        bsSet('#TotalCashonHands', response.total_cash_on_hand);
+                        $('#OpeningCashNote').text('Opening cash ' + bsFmt(response.opening_cash ?? 0) + ' (prev. day closing ' + bsFmt(response.prev_closing_cash ?? 0) + ' + extra ' + bsFmt(response.extra_opening_cash ?? 0) + ')' + (response.day_status ? ' · ' + response.day_status : ''));
+
+                        bsSet('#totalSupplierPartyPayAmtMobileBank', response.grand_suppclipay_mb_amt);
+                        bsSet('#totalSupplierPartyPayAmtBank', response.grand_suppclipay_b_amt);
+                        bsSet('#totalSupplierPartyPayAmtCash', response.grand_suppclipay_amt);
+
+                        bsSet('#totalNetCollCash', response.net_sub_total_coll_cash);
+                        bsSet('#totalOtherExpense', response.total_other_exp_amt);
+                        bsSet('#totalOtherExpenseMobileBank', response.other_exp_mb_amt || 0);
+                        bsSet('#totalOtherExpenseBank', response.other_exp_b_amt || 0);
+                        bsSet('#totalCarryingLiftingCost', response.grand_carrying_pay_amt);
+                        bsSet('#totalLPOnCash', response.grand_total_amt);
+                        bsSet('#totalLPRetOnCash', response.grand_ret_total_amt);
+                        bsSet('#totalManualRetRec', response.grand_mrr_total_amt);
+                        bsSet('#totalWithoutInvCollCash', response.grand_woinvcoll_amt);
+                        bsSet('#totalLClientPayAmtCash', response.grand_regclipay_amt);
+                        bsSet('#totalDailyCollRecFromSubB', response.dep_rec_sub_branch);
+                        bsSet('#totalLoanRepayCash', response.loan_repay_cash || 0);
+                        bsSet('#totalSalaryCash', response.salary_cash || 0);
+                        bsSet('#totalLoanCash', response.loan_cash || 0);
+                        bsSet('#totalNetCollection', response.grand_total_collection);
+                        bsSet('#totalDailyCollDepFromMainB', response.deposit_main_branch);
+                        bsSet('#totalDailyCollBankDeposit', response.total_daily_deposit);
+                        bsSet('#totalHomeTransfer', response.home_transfer || 0);
+
+                        // mobile banking collection
+                        bsSet('#totalBkashColl', response.grand_bkash_coll_amt);
+                        bsSet('#totalNagadColl', response.grand_nagad_coll_amt);
+                        bsSet('#totalUpayColl', response.grand_upay_coll_amt);
+                        bsSet('#totalUCashColl', response.grand_ucash_coll_amt);
+                        bsSet('#totalWithoutInvCollMobileB', response.grand_woinvcoll_mb_amt);
+                        bsShares('#mobileCard', '#mobileTotal', [response.grand_bkash_coll_amt, response.grand_nagad_coll_amt, response.grand_upay_coll_amt, response.grand_ucash_coll_amt, response.grand_woinvcoll_mb_amt]);
+
+                        // banking collection
+                        bsSet('#totalChequeColl', response.grand_cheque_coll_amt);
+                        bsSet('#totalDebitCardColl', response.grand_debit_card_coll_amt);
+                        bsSet('#totalCreditCardColl', response.grand_credit_card_coll_amt);
+                        bsSet('#totalBankDepositColl', response.grand_bank_deposit_coll_amt);
+                        bsSet('#totalWithoutInvCollBank', response.grand_woinvcoll_b_amt);
+                        bsShares('#bankCard', '#bankTotal', [response.grand_cheque_coll_amt, response.grand_debit_card_coll_amt, response.grand_credit_card_coll_amt, response.grand_bank_deposit_coll_amt, response.grand_woinvcoll_b_amt]);
+
+                        // hero
+                        $('#heroNet').text(bsFmt(response.grand_total_collection));
+                        $('#heroCash').text(bsFmt(response.total_cash_on_hand));
+                    }
+                });
+            }
+
+            $('#id_filter_org, #id_filter_branch, #start_from, #end_from').change(function () { updateSalesTotalAmt(); });
+            $('#bsRefresh').on('click', function () { updateSalesTotalAmt(); });
+
+            if ($('#id_filter_branch').val()) { updateSalesTotalAmt(); }
+        });
+    </script>
+</main>
+{% endblock %}

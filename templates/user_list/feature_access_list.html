@@ -1,0 +1,126 @@
+<form id="save_access" action="" method="">
+    <input type="hidden" name="user_id" value="{% if access.pk %}{{access.pk}}{% endif %}">
+    <!-- module cards -->
+    {% regroup module_data by module_name as grouped_modules %}
+    <div class="uac-modules">
+        {% for group in grouped_modules %}
+        <div class="uac-module">
+            <div class="uac-module-head">
+                <button class="accordion-button uac-module-btn" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#uacFeat{{ forloop.counter }}" aria-expanded="false"
+                    aria-controls="uacFeat{{ forloop.counter }}">
+                    <span class="uac-dot"></span>
+                    <span class="uac-module-name">{{ group.grouper }}</span>
+                    <span class="uac-count">0/0</span>
+                    <i class='bx bx-chevron-down uac-chevron'></i>
+                </button>
+            </div>
+            <div id="uacFeat{{ forloop.counter }}" class="accordion-collapse collapse">
+                <div class="uac-module-body">
+                    {% for module in group.list %}
+                    {% for mt in module.module_id2moduletype.all %}
+                    {% if mt.type_id2feature_list.all %}
+                    <div class="uac-type">
+                        <div class="uac-type-name">{{ mt.type_name }}</div>
+                        <div class="uac-pills">
+                            {% for feature in mt.type_id2feature_list.all %}
+                            <div class="uac-pill">
+                                <!-- feature_id check box (hidden, mirrors the visible one) -->
+                                <input type="checkbox" style="display: none;" id="feature_{{ feature.feature_id }}"
+                                    name="feature_id[]" value="{{feature.feature_id}}"
+                                    {% if feature.feature_id in access_features %}checked{% endif %}>
+                                <!-- is active checkbox -->
+                                <input class="form-check-input" type="checkbox" value="1" name="is_active[]"
+                                    id="{{feature.feature_id}}"
+                                    {% if feature.feature_id in access_features %}checked="checked"{% endif %}>
+                                <label class="form-check-label" for="{{feature.feature_id}}">
+                                    {{ feature.feature_name }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="uac-empty">No modules / features available for this user.</div>
+        {% endfor %}
+    </div>
+    <!-- submit button -->
+    <div class="uac-actions">
+        <button type="button" class="btn uac-btn uac-btn-ghost" data-bs-dismiss="modal">Close</button>
+        <button type="submit" value="submit" class="btn uac-btn uac-btn-primary">
+            <i class='bx bx-check'></i> Save
+        </button>
+    </div>
+</form>
+<script>
+    //
+    $(function () {
+        $('#save_access').submit(function (e) {
+            e.preventDefault();
+            $.ajax({
+                headers: {
+                    "X-CSRFToken": '{{csrf_token}}'
+                },
+                url: "{% url 'save_user_access' %}",
+                data: new FormData($(this)[0]),
+                cache: false,
+                contentType: false,
+                processData: false,
+                method: 'POST',
+                type: 'POST',
+                dataType: 'json',
+                success: function (resp) {
+                    if (success = resp.msg) {
+                        toastr.success(resp.msg)
+                        location.reload()
+                    } else {
+                        toastr.error(resp.errmsg);
+                    }
+                }
+            })
+        })
+    })
+    // one click to open all accordion
+    $(document).ready(function() {
+        $('#openAll').on('change', function() {
+            if ($(this).is(':checked')) {
+                $('.accordion-collapse').each(function(index) {
+                    let $element = $(this);
+                    setTimeout(function() {
+                        $element.addClass('show');
+                        $element.prev().find('.accordion-button').attr('aria-expanded', 'true').removeClass('collapsed');
+                    }, index * 120);
+                });
+                localStorage.setItem('openAll', 'true');
+            } else {
+                let elementsCount = $('.accordion-collapse').length;
+                $('.accordion-collapse').each(function(index) {
+                    let $element = $(this);
+                    setTimeout(function() {
+                        $element.removeClass('show');
+                        $element.prev().find('.accordion-button').attr('aria-expanded', 'false').addClass('collapsed');
+                    }, (elementsCount - index) * 120);
+                });
+                localStorage.setItem('openAll', 'false');
+            }
+        });
+
+        // Check localStorage on page load
+        let openAllState = localStorage.getItem('openAll');
+        if (openAllState === 'true') {
+            $('#openAll').prop('checked', true);
+            $('.accordion-collapse').addClass('show');
+            $('.accordion-button').attr('aria-expanded', 'true').removeClass('collapsed');
+        } else {
+            $('#openAll').prop('checked', false);
+            $('.accordion-collapse').removeClass('show');
+            $('.accordion-button').attr('aria-expanded', 'false').addClass('collapsed');
+        }
+    });
+</script>

@@ -1,0 +1,211 @@
+{% load static %}
+<style>
+  /* ---------- TBOX premium wordmark ---------- */
+  .brandmark {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1;
+    padding: 0.4rem 0;
+  }
+
+  .brandmark__wordmark {
+    display: flex;
+    align-items: baseline;
+    font-family: var(--font-display, "Fraunces", serif);
+    font-size: 2rem;
+    font-weight: var(--weight-600, 600);
+    letter-spacing: 0.5px;
+    color: var(--ink, #221F1C);
+    transition: color 0.25s ease;
+  }
+
+  .brandmark__t {
+    font-style: italic;
+    font-weight: 500;
+    color: var(--gilt, #A9812E);
+    margin-right: 1px;
+    position: relative;
+  }
+
+  .brandmark__t::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    bottom: -4px;
+    width: 60%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--gilt, #A9812E), transparent);
+    border-radius: 2px;
+  }
+
+  .brandmark__box {
+    font-family: var(--font-body, "Outfit", sans-serif);
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    color: var(--ink, #221F1C);
+  }
+
+  .brandmark__tagline {
+    margin-top: 6px;
+    padding-left: 20px;
+    position: relative;
+    font-family: var(--font-body, "Outfit", sans-serif);
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--umber, #776C5D);
+    white-space: nowrap;
+  }
+
+  .brandmark__tagline::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 13px;
+    height: 1px;
+    background: var(--gilt, #A9812E);
+  }
+
+  .header-logo:hover .brandmark__wordmark { color: var(--wine, #6E2430); }
+  .header-logo:hover .brandmark__t { color: var(--wine, #6E2430); }
+
+  .header-cta-slot {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .header-cta-slot .btn-primary-cta {
+    padding: 10px 22px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 480px) {
+    .brandmark__wordmark { font-size: 1.5rem; }
+    .brandmark__tagline { font-size: 0.5rem; letter-spacing: 2px; }
+    .header-cta-slot .btn-primary-cta { padding: 8px 14px; font-size: 0.72rem; }
+  }
+
+  @media (max-width: 991px) {
+    .header-user-actions nav ul { gap: 2px; }
+    .header-user-actions .nav-link { padding: 6px 10px; font-size: 0.82rem; }
+  }
+</style>
+
+<div class="header-main">
+
+    <div class="container col-sm-12 flex items-center justify-between header-width-768" style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: space-between; align-items: center;">
+
+        <div class="col-sm-2 col-md-2 col-lg-2">
+            <a href="{% url 'websites' %}" class="header-logo flex items-center">
+                <div class="brandmark">
+                    <span class="brandmark__wordmark">
+                        <span class="brandmark__t">T</span><span class="brandmark__box">BOX</span>
+                    </span>
+                    <span class="brandmark__tagline">AI Solutions</span>
+                </div>
+            </a>
+        </div>
+        <!--  -->
+        <div class="header-user-actions col-sm-8 flex items-center justify-center">
+
+            <nav>
+                <ul>
+                    <li><a href="{% url 'websites' %}#home" class="nav-link active">Home</a></li>
+                    <li><a href="{% url 'websites' %}#services" class="nav-link">Services</a></li>
+                    <li><a href="{% url 'websites' %}#technology" class="nav-link">Technology</a></li>
+                    <li><a href="{% url 'websites' %}#packages" class="nav-link">Pricing</a></li>
+                    <li><a href="{% url 'websites' %}#portfolio" class="nav-link">Portfolio</a></li>
+                    <li><a href="{% url 'websites' %}#industries" class="nav-link">Industries</a></li>
+                    <li><a href="{% url 'websites' %}#whyus" class="nav-link">FAQ</a></li>
+                    <li><a href="{% url 'websites' %}#about" class="nav-link">About</a></li>
+                </ul>
+            </nav>
+
+        </div>
+        <!--  -->
+        <!--  -->
+        <div class="header-cta-slot col-sm-2 flex items-center justify-end">
+
+            <a href="{% url 'websites' %}#contact" class="btn-primary-cta d-none d-lg-inline-flex">Get a Quote</a>
+
+            <!-- Profile Portal -->
+            <div class="profile-portal flex items-center justify-center {% if user.is_authenticated %}auth-width{% else %}guest-width{% endif %} flex-box">
+                <a href="#logout/confirmation" class="profile-link" style="display:flex;align-items:center;justify-content:center;">
+                    <button class="action-btn">
+                        {% if user.is_authenticated and user.profile_img %}
+                            <img src="{{ user.profile_img.url }}" style="display:flex;border-radius:50%;width:3rem;height:3rem;align-items:center;justify-content:center;overflow:hidden;" alt="Profile Image">
+                        {% else %}
+                            {% if not user.is_authenticated %}
+                                <li>
+                                    <a href="/web/login/" class="nav__link" style="padding: 0; text-decoration: none;">
+                                        <span class="title" style="margin-bottom: 0; padding-bottom: 0; text-decoration: none;">Sign In</span>
+                                    </a>
+                                </li>
+                            {% else %}
+                                <button class="action-btn">
+                                    <ion-icon name="person-outline"></ion-icon>
+                                </button>
+                            {% endif %}
+                        {% endif %}
+                    </button>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- log out modal start -->
+<div id="logout/confirmation" class="modal_body">
+    <div class="modalcontent">
+        <div class="toggle">
+            {% if user.is_authenticated %}
+                <h1 style="display: flex; font-size: 0.85rem; flex-direction: row; flex-wrap: wrap; align-content: center; justify-content: flex-start; align-items: center; margin-bottom: 0;">{{ user.first_name }} {{ user.last_name }}</h1>
+            {% endif %}
+        </div>
+        <ul>
+            <!--  -->
+            {% if user.is_authenticated %}
+                {% if user.is_admin %}
+                    <li>
+                        <a href="/accounts/profile/">
+                            <span class="icon"><i class="bx bxs-shield-plus" aria-hidden="true"></i></span>
+                            <span class="title">Admin Panel</span>
+                        </a>
+                    </li>
+                {% endif %}
+                <li>
+                    <a href="/orders_listed/" class="orderList_by_user" data-id="{{ user.user_id }}">
+                        <span class="icon"><i class="bx bx-list-ul" aria-hidden="true"></i></span>
+                        <span class="title">Order List</span>
+                    </a>
+                </li>
+                <!--  -->
+                {% if user.is_admin %}
+                    <li>
+                        <a href="/inquires_listed/" class="inquireList_by_user" data-id="{{ user.user_id }}">
+                            <span class="icon"><i class="bx bx-calendar-edit" aria-hidden="true"></i></span>
+                            <span class="title">Inquire List</span>
+                        </a>
+                    </li>
+                {% endif %}
+                <!--  -->
+                
+                <!--  -->
+                <li>
+                    <a href="{% url 'logout' %}">
+                        <span class="icon"><i class='bx bx-log-out bx-flip-horizontal' aria-hidden="true"></i></span>
+                        <span class="title">Sign Out</span>
+                    </a>
+                </li>
+            {% endif %}
+            <!--  -->
+        </ul>
+        <a href="#" class="modalclose">&times;</a>
+    </div>
+</div>

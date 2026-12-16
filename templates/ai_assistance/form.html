@@ -1,0 +1,243 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<link rel="stylesheet" href="{% static 'ai_assistance/css/feature_doc.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="fd-wrapper">
+
+  <div class="fd-page-header">
+    <div>
+      <h4>
+        <i class='bx {% if is_edit %}bx-edit-alt{% else %}bx-plus-circle{% endif %}'></i>
+        {% if is_edit %}Edit{% else %}Add{% endif %} Feature Documentation
+      </h4>
+      <div class="fd-subtitle">This content is what the AI Software Trainer reads back to your users.</div>
+    </div>
+    <a href="{% url 'feature_doc_list' %}" class="btn btn-fd-primary">
+      <i class='bx bx-arrow-back'></i> Back to list
+    </a>
+  </div>
+
+  {% if form.errors %}
+    <div class="fd-warning-banner">
+      <i class='bx bx-error-circle'></i>
+      <div>Please correct the highlighted errors below before saving.</div>
+    </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+
+    <div class="fd-card">
+      <div class="fd-card-header"><span class="fd-step-badge">1</span> Link to Module / Type / Feature</div>
+      <div class="card-body row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Module</label>
+          {{ form.module_id }}
+          {% if form.module_id.errors %}<div class="text-danger small mt-1">{{ form.module_id.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Module Type</label>
+          {{ form.type_id }}
+          {% if form.type_id.errors %}<div class="text-danger small mt-1">{{ form.type_id.errors|join:", " }}</div>{% endif %}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Feature</label>
+          {{ form.feature_id }}
+          {% if form.feature_id.errors %}<div class="text-danger small mt-1">{{ form.feature_id.errors|join:", " }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="fd-card">
+      <div class="fd-card-header"><span class="fd-step-badge">2</span> Core Details</div>
+      <div class="card-body row g-3">
+        <div class="col-md-8">
+          <label class="form-label">Title</label>
+          {{ form.title }}
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+          <div class="form-check form-switch">
+            {{ form.is_active }}
+            <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Active (visible to AI Trainer)</label>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Description</label>
+          {{ form.description }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Purpose</label>
+          {{ form.purpose }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Who Can Use (comma separated roles)</label>
+          {{ form.who_can_use }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Navigation Path</label>
+          {{ form.navigation }}
+        </div>
+      </div>
+    </div>
+
+    <div class="fd-card">
+      <div class="fd-card-header"><span class="fd-step-badge">3</span> Step-by-Step Instructions</div>
+      <div class="card-body">
+        <label class="form-label">Steps (one per line)</label>
+        {{ form.steps }}
+      </div>
+    </div>
+
+    <div class="fd-card">
+      <div class="fd-card-header"><span class="fd-step-badge">4</span> Rules &amp; Permissions</div>
+      <div class="card-body row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Required Fields (one per line)</label>
+          {{ form.required_fields }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Validation Rules</label>
+          {{ form.validation_rules }}
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Permissions</label>
+          {{ form.permissions }}
+        </div>
+      </div>
+    </div>
+
+    <div class="fd-card">
+      <div class="fd-card-header"><span class="fd-step-badge">5</span> Support Content</div>
+      <div class="card-body row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Common Mistakes</label>
+          {{ form.common_mistakes }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Troubleshooting</label>
+          {{ form.troubleshooting }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Tips</label>
+          {{ form.tips }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">FAQ</label>
+          {{ form.faq }}
+        </div>
+        <div class="col-md-12">
+          <label class="form-label">Important Notes</label>
+          {{ form.important_notes }}
+        </div>
+      </div>
+    </div>
+
+    <div class="fd-card">
+      <div class="fd-card-header"><span class="fd-step-badge">6</span> Media (optional)</div>
+      <div class="card-body row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Screenshot</label>
+          {{ form.screenshot }}
+          {% if is_edit and doc.screenshot %}
+            <div class="form-text">Current: <a href="{{ doc.screenshot.url }}" target="_blank">view file</a></div>
+          {% endif %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Training Video Link</label>
+          {{ form.video_link }}
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mb-4" style="flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center;">
+      <button type="submit" class="btn btn-fd-save"><i class='bx bx-save'></i> Save Documentation</button>
+      <a href="{% url 'feature_doc_list' %}" class="btn btn-light border btn-fd-cancel">Cancel</a>
+    </div>
+  </form>
+
+</div>
+
+<script>
+$(function () {
+  // ---------------------------------------------------------------------
+  // Premium searchable dropdowns (tom-select) + BUG FIX for the cascade:
+  // tom-select replaces the raw <select> with its own widget, so writing
+  // to the hidden <select>'s innerHTML (the old approach) never updated
+  // what the user actually sees. We now use the TomSelect instance API
+  // (clearOptions / addOption / refreshOptions) so newly loaded Types and
+  // Features actually appear in the UI.
+  // ---------------------------------------------------------------------
+  // ---------------------------------------------------------------------
+  // BUG FIX: the dropdown list was rendering *inside* .fd-card, and
+  // .fd-card has `overflow:hidden` (needed for its rounded header). That
+  // clips the open dropdown so it shows cut off / underneath the next
+  // card instead of floating on top of the page. `dropdownParent: 'body'`
+  // makes tom-select render the list as a direct child of <body>,
+  // positioned absolutely over everything - the card's overflow no
+  // longer applies to it, and the existing `.ts-dropdown { z-index }`
+  // rule in feature_doc.css now actually has an effect.
+  // ---------------------------------------------------------------------
+  const tsCommonOptions = {
+    create: false,
+    allowEmptyOption: true,
+    dropdownParent: 'body',
+  };
+
+  const moduleTS = new TomSelect('#id_module_id', {
+    ...tsCommonOptions,
+    placeholder: 'Select a module...',
+  });
+  const typeTS = new TomSelect('#id_type_id', {
+    ...tsCommonOptions,
+    placeholder: 'Select module type...',
+  });
+  const featureTS = new TomSelect('#id_feature_id', {
+    ...tsCommonOptions,
+    placeholder: 'Select feature...',
+  });
+
+  moduleTS.on('change', function (value) {
+    typeTS.clear(true);
+    typeTS.clearOptions();
+    featureTS.clear(true);
+    featureTS.clearOptions();
+
+    if (!value) { typeTS.refreshOptions(false); featureTS.refreshOptions(false); return; }
+
+    fetch(`{% url 'ajax_load_types' %}?module_id=${value}`)
+      .then(res => res.json())
+      .then(data => {
+        data.forEach(item => typeTS.addOption({ value: item.id, text: item.name }));
+        typeTS.refreshOptions(false);
+      })
+      .catch(() => toastr.error('Could not load module types. Please try again.'));
+  });
+
+  typeTS.on('change', function (value) {
+    featureTS.clear(true);
+    featureTS.clearOptions();
+
+    if (!value) { featureTS.refreshOptions(false); return; }
+
+    fetch(`{% url 'ajax_load_features' %}?type_id=${value}`)
+      .then(res => res.json())
+      .then(data => {
+        data.forEach(item => featureTS.addOption({ value: item.id, text: item.name }));
+        featureTS.refreshOptions(false);
+      })
+      .catch(() => toastr.error('Could not load features. Please try again.'));
+  });
+
+  {% if messages %}
+    {% for message in messages %}
+      toastr.{{ message.tags|default:"info" }}("{{ message|escapejs }}");
+    {% endfor %}
+  {% endif %}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,75 @@
+<form id="save_replica_access" action="" method="">
+    <input type="hidden" name="user_id" value="{{ target_user.pk }}">
+    {% if replica_groups %}
+    <div class="uac-modules">
+        {% for group in replica_groups %}
+        <div class="uac-module">
+            <div class="uac-module-head">
+                <button class="accordion-button uac-module-btn" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#replicaModule{{ forloop.counter }}" aria-expanded="true"
+                    aria-controls="replicaModule{{ forloop.counter }}">
+                    <span class="uac-dot"></span>
+                    <span class="uac-module-name">{{ group.module_name }}</span>
+                    <span class="uac-count">0/0</span>
+                    <i class='bx bx-chevron-down uac-chevron'></i>
+                </button>
+            </div>
+            <div id="replicaModule{{ forloop.counter }}" class="accordion-collapse collapse show">
+                <div class="uac-module-body">
+                    {% for mt in group.types %}
+                    <div class="uac-type">
+                        <div class="uac-type-name">{{ mt.type_name }}</div>
+                        <div class="uac-pills">
+                            {% for feature in mt.features %}
+                            <div class="uac-pill">
+                                <input class="form-check-input" type="checkbox"
+                                    name="replica_feature_id[]" value="{{ feature.feature_id }}"
+                                    id="replica_{{ feature.feature_id }}"
+                                    {% if feature.feature_id in replica_access_features %}checked{% endif %}>
+                                <label class="form-check-label" for="replica_{{ feature.feature_id }}">
+                                    {{ feature.feature_name }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="uac-empty">
+        Kono feature e "Replica?" tick deya nai. Module &amp; Feature Setup e feature edit kore "Replica?" tick din.
+    </div>
+    {% endif %}
+    <div class="uac-actions">
+        <button type="button" class="btn uac-btn uac-btn-ghost" data-bs-dismiss="modal">Close</button>
+        <button type="submit" value="submit" class="btn uac-btn uac-btn-primary">
+            <i class='bx bx-check'></i> Save
+        </button>
+    </div>
+</form>
+<script>
+    $('#save_replica_access').on('submit', function (e) {
+        e.preventDefault();
+        $.ajax({
+            headers: { "X-CSRFToken": '{{ csrf_token }}' },
+            url: "{% url 'save_user_replica_access' %}",
+            data: new FormData(this),
+            cache: false,
+            contentType: false,
+            processData: false,
+            method: 'POST',
+            dataType: 'json',
+            success: function (resp) {
+                if (resp.success) { toastr.success(resp.msg); }
+                else { toastr.error(resp.errmsg || 'Save failed.'); }
+            },
+            error: function (xhr) {
+                toastr.error((xhr.responseJSON && xhr.responseJSON.errmsg) || 'Save failed.');
+            }
+        });
+    });
+</script>

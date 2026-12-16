@@ -1,0 +1,209 @@
+{% comment %}
+After Day Close section of a report. Include this file once in a report page (in its extra_link block):
+  {% include 'after_close/ac_report_panel.html' with ac_tbody='#collectionTB tbody' %}   rows at the end of the report's own table
+  {% include 'after_close/ac_report_panel.html' with ac_after='#sdcSummary' %}           its own small table after that element
+The report's own JSON calls (jQuery ajax or fetch) bring after_close_users (finance_accounts/acreport.py); this shows them as
+an 'After Day Close' part, per user, apart from the report's normal figures (which do not include them).
+{% endcomment %}
+<script>
+(function () {
+  if (window.acReportPanel) { return; }
+  var CFG = {tbody: '{{ ac_tbody|default:""|escapejs }}', after: '{{ ac_after|default:""|escapejs }}', inside: '{{ ac_inside|default:""|escapejs }}'};
+  var store = {};   // url path -> users
+  var TITLES = {
+    '/get_supplier_payments_data/': 'Supplier Payments', '/get_reg_client_payments_data/': 'Local Client Payments',
+    '/get_other_expence_data/': 'Other Expenses', '/get_carring_cost_data/': 'Carrying Cost',
+    '/get_without_invoice_coll_data/': 'Without Invoice Collection', '/get_salary_and_loan_data/': 'Salary & Loan',
+    '/get_group_coll_supplier_data/': 'Collections'
+  };
+  var SECTIONS = [
+    ['Sales & Collections', [
+      ['grandtotal_sales', 'Total Sales'], ['grand_total_discount', 'Discount'], ['grand_total_vat_tax', 'VAT / Tax'],
+      ['grand_total_cancel_amt', 'Cancel'], ['grand_total_net_bill', 'Net Bill'], ['all_total_net_bill', 'Total Sales (Net Bill)'],
+      ['total_collection', 'Collection'], ['total_due_collection', 'Due Collection'], ['total_grand_collection', 'Grand Collection'],
+      ['total_adjust_collection', 'Adjust'], ['total_refund_collection', 'Refund'], ['grand_total_net_collection', 'Net Collection', 1],
+      ['grand_total_dues', 'Dues']]],
+    ['Sales, Due & Collection', [
+      ['sdc_bill_count', 'Bills'], ['sdc_sales', 'Sales'], ['sdc_cancel', 'Cancel'], ['sdc_coll_at_sale', 'Collection at Sale'],
+      ['sdc_due_coll', 'Due Collection (this period)'], ['sdc_prev_due_coll', 'Previous Due Collection'], ['sdc_total_coll', 'Total Collection'],
+      ['sdc_refund', 'Refund'], ['sdc_adjust', 'Adjust'], ['sdc_net_coll', 'Net Collection', 1]]],
+    ['Cash Collection Descriptions', [
+      ['net_sub_total_coll_cash', 'Net Sub Total Collections (Cash)'], ['total_other_exp_amt', 'Other Expense (Cash) (-)'],
+      ['grand_carrying_pay_amt', 'Carrying / Lifting Cost (-)'], ['grand_total_amt', 'Local Purchase On Cash (-)'],
+      ['grand_ret_total_amt', 'Local Purchase Return On Cash (+)'], ['grand_mrr_total_amt', 'Manual Return Received (-)'],
+      ['grand_woinvcoll_amt', 'Without Invoice Collection (Cash) (+)'], ['grand_regclipay_amt', 'Local Client Payment (Cash) (-)'],
+      ['grand_suppclipay_amt', 'Supplier / Party Payment (Cash) (-)'], ['salary_cash', 'Salary (Cash) (-)'], ['loan_cash', 'Loan Disbursement (Cash) (-)'],
+      ['loan_repay_cash', 'Loan Repayment (Cash) (+)'], ['dep_rec_sub_branch', 'Received from Sub Branch (+)'],
+      ['grand_total_collection', 'Total Net Collection', 1], ['deposit_main_branch', 'Deposit to Main Branch (-)'],
+      ['total_daily_deposit', 'Bank Deposit (-)'], ['home_transfer', 'Cash Transfer (Shop to Home) (-)'],
+      ['total_remaining_collection', 'After Day Close Cash (not in Cash on Hand)', 1]]],
+    ['Mobile Bank Descriptions', [
+      ['grand_bkash_coll_amt', 'Bkash Collection'], ['grand_nagad_coll_amt', 'Nagad Collection'], ['grand_upay_coll_amt', 'Upay Collection'],
+      ['grand_ucash_coll_amt', 'UCash Collection'], ['grand_woinvcoll_mb_amt', 'Without Invoice Collection'],
+      ['grand_bkash_ref_amt', 'Bkash Refund (-)'], ['grand_nagad_ref_amt', 'Nagad Refund (-)'], ['grand_upay_ref_amt', 'Upay Refund (-)'],
+      ['grand_ucash_ref_amt', 'UCash Refund (-)'], ['grand_regclipay_mb_amt', 'Local Client Payment (-)'], ['grand_suppclipay_mb_amt', 'Supplier / Party Payment (-)'],
+      ['other_exp_mb_amt', 'Other Expense (-)'], ['salary_mobile_banking', 'Salary (-)'], ['loan_mobile_banking', 'Loan Disbursement (-)'],
+      ['loan_repay_mobile_banking', 'Loan Repayment (+)'], ['grand_mobile_bank_coll', 'Net Mobile Bank', 1]]],
+    ['Bank Descriptions', [
+      ['grand_cheque_coll_amt', 'Cheque Collection'], ['grand_check_coll_amt', 'Cheque Collection'], ['grand_debit_card_coll_amt', 'Debit Card Collection'],
+      ['grand_credit_card_coll_amt', 'Credit Card Collection'], ['grand_bank_deposit_coll_amt', 'Bank Deposit Collection'],
+      ['grand_woinvcoll_b_amt', 'Without Invoice Collection'], ['grand_cheque_ref_amt', 'Cheque Refund (-)'], ['grand_check_ref_amt', 'Cheque Refund (-)'],
+      ['grand_debit_card_ref_amt', 'Debit Card Refund (-)'], ['grand_credit_card_ref_amt', 'Credit Card Refund (-)'],
+      ['grand_bank_deposit_ref_amt', 'Bank Deposit Refund (-)'], ['grand_regclipay_b_amt', 'Local Client Payment (-)'],
+      ['grand_suppclipay_b_amt', 'Supplier / Party Payment (-)'], ['other_exp_b_amt', 'Other Expense (-)'], ['salary_bank', 'Salary (-)'],
+      ['loan_bank', 'Loan Disbursement (-)'], ['loan_repay_bank', 'Loan Repayment (+)'], ['grand_total_bank_coll', 'Net Bank', 1]]]
+  ];
+  var DAY_COLS = [['total_grand_collection', 'Collection'], ['total_refund_collection', 'Refund'], ['net_sub_total_coll_cash', 'Net Cash'],
+                  ['grand_mobile_bank_coll', 'Mobile Bank'], ['grand_total_bank_coll', 'Bank'], ['total_other_exp_amt', 'Expense (Cash)'],
+                  ['total_remaining_collection', 'After Day Close Cash']];
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function num(v) { if (v === null || v === '' || typeof v === 'boolean') { return null; } var n = Number(v); return isNaN(n) ? null : n; }
+  function fmt(v) { var n = num(v); return n === null ? esc(v) : n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+  function nz(v) { var n = num(v); return n !== null && Math.abs(n) > 0.004; }
+  function path(u) { try { return new URL(u, location.href).pathname; } catch (e) { return String(u || '').split('?')[0]; } }
+  function idLike(k) { return /(^|_)(id|no|phone|mobile|date)$|_id_|date/.test(k); }
+  function listRow(r) {   // one row of a details list -> [label, amount]
+    var keys = Object.keys(r), amtKey = null;
+    keys.forEach(function (k) { if (!amtKey && /amount|amt|total|net/.test(k) && num(r[k]) !== null) { amtKey = k; } });
+    if (!amtKey) { keys.forEach(function (k) { if (num(r[k]) !== null && !idLike(k)) { amtKey = k; } }); }
+    var label = keys.filter(function (k) { return k !== amtKey && r[k] !== null && r[k] !== '' && r[k] !== '-' && typeof r[k] !== 'object' && !/(^|_)id$/.test(k); })
+      .map(function (k) { return r[k]; }).join(' · ');
+    return [label, amtKey ? r[amtKey] : ''];
+  }
+  function collect() {
+    var users = {}, order = [];
+    Object.keys(store).forEach(function (u) {
+      (store[u] || []).forEach(function (x) {
+        if (!users[x.user_id]) { users[x.user_id] = {name: x.user_name, flat: {}, lists: [], bills: null, days: null}; order.push(x.user_id); }
+        var U = users[x.user_id], d = x.data || {};
+        Object.keys(d).forEach(function (k) { if (typeof d[k] !== 'object' && U.flat[k] === undefined) { U.flat[k] = d[k]; } });
+        if (d.summary && typeof d.summary === 'object' && !Array.isArray(d.summary)) {
+          Object.keys(d.summary).forEach(function (k) { U.flat['sdc_' + k] = d.summary[k]; });
+        }
+        if (Array.isArray(d.combined_data) && d.combined_data.length) { U.bills = d.combined_data; }
+        if (Array.isArray(d.summary_by_date)) { U.days = d.summary_by_date; }
+        Object.keys(d).forEach(function (k) {
+          if (TITLES[u] && k !== 'combined_data' && k !== 'summary_by_date' && Array.isArray(d[k]) && d[k].length && typeof d[k][0] === 'object') {
+            U.lists.push([(TITLES[u] || 'Details') + (k === 'data' ? '' : ' - ' + k.replace(/_/g, ' ')), d[k]]);
+          }
+        });
+      });
+    });
+    var rows = [];   // [kind, label, value]   kind: head | user | sec | kv | tot | note
+    if (!order.length) { return rows; }
+    rows.push(['head', 'After Day Close', '']);
+    rows.push(['note', "Entries made after the branch's Day Close (by user). They are not in the figures above, not in Cash on Hand and not in the next day's opening.", '']);
+    order.forEach(function (id) {
+      var U = users[id], n0 = rows.length;
+      rows.push(['user', 'User: ' + U.name, '']);
+      SECTIONS.forEach(function (s) {
+        var fs = s[1].filter(function (f) { return nz(U.flat[f[0]]); });
+        if (!fs.length) { return; }
+        rows.push(['sec', s[0], '']);
+        fs.forEach(function (f) { rows.push([f[2] ? 'tot' : 'kv', f[1], U.flat[f[0]], /count/.test(f[0])]); });
+      });
+      if (U.bills) {
+        rows.push(['sec', 'Bills', '']);
+        U.bills.forEach(function (b) {
+          rows.push(['kv', (b.inv_no || b.inv_id || '') + (b.customer_name ? ' · ' + b.customer_name : '') + ' (net bill ' + fmt(b.total_net_bill) + ', collection ' + fmt(b.total_collection_amt) +
+            ', due coll. ' + fmt(b.total_due_collection_amt) + ', refund ' + fmt(b.total_refund_collection_amt) + ')', b.total_net_collection]);
+        });
+      }
+      if (U.days) {
+        U.days.forEach(function (r) {
+          var cs = DAY_COLS.filter(function (c) { return nz(r[c[0]]); });
+          if (!cs.length) { return; }
+          rows.push(['sec', r.date || '', '']);
+          cs.forEach(function (c) { rows.push([c[0] === 'total_remaining_collection' ? 'tot' : 'kv', c[1], r[c[0]]]); });
+        });
+      }
+      U.lists.forEach(function (l) {
+        rows.push(['sec', l[0], '']);
+        l[1].forEach(function (r) { var x = listRow(r); rows.push(['kv', x[0], x[1]]); });
+      });
+      if (rows.length === n0 + 1) { rows.push(['note', 'No amount after Day Close in this part of the report.', '']); }
+    });
+    return rows;
+  }
+  var ST = {
+    head: 'text-align:left;font-size:1rem;font-weight:700;color:#9a3412;background:#ffedd5;padding:6px 10px;',
+    note: 'text-align:left;font-size:0.72rem;color:#9a3412;background:#fff7ed;padding:3px 10px;',
+    user: 'text-align:left;font-size:0.85rem;font-weight:700;color:#0f766e;background:#fff7ed;padding:5px 10px;',
+    sec: 'text-align:right;font-size:0.8rem;font-weight:700;background:#fffbf5;padding:4px 14px;',
+    kv: 'text-align:right;font-size:0.75rem;background:#fffbf5;padding:3px 10px;',
+    tot: 'text-align:right;font-size:0.75rem;font-weight:700;background:#fff7ed;padding:3px 10px;'
+  };
+  function rowHtml(r, cols) {
+    var k = r[0];
+    if (k === 'head' || k === 'note' || k === 'user') { return '<tr class="ac-row"><td colspan="' + cols + '" style="' + ST[k] + '">' + esc(r[1]) + '</td></tr>'; }
+    if (k === 'sec') { return '<tr class="ac-row"><td colspan="' + cols + '" style="' + ST.sec + '">' + esc(r[1]) + '</td></tr>'; }
+    var v = r[2] === '' ? '' : (r[3] ? esc(r[2]) : fmt(r[2]));
+    if (cols < 2) { return '<tr class="ac-row"><td style="' + ST[k] + '">' + esc(r[1]) + ': ' + v + '</td></tr>'; }
+    return '<tr class="ac-row"><td colspan="' + (cols - 1) + '" style="' + ST[k] + '">' + esc(r[1]) + '</td><td style="' + ST[k] + 'text-align:right;white-space:nowrap;width:1%;padding-right:14px;">' + v + '</td></tr>';
+  }
+  function colsOf(table) {
+    var best = 0;
+    if (!table) { return 2; }
+    Array.prototype.forEach.call(table.rows, function (tr) {
+      var n = 0; Array.prototype.forEach.call(tr.cells, function (c) { n += c.colSpan || 1; }); if (n > best) { best = n; }
+    });
+    return best || 2;
+  }
+  function render() {
+    var rows = collect();
+    document.querySelectorAll('tr.ac-row').forEach(function (tr) { tr.parentNode.removeChild(tr); });
+    var box = document.getElementById('ac-report-area');
+    var tb = CFG.tbody ? document.querySelector(CFG.tbody) : null;
+    if (tb) {
+      if (box) { box.innerHTML = ''; }
+      if (!rows.length) { return; }
+      var cols = colsOf(tb.closest('table'));
+      var spacer = '<tr class="ac-row"><td colspan="' + cols + '" style="height:14px;border:0;background:#fff;"></td></tr>';
+      tb.insertAdjacentHTML('beforeend', spacer + rows.map(function (r) { return rowHtml(r, cols); }).join(''));
+      return;
+    }
+    if (!box) {
+      box = document.createElement('div'); box.id = 'ac-report-area';
+      box.style.cssText = 'display:block;position:relative;clear:both;width:100%;margin:16px 0 8px;';
+      var a = CFG.after ? document.querySelector(CFG.after) : null, inn = CFG.inside ? document.querySelector(CFG.inside) : null;
+      if (inn) { inn.appendChild(box); }
+      else if (a && a.parentNode) { a.parentNode.insertBefore(box, a.nextSibling); }
+      else { (document.querySelector('main') || document.body).appendChild(box); }
+    }
+    if (!rows.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<table style="width:100%;border-collapse:collapse;position:static;border:1px solid #fdba74;"><tbody>' +
+      rows.map(function (r) { return rowHtml(r, 2); }).join('') + '</tbody></table>';
+  }
+  var timer = null;
+  function later() { clearTimeout(timer); render(); timer = setTimeout(render, 400); }   // again after the page has drawn its own rows
+  function take(url, data) {
+    if (!data || typeof data !== 'object' || data.error) { return; }
+    var p = path(url);
+    var had = !!store[p];
+    if (data.after_close_users && data.after_close_users.length) { store[p] = data.after_close_users; }
+    else if (had) { delete store[p]; }
+    else { return; }
+    setTimeout(later, 0);
+  }
+  window.acReportPanel = {take: take, render: render, clear: function () { store = {}; render(); }};
+  if (window.jQuery) {
+    jQuery(document).ajaxSuccess(function (e, xhr, settings) {
+      var d = xhr && xhr.responseJSON;
+      if (!d && xhr && xhr.responseText && xhr.responseText.charAt(0) === '{') { try { d = JSON.parse(xhr.responseText); } catch (er) { d = null; } }
+      take(settings && settings.url, d);
+    });
+  }
+  if (window.fetch) {
+    var f0 = window.fetch;
+    window.fetch = function (input, init) {
+      return f0.apply(this, arguments).then(function (r) {
+        try {
+          var url = typeof input === 'string' ? input : (input && input.url);
+          if ((r.headers.get('content-type') || '').indexOf('json') >= 0) { r.clone().json().then(function (d) { take(url, d); }).catch(function () {}); }
+        } catch (e) {}
+        return r;
+      });
+    };
+  }
+})();
+</script>

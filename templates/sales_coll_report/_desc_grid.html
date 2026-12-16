@@ -1,0 +1,656 @@
+{% comment %}
+Simple card grid + comparison for the long "Descriptions" parts of the Collections report.
+Include once in a report page's extra_link block:
+  {% include 'sales_coll_report/_desc_grid.html' with dg_tbody='#collectionTB tbody' %}   Mobile Bank / Bank / Cash / After Day Close rows of the report table
+  {% include 'sales_coll_report/_desc_grid.html' with dg_ac_box='1' %}                    only the After Day Close table (#ac-report-area)
+It only READS the rows the page already drew (no calculation is changed). The original rows stay in the
+table, hidden on screen only, and are put back for a moment when the PDF button is clicked, so the PDF
+and the browser print stay exactly as before.
+{% endcomment %}
+<style>
+    .dg-on tr.dg-src { display: none !important; }
+    .dg-on-data #cgdOverview, .dg-on-data .dg-pair { display: none !important; }
+    @media print { #dgWrap.dg-print { display: block !important; } .dg-card, .dg-tile, .dg-match, .dg-barbox { break-inside: avoid; page-break-inside: avoid; } }
+    @media print { .dg-on.dg-pg tr.dg-src { display: none !important; } }
+    @media print { .dg-on tr.dg-src { display: table-row !important; } #dgWrap, .dg-ac-cards { display: none !important; } .dg-ac-hidden { display: block !important; } }
+    .dg-ac-hidden { display: none; }
+
+    #dgWrap, .dg-ac-cards { --dg-in: #15803d; --dg-out: #dc2626; --dg-ink: #0f172a; --dg-mut: #64748b; --dg-line: #e5ebf0;
+        font-variant-numeric: tabular-nums; color: var(--dg-ink); margin: 14px 0 6px; }
+    #dgWrap *, .dg-ac-cards * { box-sizing: border-box; }
+    /* never make the page wider than the screen: the cards take the width they are given, not the width they want */
+    #dgWrap, .dg-ac-cards { display: block; width: 100%; max-width: 100%; min-width: 0; contain: inline-size; overflow: hidden; padding: 0 2px; }
+    #dgWrap.dg-out { width: auto; margin: 14px .2rem 6px; }
+    .dg-h { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; font-weight: 800; margin: 4px 2px 10px; color: #0f4c47; }
+    .dg-h i { font-size: 1.3rem; }
+    .dg-h small { font-weight: 600; font-size: .78rem; color: var(--dg-mut); }
+
+    /* ---- comparison tiles ---- */
+    .dg-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .dg-tile { background: #fff; border: 1px solid var(--dg-line); border-top: 5px solid var(--c); border-radius: 14px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(15,23,42,.05); }
+    .dg-tile.all { background: #f6faf9; border-top-color: #0f4c47; }
+    .dg-tile .t-name { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: .95rem; color: var(--c); }
+    .dg-tile.all .t-name { color: #0f4c47; }
+    .dg-tile .t-name i { font-size: 1.35rem; }
+    .dg-tile .t-big { font-size: 1.7rem; font-weight: 800; margin: 4px 0 6px; line-height: 1.15; }
+    .dg-tile .t-big small { display: block; font-size: .72rem; font-weight: 700; color: var(--dg-mut); }
+    .dg-tile .t-line { display: flex; justify-content: space-between; align-items: center; font-size: .95rem; font-weight: 700; padding: 4px 0; border-top: 1px dashed var(--dg-line); }
+    .dg-tile .t-line span:first-child { color: var(--dg-mut); font-weight: 600; }
+    .dg-tile .t-line.in b { color: var(--dg-in); }
+    .dg-tile .t-line.out b { color: var(--dg-out); }
+    .dg-tile .t-hand { background: #ecfdf5; border-top: 2px solid #0f7a4f; margin: 2px -8px 0; padding: 6px 8px; border-radius: 8px; font-size: 1.05rem; }
+    .dg-tile .t-hand span { color: #0f7a4f !important; font-weight: 800 !important; }
+    .dg-tile .t-note { font-size: .74rem; color: #9a3412; background: #fff7ed; border-radius: 6px; padding: 3px 6px; margin-top: 6px; }
+    .dg-neg { color: var(--dg-out) !important; }
+    .dg-zero { color: #a3adb8 !important; }
+
+    /* ---- Sub Total match ---- */
+    .dg-match { background: #fff; border: 2px solid #0f4c47; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+    .dg-match .m-title { font-weight: 800; font-size: 1rem; color: #0f4c47; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .dg-match .m-title i { font-size: 1.3rem; }
+    .dg-match .m-eq { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+    .dg-match .m-box { flex: 1 1 150px; border: 1px solid var(--dg-line); border-left: 5px solid var(--c); border-radius: 10px; padding: 8px 12px; background: #fbfcfc; }
+    .dg-match .m-box.tot { --c: #b8892b; background: #fdf8ec; }
+    .dg-match .m-box small { display: block; font-size: .8rem; font-weight: 700; color: var(--c); }
+    .dg-match .m-box.tot small { color: #8a6516; }
+    .dg-match .m-box b { display: block; font-size: 1.45rem; font-weight: 800; line-height: 1.2; }
+    .dg-match .m-box em { display: block; font-style: normal; font-size: .76rem; color: var(--dg-mut); font-weight: 600; }
+    .dg-match .m-op { display: flex; align-items: center; font-size: 1.6rem; font-weight: 900; color: #94a3b8; }
+    .dg-match .m-bar { display: flex; height: 14px; border-radius: 99px; overflow: hidden; background: #eef2f5; margin-top: 10px; }
+    .dg-match .m-bar span { display: block; height: 100%; }
+    .dg-match .m-ok, .dg-match .m-bad { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; font-weight: 800; font-size: .9rem; padding: 3px 12px; border-radius: 99px; }
+    .dg-match .m-ok { background: #dcfce7; color: #166534; }
+    .dg-match .m-bad { background: #ffedd5; color: #9a3412; }
+    .dg-match .m-note { font-size: .78rem; color: var(--dg-mut); margin-top: 6px; }
+
+    /* ---- bars ---- */
+    .dg-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
+    .dg-barbox { background: #fff; border: 1px solid var(--dg-line); border-radius: 14px; padding: 12px 14px; }
+    .dg-barbox h4 { font-size: .95rem; font-weight: 800; margin: 0 0 8px; }
+    .dg-barbox.in h4 { color: var(--dg-in); }
+    .dg-barbox.out h4 { color: var(--dg-out); }
+    .dg-bar { display: grid; grid-template-columns: 105px 1fr 120px; align-items: center; gap: 8px; margin: 7px 0; font-size: .9rem; font-weight: 700; }
+    .dg-bar .b-track { background: #eef2f5; border-radius: 99px; height: 16px; overflow: hidden; }
+    .dg-bar .b-fill { height: 100%; border-radius: 99px; background: var(--c); min-width: 2px; }
+    .dg-bar .b-val { text-align: right; }
+    .dg-bar .b-val small { color: var(--dg-mut); font-weight: 600; margin-left: 4px; }
+
+    /* ---- section cards ---- */
+    .dg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; align-items: start; margin-top: 16px; }
+    .dg-card { background: #fff; border: 1px solid var(--dg-line); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(15,23,42,.05); }
+    .dg-card .c-head { background: var(--c); color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .dg-card .c-head .c-t { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1rem; }
+    .dg-card .c-head .c-t i { font-size: 1.4rem; }
+    .dg-card .c-head .c-v { text-align: right; font-size: 1.35rem; font-weight: 800; line-height: 1.1; }
+    .dg-card .c-head .c-v small { display: block; font-size: .66rem; font-weight: 600; opacity: .85; }
+    .dg-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 14px; border-bottom: 1px solid #f1f4f7; font-size: .9rem; }
+    .dg-row .r-l { display: flex; align-items: center; gap: 7px; color: #334155; }
+    .dg-row .r-v { font-weight: 700; white-space: nowrap; }
+    .dg-sg { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; font-weight: 900; font-size: .95rem; flex: 0 0 20px; }
+    .dg-sg.in { background: #dcfce7; color: var(--dg-in); }
+    .dg-sg.out { background: #fee2e2; color: var(--dg-out); }
+    .dg-sg.eq { background: #e2e8f0; color: #334155; }
+    .dg-row.in .r-v { color: var(--dg-in); }
+    .dg-row.out .r-v { color: var(--dg-out); }
+    .dg-row.tot { background: var(--t); font-weight: 800; }
+    .dg-row.tot .r-l { color: var(--dg-ink); font-weight: 800; }
+    .dg-row.tot .r-v { font-size: 1rem; }
+    .dg-row.z .r-v, .dg-row.z .r-l { color: #a3adb8 !important; }
+    .dg-row.info { background: #f8fafc; }
+    .dg-sub { padding: 7px 14px 3px; font-size: .78rem; font-weight: 800; color: var(--c); text-transform: uppercase; letter-spacing: .04em; background: #fcfdfd; border-bottom: 1px solid #f1f4f7; }
+    .dg-more { display: block; width: 100%; border: 0; background: #f8fafc; color: #475569; font-weight: 700; font-size: .82rem; padding: 7px; cursor: pointer; }
+    .dg-more:hover { background: #eef2f5; }
+    .dg-badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-weight: 800; font-size: .82rem; }
+    .dg-badge.ok { background: #dcfce7; color: #166534; }
+    .dg-badge.warn { background: #fef3c7; color: #92400e; }
+
+    /* ---- after day close ---- */
+    .dg-ac { grid-column: 1 / -1; border: 2px solid #fdba74; border-radius: 14px; background: #fff7ed; padding: 10px 12px 12px; }
+    .dg-ac-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-weight: 800; color: #9a3412; font-size: 1rem; }
+    .dg-ac-h i { font-size: 1.35rem; }
+    .dg-ac-h small { font-weight: 600; font-size: .8rem; color: #9a3412; background: #ffedd5; border-radius: 8px; padding: 2px 8px; }
+    .dg-ac-user { margin-top: 10px; font-weight: 800; color: #0f766e; font-size: .92rem; display: flex; align-items: center; gap: 6px; }
+    .dg-ac .dg-grid { margin-top: 8px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .dg-ac .dg-card .c-head { padding: 7px 12px; }
+    .dg-ac .dg-card .c-head .c-t { font-size: .9rem; }
+    .dg-ac .dg-card .c-head .c-v { font-size: 1.1rem; }
+    .dg-ac .dg-row { font-size: .84rem; padding: 5px 12px; }
+    .dg-ac-note { margin-top: 6px; font-size: .82rem; color: #9a3412; }
+    /* ---- clickable lines + popup ---- */
+    .dg-row.dg-click { cursor: pointer; }
+    .dg-row.dg-click:hover { background: #f1f5f9; }
+    .dg-row.dg-click:hover .r-l { text-decoration: underline; }
+    .dg-go { font-size: 1.05rem; color: #94a3b8; margin-left: 2px; }
+    .dg-modal { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: none; align-items: flex-start; justify-content: center; z-index: 99999; padding: 5vh 12px; }
+    .dg-modal.open { display: flex; }
+    .dg-m-card { background: #fff; border-radius: 12px; width: min(820px, 100%); max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.25); font-variant-numeric: tabular-nums; color: #0f172a; }
+    .dg-m-head { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 2px solid #0f4c47; }
+    .dg-m-head > div:first-child { flex: 1; }
+    .dg-m-head small { display: block; font-size: .78rem; font-weight: 700; color: #64748b; }
+    .dg-m-head h3 { margin: 2px 0 0; font-size: 1.2rem; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+    .dg-m-amt { text-align: right; font-size: 1.6rem; font-weight: 800; }
+    .dg-m-amt.in { color: #15803d; } .dg-m-amt.out { color: #dc2626; }
+    .dg-m-x { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; width: 38px; height: 38px; font-size: 1.5rem; line-height: 1; cursor: pointer; color: #334155; }
+    .dg-m-count { padding: 8px 18px 0; font-weight: 700; color: #475569; font-size: .9rem; }
+    .dg-m-body { overflow-y: auto; overflow-x: hidden; padding: 0 18px 12px; margin-top: 6px; }
+    /* fixed column widths: the table always fits the popup (no side scrolling); long text wraps inside its column */
+    .dg-m-tbl { width: 100%; border-collapse: collapse; font-size: .92rem; table-layout: fixed; }
+    .dg-m-tbl th:nth-child(1) { width: 44px; } .dg-m-tbl th:nth-child(2) { width: 19%; } .dg-m-tbl th:nth-child(3) { width: 108px; }
+    .dg-m-tbl th:nth-child(5) { width: 22%; } .dg-m-tbl th:nth-child(6) { width: 92px; }
+    .dg-m-tbl td { overflow-wrap: anywhere; }
+    .dg-m-tbl td:nth-child(1), .dg-m-tbl td:nth-child(3) { white-space: nowrap; overflow-wrap: normal; }
+    .dg-m-tbl thead th { z-index: 2; box-shadow: 0 -8px 0 #fff, inset 0 -2px 0 #cbd5e1; }   /* solid sticky header: no rows show above it */
+    @media (max-width: 600px) { .dg-m-body { padding: 0 8px 10px; } .dg-m-tbl { font-size: .8rem; } .dg-m-tbl th { font-size: .66rem; padding: 6px 3px; } .dg-m-tbl td { padding: 6px 3px; }
+      .dg-m-tbl th:nth-child(1) { width: 30px; } .dg-m-tbl th:nth-child(2) { width: 32%; } .dg-m-tbl th:nth-child(6) { width: 72px; } .dg-m-mode { font-size: .68rem; padding: 1px 4px; }
+      /* phone: no Date / Pay Mode columns; the pay mode shows under the name instead */
+      .dg-m-tbl th:nth-child(3), .dg-m-tbl td:nth-child(3), .dg-m-tbl th:nth-child(5), .dg-m-tbl td.m { display: none; }
+      .dg-m-mob { display: block !important; margin-top: 3px; } }
+    .dg-m-mob { display: none; }
+    .dg-m-tbl th { text-align: left; font-size: .78rem; text-transform: uppercase; color: #475569; border-bottom: 2px solid #cbd5e1; padding: 7px 6px; position: sticky; top: 0; background: #fff; }
+    .dg-m-tbl td { border-bottom: 1px solid #e2e8f0; padding: 8px 6px; vertical-align: top; }
+    .dg-m-tbl td small { display: block; color: #64748b; font-size: .78rem; }
+    .dg-m-tbl .c { text-align: center; } .dg-m-tbl .r { text-align: right; white-space: nowrap; }
+    .dg-m-tbl tfoot td { font-weight: 800; font-size: 1.05rem; border-top: 2px solid #0f4c47; border-bottom: 0; }
+    .dg-m-note { margin: 0 18px 14px; padding: 6px 10px; border: 1px solid #fdba74; color: #9a3412; border-radius: 8px; font-size: .85rem; }
+    /* pay mode chips wrap inside a narrow column, so the popup never needs side scrolling */
+    .dg-m-modes { display: flex; flex-wrap: wrap; gap: 3px; }
+    .dg-m-mode { display: inline-block; white-space: nowrap; font-size: .78rem; font-weight: 700; color: #334155; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1px 7px; }
+    .dg-m-mode.mix { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+    .dg-m-empty { padding: 28px 18px; text-align: center; color: #64748b; font-weight: 600; }
+    @media print { .dg-modal { display: none !important; } .dg-go { display: none; } }
+
+    /* ---- plain report look (no background colours): details page ---- */
+    .dg-plain .dg-card, .dg-plain .dg-tile, .dg-plain .dg-barbox, .dg-plain .dg-match { box-shadow: none; background: #fff; border-color: #cbd5e1; }
+    .dg-plain .dg-card { border-top: 4px solid var(--c); border-radius: 8px; }
+    .dg-plain .dg-card .c-head { background: #fff; color: var(--c); border-bottom: 2px solid var(--c); }
+    .dg-plain .dg-card .c-head .c-v small { color: #64748b; opacity: 1; }
+    .dg-plain .dg-row { border-bottom-color: #e2e8f0; }
+    .dg-plain .dg-row.tot, .dg-plain .dg-row.info { background: #fff; border-top: 1px solid #94a3b8; }
+    .dg-plain .dg-sg { background: #fff !important; border: 1px solid currentColor; }
+    .dg-plain .dg-sg.eq { color: #334155; }
+    .dg-plain .dg-badge { background: #fff !important; border: 1px solid currentColor; }
+    .dg-plain .dg-tile { border-top: 4px solid var(--c); border-radius: 8px; }
+    .dg-plain .dg-tile.all { background: #fff; border-top-color: #0f4c47; }
+    .dg-plain .dg-tile .t-hand { background: #fff; }
+    .dg-plain .dg-tile .t-note, .dg-plain .dg-ac-note, .dg-plain .dg-ac-h small { background: #fff; border: 1px solid #fdba74; }
+    .dg-plain .dg-match { border-width: 1px; border-radius: 8px; }
+    .dg-plain .dg-match .m-box, .dg-plain .dg-match .m-box.tot { background: #fff; }
+    .dg-plain .dg-match .m-ok, .dg-plain .dg-match .m-bad { background: #fff; border: 1px solid currentColor; }
+    .dg-plain .dg-bar .b-track { background: #fff; border: 1px solid #cbd5e1; }
+    .dg-plain .dg-ac { background: #fff; border-width: 1px; border-radius: 8px; }
+    @media (max-width: 600px) { .dg-bar { grid-template-columns: 80px 1fr 95px; } .dg-tile .t-big { font-size: 1.4rem; } }
+</style>
+<script>
+(function () {
+  if (window.dgDescGrid) { return; }
+  var CFG = {tbody: '{{ dg_tbody|default:""|escapejs }}', acBox: '{{ dg_ac_box|default:""|escapejs }}' === '1',
+             dataUrl: '{{ dg_data_url|default:""|escapejs }}', plain: '{{ dg_plain|default:""|escapejs }}' === '1'};
+  // same rows, same words and same order as the Collections report (collection_report.html updateTable)
+  var LAYOUT = [["Mobile Bank Descriptions", [["Bkash Collection:", "grand_bkash_coll_amt"], ["Nagad Collection:", "grand_nagad_coll_amt"], ["Upay Collection:", "grand_upay_coll_amt"], ["UCash Collection:", "grand_ucash_coll_amt"], ["Mobile Bank Collection:", "mobile_bank_coll"], ["Without Invoice Collection (Mobile Bank):", "grand_woinvcoll_mb_amt"], ["Registration Local Client Payment Amount (Mobile Bank) (-):", "grand_regclipay_mb_amt"], ["Supplier/Party Payment Amount (Mobile Bank) (-):", "grand_suppclipay_mb_amt"], ["Other Expense (Mobile Bank) (-):", "other_exp_mb_amt"], ["Salary Pay Amount (Mobile Bank) (-):", "salary_mobile_banking"], ["loan Disbursement Amount (Mobile Bank) (-):", "loan_mobile_banking"], ["Loan Repayment Amount (Mobile Bank) (+):", "loan_repay_mobile_banking"], ["Net Mobile Bank Collection:", "net_mobile_bank_coll"], ["Bkash Refund:", "grand_bkash_ref_amt"], ["Nagad Refund:", "grand_nagad_ref_amt"], ["Upay Refund:", "grand_upay_ref_amt"], ["UCash Refund:", "grand_ucash_ref_amt"], ["Total Mobile Bank Refund:", "total_mobile_bank_refund"], ["Grand Total Mobile Bank Collections:", "grand_mobile_bank_coll"]]], ["Bank Descriptions", [["Cheque Collection:", "grand_cheque_coll_amt"], ["Debit Card Collection:", "grand_debit_card_coll_amt"], ["Credit Card Collection:", "grand_credit_card_coll_amt"], ["Bank Deposit Collection:", "grand_bank_deposit_coll_amt"], ["Bank Collections:", "total_bank_coll_amt"], ["Without Invoice Collection (Bank):", "grand_woinvcoll_b_amt"], ["Registration Local Client Payment Amount (Bank) (-):", "grand_regclipay_b_amt"], ["Supplier/Party Payment Amount (Bank) (-):", "grand_suppclipay_b_amt"], ["Other Expense (Bank) (-):", "other_exp_b_amt"], ["Salary Payment Amount (Bank) (-):", "salary_bank"], ["Loan Disbursement Amount (Bank) (-):", "loan_bank"], ["Loan Repayment Amount (Bank) (+):", "loan_repay_bank"], ["Net Bank Collections:", "net_bank_coll_amt"], ["Cheque Refund:", "grand_cheque_ref_amt"], ["Debit Card Refund:", "grand_debit_card_ref_amt"], ["Credit Card Refund:", "grand_credit_card_ref_amt"], ["Bank Deposit Refund:", "grand_bank_deposit_ref_amt"], ["Total Bank Refunds:", "total_bank_refund_amt"], ["Grand Total Bank Collections:", "grand_total_bank_coll"]]], ["Cash Collection Descriptions", [["Previous Day Closing Cash:", "prev_closing_cash"], ["Extra Opening Cash (+):", "extra_opening_cash"], ["Opening Cash:", "opening_cash"], ["Net Sub Total Collections (Cash):", "net_sub_total_coll_cash"], ["Other Expense (Cash) (-):", "total_other_exp_amt"], ["Carrying / Lifting Cost (-):", "grand_carrying_pay_amt"], ["Total Local Purchase On Cash (-):", "grand_total_amt"], ["Total Local Purchase Return On Cash (+):", "grand_ret_total_amt"], ["Total Manual Return Recieved (-):", "grand_mrr_total_amt"], ["Without Invoice Collection (Cash) (+):", "grand_woinvcoll_amt"], ["Registration Local Client Payment Amount (Cash) (-):", "grand_regclipay_amt"], ["Supplier/Party Payment Amount (Cash) (-):", "grand_suppclipay_amt"], ["Salary Pay Amount (Cash) (-):", "salary_cash"], ["Loan Disbursement Amount (Cash) (-):", "loan_cash"], ["Loan Repayment Amount (Cash) (+):", "loan_repay_cash"], ["Daily collection received from Sub Branch: (+):", "dep_rec_sub_branch"], ["Total Net Collection:", "grand_total_collection"], ["Opening Cash (+):", "cash_opening_flow"], ["Total Cash Available (before deposit):", "total_cash_available"], ["Daily collection Deposit from Main Branch: (-):", "deposit_main_branch"], ["Daily Collection Bank Deposit (-):", "total_daily_deposit"], ["Cash Transfer (Shop to Home) (-):", "home_transfer"], ["Total Cash on Hands:", "total_cash_on_hand"], ["Day Close Status:", "day_status"], ["Counted Closing Cash (Day Close):", "counted_closing_cash"], ["Short (-) / Over (+):", "short_over"]]]];
+
+
+  // colour, icon and short name of each part; rows are matched by the text the page writes
+  var SECS = [
+    {key: 'mob', re: /^Mobile Bank Descriptions/i, name: 'Mobile Bank', icon: 'bx-mobile-alt', c: '#c2387a', t: '#fdf2f8',
+     strip: /\s*\(Mobile Bank\)/ig, final: /^Grand Total Mobile Bank/i, net: /^Net Mobile Bank Collection/i, refund: /^Total Mobile Bank Refund/i},
+    {key: 'bank', re: /^Bank Descriptions/i, name: 'Bank', icon: 'bxs-bank', c: '#2563a8', t: '#eff6ff',
+     strip: /\s*\(Bank\)/ig, final: /^Grand Total Bank/i, net: /^Net Bank Collections/i, refund: /^Total Bank Refunds?/i},
+    {key: 'cash', re: /^Cash Collection Descriptions/i, name: 'Cash', icon: 'bx-money', c: '#0f7a4f', t: '#ecfdf5',
+     strip: /\s*\(Cash\)/ig, final: /^Total Cash on Hands?/i, net: /^Total Net Collection/i, refund: null}
+  ];
+  var LABEL2KEY = {};
+  LAYOUT.forEach(function (p) { p[1].forEach(function (r) { LABEL2KEY[r[0].replace(/:\s*$/, '').trim().toLowerCase()] = r[1]; }); });
+  // lines that have a list of bills / entries behind them (collection_report/row_details.py)
+  var DETAIL_KEYS = ('grand_bkash_coll_amt grand_nagad_coll_amt grand_upay_coll_amt grand_ucash_coll_amt mobile_bank_coll ' +
+    'grand_cheque_coll_amt grand_debit_card_coll_amt grand_credit_card_coll_amt grand_bank_deposit_coll_amt total_bank_coll_amt ' +
+    'grand_bkash_ref_amt grand_nagad_ref_amt grand_upay_ref_amt grand_ucash_ref_amt total_mobile_bank_refund ' +
+    'grand_cheque_ref_amt grand_debit_card_ref_amt grand_credit_card_ref_amt grand_bank_deposit_ref_amt total_bank_refund_amt ' +
+    'net_sub_total_coll_cash grand_woinvcoll_amt grand_woinvcoll_mb_amt grand_woinvcoll_b_amt grand_regclipay_amt grand_regclipay_mb_amt ' +
+    'grand_regclipay_b_amt grand_suppclipay_amt grand_suppclipay_mb_amt grand_suppclipay_b_amt total_other_exp_amt other_exp_mb_amt other_exp_b_amt ' +
+    'grand_carrying_pay_amt salary_cash salary_bank salary_mobile_banking loan_cash loan_bank loan_mobile_banking loan_repay_cash loan_repay_bank ' +
+    'loan_repay_mobile_banking grand_total_amt grand_ret_total_amt grand_mrr_total_amt total_daily_deposit deposit_main_branch dep_rec_sub_branch').split(' ');
+  var RD = null;   // row_details of the last report answer
+  var TOTAL_RE = /^(Net |Total |Grand Total|Opening Cash|Remaining |Mobile Bank Collection$|Bank Collections?$)/i;
+  var INFO_RE = /^(Day Close Status|Counted Closing Cash|Short)/i;
+
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function num(s) {
+    if (s === null || s === undefined) { return null; }
+    var t = String(s).replace(/,/g, '').replace(/−/g, '-').trim();
+    if (t === '' || !/^[-+]?\d*\.?\d+$/.test(t)) { return null; }
+    return Number(t);
+  }
+  function fmt(n) {
+    if (n === null || isNaN(n)) { return '-'; }
+    var a = Math.abs(n), dec = Math.abs(a - Math.round(a)) > 0.0049 ? 2 : 0;
+    return (n < 0 ? '-' : '') + a.toLocaleString('en-IN', {minimumFractionDigits: dec, maximumFractionDigits: 2});
+  }
+  function cls(n) { return n === null ? '' : (Math.abs(n) < 0.005 ? 'dg-zero' : (n < 0 ? 'dg-neg' : '')); }
+  function txt(td) { return (td.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function sum(a) { var s = 0; a.forEach(function (x) { s += x || 0; }); return Math.round(s * 100) / 100; }
+
+  // label "Supplier/Party Payment Amount (Mobile Bank) (-):" -> {label:'Supplier/Party Payment', sign:'-'}
+  function clean(raw, strip) {
+    var s = raw.replace(/:\s*$/, '').trim(), sign = '';
+    var m = s.match(/:?\s*\(([+\-−])\)\s*:?\s*$/);
+    if (m) { sign = m[1] === '+' ? '+' : '-'; s = s.slice(0, m.index).trim(); }
+    if (strip) { s = s.replace(strip, ''); }
+    s = s.replace(/\s+Amount$/i, '').replace(/:\s*$/, '').replace(/\s{2,}/g, ' ').trim();
+    return {label: s, sign: sign};
+  }
+
+  function mkRow(raw, val, def) {
+    var info = INFO_RE.test(raw);
+    var c = info ? {label: raw.replace(/:\s*$/, ''), sign: ''} : clean(raw, def.strip), n = num(val);
+    var tot = !c.sign && !info && TOTAL_RE.test(c.label) && !/^Net Sub Total/i.test(c.label);
+    // sign marks for the eye only (the page writes these rows without (+)/(-)); not used in any sum
+    var hint = '';
+    if (!c.sign && !tot && !info) {
+      if (/^(Without Invoice Collection|Net Sub Total Collections)/i.test(c.label)) { hint = '+'; }
+      else if (/Refund$/i.test(c.label)) { hint = '-'; }
+    }
+    var key = LABEL2KEY[raw.replace(/:\s*$/, '').trim().toLowerCase()] || '';
+    return {raw: raw, label: c.label, sign: c.sign, hint: hint, v: n, text: val, info: info, tot: tot, key: DETAIL_KEYS.indexOf(key) >= 0 ? key : '', sec: def.name};
+  }
+
+  // the same parts built straight from the report JSON (details page), using LAYOUT
+  function fromData(d) {
+    var secs = [];
+    if (d.total_cash_available === undefined) {   // same as the report rows: cash before deposits = Opening + Total Net Collection
+      d.total_cash_available = Math.round(((Number(d.total_cash_on_hand) || 0) + (Number(d.deposit_main_branch) || 0) + (Number(d.total_daily_deposit) || 0) + (Number(d.home_transfer) || 0)) * 100) / 100;
+      d.cash_opening_flow = Math.round((d.total_cash_available - (Number(d.grand_total_collection) || 0)) * 100) / 100;
+    }
+    LAYOUT.forEach(function (part) {
+      var def = SECS.filter(function (x) { return x.re.test(part[0]); })[0];
+      if (!def) { return; }
+      secs.push({def: def, rows: part[1].map(function (r) {
+        var v = d[r[1]], info = INFO_RE.test(r[0]);
+        if (v === null || v === undefined || v === '') { v = info ? '-' : 0; }
+        return mkRow(r[0], String(v), def);
+      })});
+    });
+    RD = d.row_details || null;
+    return {secs: secs, subTotal: num(d.grand_total_net_collection), ac: [], rows: []};
+  }
+
+  /* ------------------------- read the table ------------------------- */
+  function readMain(tb) {
+    var out = {secs: [], ac: [], rows: []}, cur = null;
+    Array.prototype.forEach.call(tb.rows, function (tr) {
+      if (tr.classList.contains('ac-row')) { out.ac.push(tr); return; }
+      var cells = tr.cells;
+      if (cells.length === 1) {
+        var t = txt(cells[0]);
+        var sec = null;
+        SECS.forEach(function (s) { if (s.re.test(t)) { sec = s; } });
+        if (sec) { cur = {def: sec, rows: []}; out.secs.push(cur); out.rows.push(tr); return; }
+        if (cur && t === '') { out.rows.push(tr); cur = null; return; }   // blank spacer after a part
+        return;
+      }
+      if (cur && cells.length === 2) {
+        cur.rows.push(mkRow(txt(cells[0]), txt(cells[1]), cur.def));
+        out.rows.push(tr);
+      } else if (cur) { cur = null; }
+      else if (cells.length === 2 && /^Sub Total Collections/i.test(txt(cells[0]))) { out.subTotal = num(txt(cells[1])); }
+    });
+    // the blank row right before "Mobile Bank Descriptions" belongs to it too
+    out.secs.forEach(function (s) {
+      var first = out.rows.filter(function (r) { return r.cells.length === 1 && s.def.re.test(txt(r.cells[0])); })[0];
+      var prev = first && first.previousElementSibling;
+      if (prev && prev.cells.length === 1 && txt(prev.cells[0]) === '' && out.rows.indexOf(prev) < 0) { out.rows.push(prev); }
+    });
+    return out;
+  }
+
+  function readAc(trs) {   // After Day Close rows (from after_close/ac_report_panel.html)
+    var users = [], u = null, sec = null, note = '';
+    trs.forEach(function (tr) {
+      var cells = tr.cells;
+      if (cells.length === 1) {
+        var t = txt(cells[0]);
+        if (!t || /^After Day Close$/i.test(t)) { return; }
+        if (/^User:/i.test(t)) { u = {name: t.replace(/^User:\s*/i, ''), secs: [], note: ''}; users.push(u); sec = null; return; }
+        if (/^Entries made/i.test(t)) { note = t; return; }
+        if (/^No amount/i.test(t)) { if (u) { u.note = t; } return; }
+        if (!u) { u = {name: '', secs: [], note: ''}; users.push(u); }
+        sec = {title: t, rows: []}; u.secs.push(sec); return;
+      }
+      if (cells.length >= 2 && sec) {
+        var raw = txt(cells[0]), c = clean(raw, null), n = num(txt(cells[cells.length - 1]));
+        var bold = /font-weight:\s*(700|bold)/i.test(cells[0].getAttribute('style') || '');
+        sec.rows.push({raw: raw, label: c.label, sign: c.sign, v: n, text: txt(cells[cells.length - 1]), tot: bold, info: false});
+      }
+    });
+    return {users: users, note: note};
+  }
+
+  /* ------------------------- draw ------------------------- */
+  function signHtml(sign) {
+    if (sign === '+') { return '<span class="dg-sg in">+</span>'; }
+    if (sign === '-') { return '<span class="dg-sg out">&minus;</span>'; }
+    if (sign === '=') { return '<span class="dg-sg eq">=</span>'; }
+    return '';
+  }
+  function rowHtml(r, hideZero) {
+    var sg = r.sign || r.hint || '';
+    var k = r.tot ? 'tot' : (sg === '+' ? 'in' : (sg === '-' ? 'out' : ''));
+    if (r.info) { k = 'info'; }
+    var zero = hideZero && !r.tot && !r.info && r.v !== null && Math.abs(r.v) < 0.005;
+    var v;
+    if (/^Day Close Status/i.test(r.raw)) {
+      v = '<span class="dg-badge ' + (/closed/i.test(r.text) && !/not/i.test(r.text) ? 'ok' : 'warn') + '">' + esc(r.text) + '</span>';
+    } else if (r.v === null) { v = '<span class="dg-zero">' + esc(r.text || '-') + '</span>'; }
+    else {
+      var pre = (sg === '-' && r.v > 0) ? '&minus; ' : ((sg === '+' && r.v > 0) ? '+ ' : '');
+      v = '<span class="' + (sg ? '' : cls(r.v)) + '">' + pre + fmt(r.v) + '</span>';
+    }
+    var click = r.key && r.v !== null && Math.abs(r.v) >= 0.005;
+    var attrs = click ? ' data-k="' + r.key + '" data-l="' + esc(r.label) + '" data-s="' + esc(r.sec || '') + '" data-v="' + r.v + '" data-sg="' + sg + '" title="Click to see the bills / entries"' : '';
+    return '<div class="dg-row ' + k + (zero ? ' z' : '') + (click ? ' dg-click' : '') + '"' + attrs + '><span class="r-l">' + signHtml(r.tot ? '=' : sg) + esc(r.label) +
+      (click ? '<i class="bx bx-chevron-right dg-go"></i>' : '') + '</span><span class="r-v">' + v + '</span></div>';
+  }
+  function moreBtn(n) {
+    return n ? '<button type="button" class="dg-more" data-n="' + n + '">&#9660; ' + n + ' more (all 0)</button>' : '';
+  }
+  function cardHtml(o) {   // {name, icon, c, t, rows, final:{label,v}, extraClass}
+    var zeros = o.rows.filter(function (r) { return !r.tot && !r.info && r.v !== null && Math.abs(r.v) < 0.005; }).length;
+    var head = '<div class="c-head"><span class="c-t"><i class="bx ' + o.icon + '"></i>' + esc(o.name) + '</span>' +
+      (o.final ? '<span class="c-v"><small>' + esc(o.final.label) + '</small>' + fmt(o.final.v) + '</span>' : '') + '</div>';
+    return '<div class="dg-card ' + (o.extraClass || '') + '"' + (o.id ? ' id="' + o.id + '"' : '') + ' style="--c:' + o.c + ';--t:' + o.t + '">' + head +
+      o.rows.map(function (r) { return rowHtml(r, true); }).join('') + '</div>';
+  }
+
+  function figures(sec) {   // numbers for the comparison, read from the part's own rows
+    var d = sec.def, rows = sec.rows, f = {key: d.key, name: d.name, icon: d.icon, c: d.c};
+    var netIdx = -1;
+    rows.forEach(function (r, i) { if (netIdx < 0 && d.net.test(r.label)) { netIdx = i; } });
+    if (netIdx < 0) { return null; }
+    f.net = rows[netIdx].v || 0;
+    f.out = sum(rows.slice(0, netIdx).filter(function (r) { return r.sign === '-'; }).map(function (r) { return r.v; }));
+    f.inn = Math.round((f.net + f.out) * 100) / 100;          // so that  In - Out = Net  (as the report shows it)
+    var ref = d.refund ? rows.filter(function (r) { return d.refund.test(r.label); })[0] : null;
+    f.refund = ref ? (ref.v || 0) : 0;
+    var fin = rows.filter(function (r) { return d.final.test(r.label); })[0];
+    f.left = d.key === 'cash' ? f.net : (fin ? fin.v || 0 : f.net - f.refund);
+    f.leftLabel = d.key === 'cash' ? 'Total Net Collection' : (fin ? fin.label : 'Net');
+    if (d.key === 'cash' && fin) {
+      f.hand = fin.v;
+      f.opening = val(/^Opening Cash$/i);
+      // deposits / transfers: the (-) rows written after "Total Net Collection"
+      f.deposit = sum(rows.slice(netIdx + 1).filter(function (r) { return r.sign === '-'; }).map(function (r) { return r.v; }));
+    }
+    // money from bills only (this is the part of "Sub Total Collections" that came by this way)
+    function val(re) { var r = rows.filter(function (x) { return re.test(x.label); })[0]; return r ? (r.v || 0) : 0; }
+    if (d.key === 'cash') { f.bills = val(/^Net Sub Total Collections/i); }
+    else if (d.key === 'bank') { f.billsGross = val(/^Bank Collections?$/i); f.bills = Math.round((f.billsGross - f.refund) * 100) / 100; }
+    else { f.billsGross = val(/^Mobile Bank Collection$/i); f.bills = Math.round((f.billsGross - f.refund) * 100) / 100; }
+    return f;
+  }
+
+  function matchHtml(F, subTotal) {   // Sub Total Collections = Cash + Bank + Mobile Bank (bills only)
+    if (subTotal === null || subTotal === undefined || !F.length) { return ''; }
+    var parts = sum(F.map(function (f) { return f.bills; })), diff = Math.round((subTotal - parts) * 100) / 100;
+    var pos = F.map(function (f) { return Math.max(f.bills, 0); }), ptot = sum(pos);
+    return '<div class="dg-match">' +
+      '<div class="m-title"><i class="bx bx-check-shield"></i>Sub Total Collections split by payment</div>' +
+      '<div class="m-eq">' +
+        '<div class="m-box tot"><small>Sub Total Collections</small><b>' + fmt(subTotal) + '</b></div><div class="m-op">=</div>' +
+        F.map(function (f, i) {
+          return (i ? '<div class="m-op">+</div>' : '') + '<div class="m-box" style="--c:' + f.c + '"><small><i class="bx ' + f.icon + '"></i> ' + esc(f.name) + '</small><b>' + fmt(f.bills) + '</b>' +
+            '<em>' + (ptot > 0 ? Math.round(pos[i] / ptot * 100) : 0) + '%' + (f.refund ? ' &middot; after refund ' + fmt(f.refund) : '') + '</em></div>';
+        }).join('') +
+      '</div>' +
+      '<div class="m-bar">' + F.map(function (f, i) { return ptot > 0 && pos[i] > 0 ? '<span style="background:' + f.c + ';width:' + (pos[i] / ptot * 100) + '%"></span>' : ''; }).join('') + '</div>' +
+      (Math.abs(diff) < 0.01 ? '<div class="m-ok"><i class="bx bx-check-circle"></i> Matched</div>'
+        : '<div class="m-bad"><i class="bx bx-error"></i> Not matched: difference ' + fmt(diff) + '</div>') +
+      '<div class="m-note">This is money from bills only. Below, each one also has other money in (+) and out (&minus;).</div>' +
+      '</div>';
+  }
+
+  function compareHtml(F, subTotal) {
+    if (!F.length) { return ''; }
+    var all = {name: 'All together', icon: 'bx-layer', c: '#0f4c47', inn: sum(F.map(function (f) { return f.inn; })),
+      out: sum(F.map(function (f) { return f.out; })), refund: sum(F.map(function (f) { return f.refund; })),
+      left: sum(F.map(function (f) { return f.left; })), leftLabel: 'Cash + Bank + Mobile Bank', bills: sum(F.map(function (f) { return f.bills; }))};
+    function line(cl, label, v, strong) {
+      return '<div class="t-line ' + cl + '"><span>' + label + '</span><b class="' + (cl ? '' : cls(v)) + '">' + fmt(v) + '</b></div>';
+    }
+    function cashTile(f) {   // Opening + bills + other in - out - deposit = Cash in hand
+      var other = Math.round((f.inn - f.bills) * 100) / 100;
+      var calc = Math.round((f.opening + f.inn - f.out - f.deposit) * 100) / 100;
+      var ok = Math.abs(calc - f.hand) < 0.01;
+      return '<div class="dg-tile" style="--c:' + f.c + '">' +
+        '<div class="t-name"><i class="bx ' + f.icon + '"></i>' + esc(f.name) + '</div>' +
+        '<div class="t-big ' + cls(f.left) + '"><small>' + esc(f.leftLabel) + '</small>' + fmt(f.left) + '</div>' +
+        line('', 'Opening cash', f.opening) +
+        line('in', '(+) From bills', f.bills) +
+        line('in', '(+) Other came in', other) +
+        line('out', '(&minus;) Went out', f.out) +
+        line('out', '(&minus;) Deposit / Transfer', f.deposit) +
+        '<div class="t-line t-hand"><span>(=) Cash in hand</span><b class="' + cls(f.hand) + '">' + fmt(f.hand) + '</b></div>' +
+        (ok ? '' : '<div class="t-note">Date range: cash in hand is for the last date only, so this sum is not the same.</div>') +
+        '</div>';
+    }
+    function tile(f, isAll) {
+      if (!isAll && f.key === 'cash' && f.hand !== undefined) { return cashTile(f); }
+      return '<div class="dg-tile' + (isAll ? ' all' : '') + '" style="--c:' + f.c + '">' +
+        '<div class="t-name"><i class="bx ' + f.icon + '"></i>' + esc(f.name) + '</div>' +
+        '<div class="t-big ' + cls(f.left) + '"><small>' + esc(f.leftLabel) + '</small>' + fmt(f.left) + '</div>' +
+        (f.bills !== undefined ? '<div class="t-line"><span>From bills</span><b>' + fmt(f.bills) + '</b></div>' : '') +
+        '<div class="t-line in"><span>(+) Came in</span><b>' + fmt(f.inn) + '</b></div>' +
+        '<div class="t-line out"><span>(&minus;) Went out</span><b>' + fmt(f.out) + '</b></div>' +
+        (f.refund ? '<div class="t-line out"><span>(&minus;) Refund</span><b>' + fmt(f.refund) + '</b></div>' : '') +
+        (f.hand !== undefined ? '<div class="t-line"><span>Cash in hand</span><b class="' + cls(f.hand) + '">' + fmt(f.hand) + '</b></div>' : '') +
+        '</div>';
+    }
+    function bars(kind, title, key) {
+      var vals = F.map(function (f) { return Math.max(f[key], 0); }), tot = sum(vals), max = Math.max.apply(null, vals.concat([0]));
+      return '<div class="dg-barbox ' + kind + '"><h4>' + title + '</h4>' + F.map(function (f, i) {
+        var w = max > 0 ? Math.round(vals[i] / max * 100) : 0, pc = tot > 0 ? Math.round(vals[i] / tot * 100) : 0;
+        return '<div class="dg-bar" style="--c:' + f.c + '"><span>' + esc(f.name) + '</span><span class="b-track"><span class="b-fill" style="display:block;width:' + w + '%"></span></span>' +
+          '<span class="b-val">' + fmt(f[key]) + '<small>' + pc + '%</small></span></div>';
+      }).join('') + '</div>';
+    }
+    return '<div class="dg-h"><i class="bx bx-git-compare"></i>Compare <small>Cash &middot; Bank &middot; Mobile Bank</small></div>' +
+      matchHtml(F, subTotal) +
+      '<div class="dg-tiles">' + F.map(function (f) { return tile(f); }).join('') + tile(all, true) + '</div>' +
+      '<div class="dg-bars">' + bars('in', '(+) Money came in', 'inn') + bars('out', '(&minus;) Money went out', 'out') + '</div>';
+  }
+
+  function acHtml(ac) {
+    if (!ac.users.length) { return ''; }
+    var COL = [['#0f7a4f', '#ecfdf5', 'bx-money', /cash/i], ['#2563a8', '#eff6ff', 'bxs-bank', /^bank/i], ['#c2387a', '#fdf2f8', 'bx-mobile-alt', /mobile/i],
+               ['#0f4c47', '#eef6f5', 'bx-receipt', /sales|collection/i], ['#7c3aed', '#f5f3ff', 'bx-list-ul', /.*/]];
+    return '<div class="dg-ac"><div class="dg-ac-h"><span><i class="bx bx-moon"></i> After Day Close</span><small>Not inside the figures above</small></div>' +
+      (ac.note ? '<div class="dg-ac-note">' + esc(ac.note) + '</div>' : '') +
+      ac.users.map(function (u) {
+        return (u.name ? '<div class="dg-ac-user"><i class="bx bx-user"></i>' + esc(u.name) + '</div>' : '') +
+          (u.note ? '<div class="dg-ac-note">' + esc(u.note) + '</div>' : '') +
+          '<div class="dg-grid">' + u.secs.map(function (s) {
+            var col = COL.filter(function (c) { return c[3].test(s.title); })[0];
+            var tots = s.rows.filter(function (r) { return r.tot; });
+            var fin = tots.length ? tots[tots.length - 1] : null;
+            var rows = s.rows.map(function (r) { return {raw: r.raw, label: r.label, sign: r.sign, v: r.v, text: r.text, info: false, tot: r === fin ? false : r.tot}; });
+            return cardHtml({name: s.title.replace(/\s*Descriptions$/i, ''), icon: col[2], c: col[0], t: col[1], rows: rows,
+              final: fin ? {label: fin.label, v: fin.v} : null});
+          }).join('') + '</div>';
+      }).join('') + '</div>';
+  }
+
+  /* ------------------------- main report ------------------------- */
+  function renderMain() {
+    var tb = document.querySelector(CFG.tbody);
+    if (!tb) { return; }
+    var table = tb.closest('table');
+    {
+      Array.prototype.forEach.call(tb.querySelectorAll('tr.dg-src'), function (tr) { tr.classList.remove('dg-src'); });
+      var data = readMain(tb);
+      var wrap = document.getElementById('dgWrap');
+      if (!wrap) {
+        wrap = document.createElement('div'); wrap.id = 'dgWrap';
+        // put the cards after the report's card/section (outside the table box), so they use the page width
+        var anchor = table.closest('section') || (table.parentNode && table.parentNode.classList.contains('table-body') ? table.parentNode : table);
+        if (anchor !== table && anchor.tagName === 'SECTION') { wrap.className = 'dg-out'; }
+        if (CFG.plain) { wrap.className += ' dg-plain dg-print'; table.classList.add('dg-pg'); }   // printable report page: print the grid, not the long rows
+        anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
+      }
+      if (!data.secs.length && !data.ac.length) { wrap.innerHTML = ''; table.classList.remove('dg-on'); return; }
+      data.rows.concat(data.ac).forEach(function (tr) { tr.classList.add('dg-src'); });
+      wrap.innerHTML = buildHtml(data);
+      table.classList.add('dg-on');
+    }
+  }
+
+  function buildHtml(data) {
+    {
+      var F = data.secs.map(figures).filter(Boolean);
+      var order = ['cash', 'bank', 'mob'];
+      F.sort(function (a, b) { return order.indexOf(a.key) - order.indexOf(b.key); });
+      var cardOrder = ['mob', 'bank', 'cash'];   // Details: Mobile Bank left, Cash right
+      var secs = data.secs.slice().sort(function (a, b) { return cardOrder.indexOf(a.def.key) - cardOrder.indexOf(b.def.key); });
+      var cards = secs.map(function (s) {
+        var d = s.def, fin = s.rows.filter(function (r) { return d.final.test(r.label); })[0];
+        return cardHtml({name: d.name, icon: d.icon, c: d.c, t: d.t, rows: s.rows, final: fin ? {label: fin.label, v: fin.v} : null, id: 'dgCard_' + d.key});
+      }).join('');
+      return compareHtml(F, data.subTotal) +
+        (cards ? '<div class="dg-h" style="margin-top:18px;"><i class="bx bx-grid-alt"></i>Details <small>Green (+) came in &middot; Red (&minus;) went out</small></div><div class="dg-grid" style="margin-top:0;">' + cards + '</div>' +
+                 (data.ac.length ? '<div class="dg-grid">' + acHtml(readAc(data.ac)) + '</div>' : '')
+               : '<div class="dg-grid">' + acHtml(readAc(data.ac)) + '</div>');
+    }
+  }
+
+  /* ------------------------- details page: from the report JSON ------------------------- */
+  function renderData(d) {
+    var host = document.getElementById('cgdReport'), ov = document.getElementById('cgdOverview');
+    if (!host || !d || typeof d !== 'object' || d.error) { return; }
+    var wrap = document.getElementById('dgWrap');
+    if (!wrap) {
+      wrap = document.createElement('div'); wrap.id = 'dgWrap'; wrap.className = 'dg-print' + (CFG.plain ? ' dg-plain' : '');
+      if (ov) { ov.parentNode.insertBefore(wrap, ov); } else { host.appendChild(wrap); }
+    }
+    wrap.innerHTML = buildHtml(fromData(d));
+    host.classList.add('dg-on-data');
+    // top menu links go to the new parts
+    var go = {cgdOverview: 'dgWrap', cgdMobile: 'dgCard_mob', cgdBank: 'dgCard_bank', cgdCash: 'dgCard_cash'};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (a) {
+      var k = a.getAttribute('data-go-orig') || a.getAttribute('data-go');
+      if (go[k] && document.getElementById(go[k])) { a.setAttribute('data-go-orig', k); a.setAttribute('data-go', go[k]); if (window.jQuery) { jQuery(a).removeData('go'); } }
+    });
+  }
+
+  /* ------------------------- After Day Close box only (details page) ------------------------- */
+  function renderAcBox() {
+    var box = document.getElementById('ac-report-area');
+    if (!box) { return; }
+    var tbl = box.querySelector('table');
+    var cards = box.querySelector('.dg-ac-cards');
+    if (!tbl) { if (cards) { cards.remove(); } return; }
+    {
+      var html = acHtml(readAc(Array.prototype.slice.call(tbl.rows)));
+      if (!cards) { cards = document.createElement('div'); cards.className = 'dg-ac-cards' + (CFG.plain ? ' dg-plain' : ''); box.appendChild(cards); }
+      cards.innerHTML = html ? '<div class="dg-grid" style="margin-top:0;">' + html + '</div>' : '';
+      tbl.classList.toggle('dg-ac-hidden', !!html);
+    }
+  }
+
+  var timer = null;
+  function schedule() { clearTimeout(timer); timer = setTimeout(CFG.acBox ? renderAcBox : renderMain, 120); }
+
+  function start() {
+    var target = CFG.acBox ? (document.getElementById('ac-report-area') || document.body) : document.querySelector(CFG.tbody);
+    if (!target) { return; }
+    new MutationObserver(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var n = list[i].target;
+        if (n.closest && n.closest('.dg-ac-cards, #dgWrap')) { continue; }
+        schedule(); return;
+      }
+    }).observe(target, {childList: true, subtree: CFG.acBox});
+    schedule();
+  }
+
+  // "N more (all 0)" button
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.dg-more');
+    if (!b) { return; }
+    var card = b.closest('.dg-card'), open = card.classList.toggle('show-z');
+    b.innerHTML = open ? '&#9650; Hide 0 rows' : '&#9660; ' + b.getAttribute('data-n') + ' more (all 0)';
+  });
+  // PDF reads the table: show the original rows to it for that click only
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('#generatePDF')) { return; }
+    var on = document.querySelectorAll('.dg-on');
+    Array.prototype.forEach.call(on, function (t) { t.classList.remove('dg-on'); });
+    setTimeout(function () { Array.prototype.forEach.call(on, function (t) { t.classList.add('dg-on'); }); }, 0);
+  }, true);
+
+  function hookData() {
+    if (!CFG.dataUrl || !window.jQuery) { return; }
+    jQuery(document).ajaxSuccess(function (e, xhr, st) {
+      var u = String((st && st.url) || '').split('?')[0];
+      if (u.indexOf(CFG.dataUrl) < 0) { return; }
+      var d = xhr && xhr.responseJSON;
+      if (!d && xhr && xhr.responseText) { try { d = JSON.parse(xhr.responseText); } catch (er) { d = null; } }
+      setTimeout(function () { renderData(d); }, 0);
+    });
+  }
+  function hookRD() {   // main report pages: keep the row_details of the report answer for the click popup
+    if (!window.jQuery) { return; }
+    jQuery(document).ajaxSuccess(function (e, xhr, st) {
+      var u = String((st && st.url) || '').split('?')[0];
+      if (u.indexOf('/get_collections_report_values/') < 0 && (!CFG.dataUrl || u.indexOf(CFG.dataUrl) < 0)) { return; }
+      var d = xhr && xhr.responseJSON;
+      if (!d && xhr && xhr.responseText) { try { d = JSON.parse(xhr.responseText); } catch (er) { d = null; } }
+      if (d && typeof d === 'object' && !d.error) { RD = d.row_details || null; }
+    });
+  }
+
+  /* ------------------------- popup: bills / entries of one line ------------------------- */
+  function modeHtml(mode) {   // 'Mixed (Cash, Bkash)' -> a 'Mixed' chip + one chip per mode, wrapping
+    var m = String(mode || '-'), x = m.match(/^Mixed \((.*)\)$/);
+    if (!x) { return '<span class="dg-m-mode">' + esc(m) + '</span>'; }
+    return '<div class="dg-m-modes"><span class="dg-m-mode mix">Mixed</span>' + x[1].split(/,\s*/).map(function (t) { return '<span class="dg-m-mode">' + esc(t) + '</span>'; }).join('') + '</div>';
+  }
+  function openModal(el) {
+    var k = el.getAttribute('data-k'), v = num(el.getAttribute('data-v')), sg = el.getAttribute('data-sg');
+    var list = (RD && RD[k]) || [];
+    var tot = sum(list.map(function (r) { return r.amt; }));
+    var isBill = /coll_amt|ref_amt|_refund|mobile_bank_coll|net_sub_total_coll_cash/.test(k);
+    var col = isBill ? 'Bill No' : 'No';
+    var m = document.getElementById('dgModal');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'dgModal'; m.className = 'dg-modal';
+      m.innerHTML = '<div class="dg-m-card" role="dialog" aria-modal="true"></div>';
+      document.body.appendChild(m);
+    }
+    var rows = list.map(function (r, i) {
+      return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(r.no) + '</b>' + (r.sub && r.sub !== r.no ? '<small>ID: ' + esc(r.sub) + '</small>' : '') + '</td><td class="c">' + esc(r.date) + '</td><td>' + esc(r.name) +
+        (r.note ? '<small>' + esc(r.note) + '</small>' : '') + '<div class="dg-m-mob">' + modeHtml(r.mode) + '</div></td><td class="m">' + modeHtml(r.mode) + '</td><td class="r"><b>' + fmt(r.amt) + '</b></td></tr>';
+    }).join('');
+    var diff = v !== null && list.length && Math.abs(tot - v) >= 0.01;
+    m.querySelector('.dg-m-card').innerHTML =
+      '<div class="dg-m-head"><div><small>' + esc(el.getAttribute('data-s')) + '</small><h3>' + signHtml(sg) + esc(el.getAttribute('data-l')) + '</h3></div>' +
+      '<div class="dg-m-amt ' + (sg === '-' ? 'out' : (sg === '+' ? 'in' : '')) + '"><small>Amount</small>' + fmt(v) + '</div>' +
+      '<button type="button" class="dg-m-x" aria-label="Close">&times;</button></div>' +
+      (list.length ? '<div class="dg-m-count">' + list.length + (isBill ? ' bill(s)' : ' entry(s)') + '</div>' +
+        '<div class="dg-m-body"><table class="dg-m-tbl"><thead><tr><th class="c">#</th><th>' + col + '</th><th class="c">Date</th><th>Name</th><th>Pay Mode</th><th class="r">Amount</th></tr></thead><tbody>' + rows +
+        '</tbody><tfoot><tr><td></td><td></td><td></td><td class="r">Total</td><td class="m"></td><td class="r">' + fmt(tot) + '</td></tr></tfoot></table></div>' +
+        (diff ? '<div class="dg-m-note">The list adds up to ' + fmt(tot) + ', the report shows ' + fmt(v) + '. An entry may have been changed after Day Close.</div>' : '')
+      : '<div class="dg-m-empty">' + (RD ? 'No list found for this line.' : 'List not ready yet. Please load the report again.') + '</div>');
+    m.classList.add('open');
+  }
+  function closeModal() { var m = document.getElementById('dgModal'); if (m) { m.classList.remove('open'); } }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) { return; }
+    if (e.target.id === 'dgModal' || e.target.closest('.dg-m-x')) { closeModal(); return; }
+    var el = e.target.closest('.dg-row.dg-click');
+    if (el) { openModal(el); }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeModal(); } });
+
+  function boot() { start(); hookData(); hookRD(); }
+
+  window.dgDescGrid = {render: function () { (CFG.acBox ? renderAcBox : renderMain)(); }, renderData: renderData, setRowDetails: function (x) { RD = x; }};
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
+})();
+</script>

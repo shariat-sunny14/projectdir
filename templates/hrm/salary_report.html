@@ -1,0 +1,1036 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<style>
+/* ═══════════════════════════════════════════════════
+   ROOT TOKENS
+═══════════════════════════════════════════════════ */
+:root {
+  --bg:             var(--tbc-f1f9f8, #f1f9f8);
+  --card:           #ffffff;
+  --card-alt:       var(--tbc-f8fdfc, #f8fdfc);
+  --border:         var(--tbc-e5f1f0, #e5f1f0);
+  --border-light:   var(--tbc-edf7f5, #edf7f5);
+
+  --blue:           var(--tbc-20c2ad, #20c2ad);
+  --blue-dim:       rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .08);
+  --blue-mid:       rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .15);
+  --blue-glow:      rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .20);
+
+  --green:          #16a34a;
+  --green-dim:      rgba(22,163,74,.08);
+
+  --red:            #dc2626;
+  --red-dim:        rgba(220,38,38,.08);
+
+  --amber:          #d97706;
+  --amber-dim:      rgba(217,119,6,.08);
+
+  --violet:         var(--tbc-23d6be, #23d6be);
+  --violet-dim:     rgba(var(--tbc-rgb-23d6be, 35, 214, 190), .08);
+
+  --teal:           var(--tbc-0891b2, #0891b2);
+  --teal-dim:       rgba(var(--tbc-rgb-0891b2, 8, 145, 178),.08);
+
+  /* ── bonus accent ───────────────────────────────── */
+  --pink:           #db2777;
+  --pink-dim:       rgba(219,39,119,.09);
+  --pink-mid:       rgba(219,39,119,.18);
+
+  --text-1:         var(--tbc-102926, #102926);
+  --text-2:         #475569;
+  --text-3:         #94a3b8;
+
+  --radius-sm:      6px;
+  --radius-md:      10px;
+  --radius-lg:      14px;
+  --radius-xl:      18px;
+  --shadow:         0 2px 12px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.04);
+  --shadow-md:      0 6px 24px rgba(0,0,0,.08);
+
+  --font:           'DM Sans', sans-serif;
+  --mono:           'DM Mono', monospace;
+}
+
+body { font-family: var(--font); background: var(--bg); color: var(--text-1); }
+
+/* ═══════════════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════════════ */
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(12px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ═══════════════════════════════════════════════════
+   PAGE HEADER
+═══════════════════════════════════════════════════ */
+.rpt-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+  animation: fadeUp .28s ease both;
+}
+.rpt-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 2px;
+}
+.rpt-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-1);
+  letter-spacing: -.4px;
+  margin: 0;
+}
+
+/* ═══════════════════════════════════════════════════
+   FILTER CARD
+═══════════════════════════════════════════════════ */
+.filter-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+  overflow: hidden;
+  animation: fadeUp .30s .04s ease both;
+}
+.filter-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card-alt);
+}
+.filter-head-icon {
+  width: 30px; height: 30px;
+  border-radius: 8px;
+  background: var(--blue-dim);
+  color: var(--blue);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.filter-head-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+.filter-body { padding: 18px 22px; }
+
+.f-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 5px;
+  display: block;
+}
+select.form-select,
+input.form-control {
+  background: var(--bg) !important;
+  border: 1.5px solid var(--border) !important;
+  color: var(--text-1) !important;
+  border-radius: var(--radius-sm) !important;
+  font-size: 13px !important;
+  font-family: var(--font) !important;
+  height: 38px !important;
+  box-shadow: none !important;
+  transition: border-color .15s, box-shadow .15s !important;
+}
+select.form-select:focus,
+input.form-control:focus {
+  border-color: var(--blue) !important;
+  box-shadow: 0 0 0 3px var(--blue-dim) !important;
+  background: var(--tb-card, #fff) !important;
+  outline: none !important;
+}
+
+.btn-generate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 20px;
+  background: var(--blue);
+  color: #fff;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all .18s;
+  box-shadow: 0 2px 8px var(--blue-glow);
+  white-space: nowrap;
+}
+.btn-generate:hover { background: var(--tbc-1ea997, #1ea997); transform: translateY(-1px); }
+.btn-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px; height: 38px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--text-3);
+  text-decoration: none;
+  transition: all .15s;
+  flex-shrink: 0;
+}
+.btn-reset:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+
+/* ═══════════════════════════════════════════════════
+   EMPTY STATE
+═══════════════════════════════════════════════════ */
+.empty-state {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow);
+  padding: 60px 24px;
+  text-align: center;
+  animation: fadeUp .30s .06s ease both;
+}
+.empty-icon {
+  width: 72px; height: 72px;
+  border-radius: 20px;
+  background: var(--blue-dim);
+  color: var(--blue);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 34px;
+  margin-bottom: 18px;
+}
+.empty-title { font-size: 17px; font-weight: 700; color: var(--text-1); margin-bottom: 6px; }
+.empty-sub   { font-size: 13px; color: var(--text-2); }
+
+/* ═══════════════════════════════════════════════════
+   KPI STAT CARDS  (5 cards: +Bonus)
+═══════════════════════════════════════════════════ */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+@media (max-width: 1024px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px)  { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.kpi-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: box-shadow .18s, transform .18s;
+  animation: fadeUp .32s ease both;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+}
+.kpi-card.kc-blue::before   { background: var(--blue); }
+.kpi-card.kc-green::before  { background: var(--green); }
+.kpi-card.kc-pink::before   { background: var(--pink); }
+.kpi-card.kc-red::before    { background: var(--red); }
+.kpi-card.kc-amber::before  { background: var(--amber); }
+
+.kpi-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.kpi-card:nth-child(1) { animation-delay:.06s; }
+.kpi-card:nth-child(2) { animation-delay:.10s; }
+.kpi-card:nth-child(3) { animation-delay:.13s; }
+.kpi-card:nth-child(4) { animation-delay:.16s; }
+.kpi-card:nth-child(5) { animation-delay:.19s; }
+
+.kpi-icon {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+.kpi-icon.blue   { background: var(--blue-dim);  color: var(--blue); }
+.kpi-icon.green  { background: var(--green-dim); color: var(--green); }
+.kpi-icon.pink   { background: var(--pink-dim);  color: var(--pink); }
+.kpi-icon.red    { background: var(--red-dim);   color: var(--red); }
+.kpi-icon.amber  { background: var(--amber-dim); color: var(--amber); }
+
+.kpi-val {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-1);
+  font-family: var(--mono);
+  line-height: 1.1;
+  letter-spacing: -.5px;
+}
+.kpi-val.kv-pink  { color: var(--pink); }
+.kpi-lbl {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+/* ═══════════════════════════════════════════════════
+   TOOLBAR
+═══════════════════════════════════════════════════ */
+.rpt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rpt-count-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: var(--blue-dim);
+  border: 1px solid var(--blue-mid);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blue);
+}
+.btn-print {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: all .15s;
+  box-shadow: var(--shadow);
+}
+.btn-print:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-dim); }
+
+/* ═══════════════════════════════════════════════════
+   EMPLOYEE REPORT CARD
+═══════════════════════════════════════════════════ */
+.emp-report-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+  overflow: hidden;
+  animation: fadeUp .34s ease both;
+}
+.emp-report-card:nth-child(odd)  { animation-delay: .06s; }
+.emp-report-card:nth-child(even) { animation-delay: .10s; }
+
+.emp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: var(--card-alt);
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.emp-avatar {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--blue) 0%, var(--tbc-1ea997, #1ea997) 100%);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.emp-meta-wrap { flex: 1; min-width: 0; }
+.emp-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-1);
+  line-height: 1.2;
+}
+.emp-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  flex-wrap: wrap;
+}
+.emp-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: var(--mono);
+  background: var(--blue-dim);
+  color: var(--blue);
+  border: 1px solid var(--blue-mid);
+}
+.emp-desig { font-size: 11.5px; color: var(--text-3); }
+
+/* head stats row */
+.emp-head-stats {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-align: right;
+  flex-wrap: wrap;
+}
+.emp-head-stat .stat-lbl {
+  font-size: 10px; font-weight: 600; color: var(--text-3);
+  text-transform: uppercase; letter-spacing: .06em;
+}
+.emp-head-stat .stat-val {
+  font-size: 14px; font-weight: 800;
+  font-family: var(--mono); letter-spacing: -.3px;
+}
+.stat-val.green { color: var(--green); }
+.stat-val.blue  { color: var(--blue); }
+.stat-val.pink  { color: var(--pink); }
+.stat-val.teal  { color: var(--teal); }
+
+.emp-head-stat + .emp-head-stat {
+  padding-left: 18px;
+  border-left: 1px solid var(--border);
+}
+
+/* ═══════════════════════════════════════════════════
+   PERIOD DIVIDER (Basic / Paid / Due) — Req #6
+═══════════════════════════════════════════════════ */
+.period-divider-row td {
+  padding: 0 !important;
+  border-bottom: none !important;
+}
+.period-divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 20px;
+  background: var(--teal-dim);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.pd-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--teal);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.pd-stat {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: var(--mono);
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pd-stat.pd-paid { color: var(--teal); }
+.pd-stat.pd-due  { color: var(--red); }
+.pd-stat.pd-clear{ color: var(--green); }
+
+/* ═══════════════════════════════════════════════════
+   TABLE
+═══════════════════════════════════════════════════ */
+.rpt-table-wrap { overflow-x: auto; }
+table.rpt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.rpt-table thead th {
+  padding: 10px 14px;
+  background: var(--tbc-f1f9f8, #f1f9f8);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+/* Bonus column header — pink tint */
+.rpt-table thead th.th-bonus {
+  color: var(--pink);
+  background: var(--pink-dim);
+}
+.rpt-table thead th:first-child { padding-left: 20px; }
+.rpt-table thead th:last-child  { padding-right: 20px; }
+
+.rpt-table tbody tr {
+  border-bottom: 1px solid var(--border-light);
+  transition: background .12s;
+}
+.rpt-table tbody tr:last-child { border-bottom: none; }
+.rpt-table tbody tr:hover { background: var(--blue-dim); }
+
+.rpt-table td {
+  padding: 11px 14px;
+  vertical-align: middle;
+  color: var(--text-1);
+}
+.rpt-table td:first-child { padding-left: 20px; }
+.rpt-table td:last-child  { padding-right: 20px; }
+
+/* Period */
+.period-cell .period-main { font-weight: 700; font-size: 13px; }
+.period-cell .period-sub  { font-size: 10.5px; color: var(--text-3); margin-top: 1px; }
+
+/* Type pill */
+.type-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.pill-monthly   { background: var(--blue-dim);   color: var(--blue);   border-color: var(--blue-mid); }
+.pill-advance   { background: var(--amber-dim);  color: var(--amber);  border-color: rgba(217,119,6,.2); }
+.pill-bonus     { background: var(--green-dim);  color: var(--green);  border-color: rgba(22,163,74,.2); }
+.pill-incentive { background: var(--violet-dim); color: var(--violet); border-color: rgba(var(--tbc-rgb-23d6be, 35, 214, 190), .2); }
+.pill-allowance { background: var(--teal-dim);   color: var(--teal);   border-color: rgba(var(--tbc-rgb-0891b2, 8, 145, 178),.2); }
+.pill-other     { background: #f3f4f6;           color: var(--text-2); border-color: var(--border); }
+
+/* Amount cells */
+.amt        { font-family: var(--mono); font-weight: 600; font-size: 12.5px; }
+.amt-green  { color: var(--green); font-weight: 700; }
+.amt-red    { color: var(--red); }
+.amt-pink   { color: var(--pink); font-weight: 700; }
+.amt-muted  { color: var(--text-3); font-size: 11.5px; }
+
+/* Bonus cell: gift icon + amount */
+.bonus-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--pink);
+  white-space: nowrap;
+}
+.bonus-cell i { font-size: 13px; }
+.bonus-cell.zero {
+  color: var(--text-3);
+  font-weight: 500;
+}
+
+/* Allowance breakdown chip */
+.allow-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-3);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px 7px;
+}
+
+/* Action button */
+.btn-edit-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  background: transparent;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-family: var(--font);
+  text-decoration: none;
+  transition: all .15s;
+}
+.btn-edit-sm:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: var(--blue-dim);
+}
+
+/* ═══════════════════════════════════════════════════
+   GRAND TOTAL CARD  (4 cells: +Bonus)
+═══════════════════════════════════════════════════ */
+.grand-total-card {
+  background: var(--card);
+  border: 2px solid var(--blue);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 4px 24px var(--blue-glow);
+  overflow: hidden;
+  margin-bottom: 24px;
+  animation: fadeUp .36s .12s ease both;
+}
+.grand-total-head {
+  padding: 12px 24px;
+  background: var(--blue);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: .02em;
+}
+.grand-total-body {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+@media (max-width: 768px) { .grand-total-body { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .grand-total-body { grid-template-columns: 1fr; } }
+
+.grand-cell {
+  padding: 22px 24px;
+  text-align: center;
+  border-right: 1px solid var(--border);
+}
+.grand-cell:last-child { border-right: none; }
+
+.grand-cell-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--text-3);
+  margin-bottom: 6px;
+}
+.grand-cell-val {
+  font-family: var(--mono);
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -.5px;
+  line-height: 1;
+}
+.gcv-gross { color: var(--text-1); }
+.gcv-bonus { color: var(--pink); }
+.gcv-ded   { color: var(--red); }
+.gcv-net   { color: var(--blue); }
+
+.grand-cell.bonus-cell-grand {
+  background: var(--pink-dim);
+  border-color: var(--pink-mid);
+}
+
+/* ═══════════════════════════════════════════════════
+   PRINT
+═══════════════════════════════════════════════════ */
+@media print {
+  .no-print { display: none !important; }
+  body { background: var(--tb-card, #fff); }
+  .emp-report-card, .grand-total-card, .filter-card, .kpi-card {
+    box-shadow: none !important;
+    border: 1px solid #ccc !important;
+    animation: none !important;
+  }
+  .rpt-table tbody tr:hover { background: transparent; }
+  .grand-total-body { grid-template-columns: repeat(4,1fr) !important; }
+}
+</style>
+{% endblock %}
+
+{% block body %}
+
+<!-- ── Page Header ─────────────────────────────────── -->
+<div class="rpt-header no-print" style="margin-top: 1rem;">
+  <div>
+    <div class="rpt-eyebrow">Human Resource Management</div>
+    <h1 class="rpt-title">Salary Report</h1>
+  </div>
+</div>
+
+<!-- ── Filter Card ─────────────────────────────────── -->
+<div class="filter-card no-print">
+  <div class="filter-head">
+    <div class="filter-head-icon"><i class='bx bx-filter-alt'></i></div>
+    <span class="filter-head-title">Report Filters</span>
+  </div>
+  <div class="filter-body">
+    <form method="get">
+      <div class="row g-3 align-items-end">
+        <div class="col-6 col-md-2">
+          <label class="f-label">Organization</label>
+          {{ form.org_id }}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="f-label">Branch</label>
+          {{ form.branch_id }}
+        </div>
+        <div class="col-12 col-md-3">
+          <label class="f-label">Employee</label>
+          {{ form.emp_id }}
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="f-label">Year</label>
+          {{ form.salary_year }}
+        </div>
+        <div class="col-6 col-md-1">
+          <label class="f-label">Month</label>
+          {{ form.salary_month }}
+        </div>
+        <div class="col-12 col-md-2">
+          <label class="f-label" style="visibility:hidden;">Action</label>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn-generate flex-fill">
+              <i class='bx bx-search-alt'></i> Generate
+            </button>
+            <a href="{% url 'hrm:salary_report' %}" class="btn-reset" title="Reset filters">
+              <i class='bx bx-x'></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════
+     EMPTY — no filter applied
+══════════════════════════════════════════════════ -->
+{% if not has_filter %}
+<div class="empty-state">
+  <div class="empty-icon"><i class='bx bx-bar-chart-alt-2'></i></div>
+  <div class="empty-title">Select filters to generate the report</div>
+  <div class="empty-sub">Use Year, Month, Employee or Branch filters above to view grouped salary data.</div>
+</div>
+
+
+{% else %}
+<!-- ══════════════════════════════════════════════════
+     HAS FILTER
+══════════════════════════════════════════════════ -->
+
+{% if totals.total_entries %}
+
+<!-- ── KPI Cards ── -->
+<div class="kpi-grid">
+
+  <div class="kpi-card kc-blue">
+    <div class="kpi-icon blue"><i class='bx bx-group'></i></div>
+    <div>
+      <div class="kpi-val">{{ report_data|length }}</div>
+      <div class="kpi-lbl">Employees</div>
+    </div>
+  </div>
+
+  <div class="kpi-card kc-green">
+    <div class="kpi-icon green"><i class='bx bx-money-withdraw'></i></div>
+    <div>
+      <div class="kpi-val">৳{{ totals.total_gross|floatformat:0 }}</div>
+      <div class="kpi-lbl">Total Gross</div>
+    </div>
+  </div>
+
+  <div class="kpi-card kc-pink">
+    <div class="kpi-icon pink"><i class='bx bx-gift'></i></div>
+    <div>
+      <div class="kpi-val kv-pink">৳{{ totals.total_bonus|floatformat:0 }}</div>
+      <div class="kpi-lbl">Total Bonus</div>
+    </div>
+  </div>
+
+  <div class="kpi-card kc-red">
+    <div class="kpi-icon red"><i class='bx bx-minus-circle'></i></div>
+    <div>
+      <div class="kpi-val">৳{{ totals.total_deduction|floatformat:0 }}</div>
+      <div class="kpi-lbl">Deductions</div>
+    </div>
+  </div>
+
+  <div class="kpi-card kc-amber">
+    <div class="kpi-icon amber"><i class='bx bx-wallet'></i></div>
+    <div>
+      <div class="kpi-val">৳{{ totals.total_net|floatformat:0 }}</div>
+      <div class="kpi-lbl">Net Payable</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toolbar -->
+<div class="rpt-toolbar no-print">
+  <div class="rpt-count-badge">
+    <i class='bx bx-file'></i>
+    {{ totals.total_entries }} entr{% if totals.total_entries == 1 %}y{% else %}ies{% endif %}
+    across {{ report_data|length }} employee{% if report_data|length != 1 %}s{% endif %}
+  </div>
+  <button onclick="window.print()" class="btn-print">
+    <i class='bx bx-printer'></i> Print Report
+  </button>
+</div>
+
+
+<!-- ── Employee Report Cards ──────────────────────── -->
+{% for row in report_data %}
+<div class="emp-report-card">
+
+  <!-- Card Header -->
+  <div class="emp-card-head">
+    <div class="emp-avatar"><i class='bx bx-user'></i></div>
+    <div class="emp-meta-wrap">
+      <div class="emp-name">{{ row.employee.full_name }}</div>
+      <div class="emp-meta">
+        <span class="emp-badge">{{ row.employee.emp_code }}</span>
+        {% if row.employee.designation %}
+          <span class="emp-desig">{{ row.employee.designation }}</span>
+        {% endif %}
+        {% if row.employee.department %}
+          <span class="emp-desig" style="color:var(--text-3);">· {{ row.employee.department }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Employee summary stats: Entries / Basic / Gross / Bonus / Net -->
+    <div class="emp-head-stats">
+      <div class="emp-head-stat">
+        <div class="stat-lbl">Entries</div>
+        <div class="stat-val blue">{{ row.count }}</div>
+      </div>
+      <div class="emp-head-stat">
+        <div class="stat-lbl">Basic Salary</div>
+        <div class="stat-val teal">৳{{ row.employee.basic_salary|floatformat:0 }}</div>
+      </div>
+      <div class="emp-head-stat">
+        <div class="stat-lbl">Gross</div>
+        <div class="stat-val" style="color:var(--text-1);">৳{{ row.total_gross|floatformat:0 }}</div>
+      </div>
+      <div class="emp-head-stat">
+        <div class="stat-lbl">Bonus</div>
+        <div class="stat-val pink">৳{{ row.total_bonus|floatformat:0 }}</div>
+      </div>
+      <div class="emp-head-stat">
+        <div class="stat-lbl">Net Pay</div>
+        <div class="stat-val green">৳{{ row.total_net|floatformat:2 }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table — grouped by period, each period preceded by a
+       Basic / Paid / Due divider (Req #6) -->
+  <div class="rpt-table-wrap">
+    <table class="rpt-table">
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th>Type</th>
+          <th>Basic</th>
+          <th>Allowances</th>
+          <th>Gross</th>
+          <th class="th-bonus"><i class='bx bx-gift' style="vertical-align:middle;margin-right:2px;"></i>Bonus</th>
+          <th>Deduction</th>
+          <th>Net Salary</th>
+          <th>Mode</th>
+          <th>Pay Date</th>
+          <th class="no-print"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for period in row.periods %}
+
+        <!-- Period Basic / Paid / Due divider -->
+        <tr class="period-divider-row">
+          <td colspan="11">
+            <div class="period-divider">
+              <span class="pd-title">
+                <i class='bx bx-calendar'></i>
+                {{ period.month_name }} {{ period.year }}
+              </span>
+              <span class="pd-stat">Basic Cap: ৳{{ period.basic_cap|floatformat:2 }}</span>
+              <span class="pd-stat pd-paid">Paid: ৳{{ period.paid|floatformat:2 }}</span>
+              {% if period.due > 0 %}
+                <span class="pd-stat pd-due">
+                  <i class='bx bx-error-circle'></i>
+                  Due: ৳{{ period.due|floatformat:2 }}
+                </span>
+              {% else %}
+                <span class="pd-stat pd-clear">
+                  <i class='bx bx-check-circle'></i>
+                  Fully Paid
+                </span>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+
+        {% for s in period.entries %}
+        <tr>
+
+          <td>
+            <div class="period-cell">
+              <div class="period-main">{{ s.month_name }} {{ s.salary_year }}</div>
+              {% if s.remarks %}
+              <div class="period-sub">{{ s.remarks|truncatechars:28 }}</div>
+              {% endif %}
+            </div>
+          </td>
+
+          <td>
+            {% if s.salary_type == 'monthly' %}
+              <span class="type-pill pill-monthly">{{ s.get_salary_type_display }}</span>
+            {% elif s.salary_type == 'advance' %}
+              <span class="type-pill pill-advance">{{ s.get_salary_type_display }}</span>
+            {% elif s.salary_type == 'bonus' %}
+              <span class="type-pill pill-bonus">{{ s.get_salary_type_display }}</span>
+            {% elif s.salary_type == 'incentive' %}
+              <span class="type-pill pill-incentive">{{ s.get_salary_type_display }}</span>
+            {% elif s.salary_type == 'allowance' %}
+              <span class="type-pill pill-allowance">{{ s.get_salary_type_display }}</span>
+            {% else %}
+              <span class="type-pill pill-other">{{ s.get_salary_type_display }}</span>
+            {% endif %}
+          </td>
+
+          <td><span class="amt">৳{{ s.basic_amount|floatformat:2 }}</span></td>
+
+          <td>
+            <span class="allow-chip">
+              H:{{ s.house_rent|floatformat:0 }}
+              M:{{ s.medical_allowance|floatformat:0 }}
+              T:{{ s.transport_allowance|floatformat:0 }}
+              O:{{ s.other_allowance|floatformat:0 }}
+            </span>
+          </td>
+
+          <td><span class="amt">৳{{ s.gross_salary|floatformat:2 }}</span></td>
+
+          <td>
+            {% if s.bonus and s.bonus > 0 %}
+              <span class="bonus-cell">
+                <i class='bx bx-gift'></i>
+                ৳{{ s.bonus|floatformat:2 }}
+              </span>
+            {% else %}
+              <span class="bonus-cell zero">—</span>
+            {% endif %}
+          </td>
+
+          <td><span class="amt amt-red">-৳{{ s.total_deduction|floatformat:2 }}</span></td>
+          <td><span class="amt amt-green">৳{{ s.net_salary|floatformat:2 }}</span></td>
+
+          <td>
+            <span style="font-size:12px; color:var(--text-2);">{{ s.get_payment_mode_display }}</span>
+          </td>
+          <td>
+            <span style="font-size:12px; font-family:var(--mono); color:var(--text-3);">
+              {{ s.payment_date|date:"d M Y"|default:"—" }}
+            </span>
+          </td>
+
+          <td class="no-print">
+            <a href="{% url 'hrm:salary_edit' s.pk %}" class="btn-edit-sm">
+              <i class='bx bx-edit-alt'></i> Edit
+            </a>
+          </td>
+
+        </tr>
+        {% endfor %}
+        {% endfor %}
+      </tbody>
+
+      <!-- Employee subtotal row -->
+      <tfoot>
+        <tr>
+          <td colspan="4" class="tfoot-label" style="text-align:right;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);font-weight:700;">Employee Subtotal</td>
+          <td><span class="amt">৳{{ row.total_gross|floatformat:2 }}</span></td>
+          <td>
+            <span class="amt amt-pink">
+              {% if row.total_bonus and row.total_bonus > 0 %}
+                <i class='bx bx-gift' style="font-size:12px;vertical-align:middle;"></i>
+                ৳{{ row.total_bonus|floatformat:2 }}
+              {% else %}
+                <span class="amt-muted">—</span>
+              {% endif %}
+            </span>
+          </td>
+          <td><span class="amt amt-red">-৳{{ row.total_deduction|floatformat:2 }}</span></td>
+          <td><span class="amt amt-green">৳{{ row.total_net|floatformat:2 }}</span></td>
+          <td colspan="3"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+</div>
+{% endfor %}
+
+
+<!-- ── Grand Total Card (4 cells) ─────────────────── -->
+<div class="grand-total-card">
+  <div class="grand-total-head">
+    <i class='bx bx-calculator' style="font-size:19px;"></i>
+    Grand Total Summary — All Employees
+  </div>
+  <div class="grand-total-body">
+
+    <div class="grand-cell">
+      <div class="grand-cell-label">Total Gross Salary</div>
+      <div class="grand-cell-val gcv-gross">৳{{ totals.total_gross|floatformat:2 }}</div>
+    </div>
+
+    <div class="grand-cell bonus-cell-grand">
+      <div class="grand-cell-label" style="color:var(--pink);">
+        <i class='bx bx-gift' style="vertical-align:middle;margin-right:3px;font-size:12px;"></i>
+        Total Bonus
+      </div>
+      <div class="grand-cell-val gcv-bonus">৳{{ totals.total_bonus|floatformat:2 }}</div>
+    </div>
+
+    <div class="grand-cell">
+      <div class="grand-cell-label">Total Deductions</div>
+      <div class="grand-cell-val gcv-ded">-৳{{ totals.total_deduction|floatformat:2 }}</div>
+    </div>
+
+    <div class="grand-cell">
+      <div class="grand-cell-label">Grand Net Payable</div>
+      <div class="grand-cell-val gcv-net">৳{{ totals.total_net|floatformat:2 }}</div>
+    </div>
+
+  </div>
+</div>
+
+
+{% else %}
+<!-- No records for filter -->
+<div class="empty-state">
+  <div class="empty-icon" style="background:var(--amber-dim); color:var(--amber);">
+    <i class='bx bx-search-alt-2'></i>
+  </div>
+  <div class="empty-title">No records found</div>
+  <div class="empty-sub">No salary entries match the selected filters. Try adjusting the year, month or employee.</div>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

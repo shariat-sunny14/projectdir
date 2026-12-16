@@ -1,0 +1,439 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'sales_coll_report_style/css/sales_coll_report_style.css' %}">
+{% include 'report_print/pdf_assets.html' %}
+{# TBOX premium summary table #}
+<link rel="stylesheet" href="{% static 'report_print/css/tbox_summary_table.css' %}">
+<style>
+    /* Due report filter bar: all filters + buttons share one line and shrink to fit the screen */
+    #dueFilter.date_range-body { width: 100% !important; margin: 0; }
+    #dueFilter .date_range-element { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.4rem; width: 100%; padding: 0; }
+    #dueFilter .date_range-element > .row { flex: 1 1 0; width: auto !important; min-width: 0; margin: 0; flex-wrap: nowrap; }
+    #dueFilter .date_range-element > .row:first-child { flex-grow: 1.5; }
+    #dueFilter .date_range-element > .row > .col-auto { flex: 0 0 auto; width: auto; padding-right: 0.3rem; }
+    #dueFilter .date_range-element > .row > div:not(.col-auto) { flex: 1 1 0; width: auto; min-width: 0; padding-left: 0; }
+    #dueFilter .col-form-label { white-space: nowrap; }
+    #dueFilter .date_range-element > .col-report-Btn { flex: 0 0 auto; width: auto !important; }
+    #dueFilter .col-report-Btn .col-auto { display: flex; gap: 0.3rem; white-space: nowrap; }
+    #dueFilter .col-report-Btn .btn { margin-right: 0 !important; }
+</style>
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<!-- loader start -->
+<div class="loader"></div>
+<!-- loader end -->
+<main>
+    <section>
+        <div class="container-fluid">
+            <!-- Main Heading -->
+            <div class="row">
+                <div class="col col-md-4 col-md-6 dashboar-head tb-head">
+                    <div class="d-sm-flex align-items-center mb-2" style="height: 2rem;">
+                        <i class='bx bx-spreadsheet text-success req-head-icon'></i>
+                        <h1 class="h3 text-success req-head"><span class="tb-eyebrow">Reports</span>Due Reports<span class="tb-page-sub">Outstanding dues by client and invoice</span></h1>
+                        <!--  -->
+                        <div style="position: absolute; right: 2rem;">
+                            <!--  -->
+                            {% if billingBtn_access %}
+                            <button type="button" onClick="navigateTo('/item_pos_billing/')"
+                                class="btn btn-success bg-gradient col-ms-3 text-white btn-xs item_payment_btn"
+                                style="display: flex; font-size: 0.8rem; font-weight: bolder; box-shadow: 4px 5px 10px 0px #43507e; border-radius: 0.7rem; border: 1.5px solid #fff; height: 1.7rem; padding: 0.5rem 1.3rem; flex-direction: row; flex-wrap: nowrap; align-items: center;">
+                                Billing
+                            </button>
+                            {% endif %}
+                            <!--  -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--  -->
+    <section>
+        <div class="card" style="align-items: start; margin-bottom: 0.5rem;">
+            <div class="card-body col-sm-12">
+                <div class="report-filter">
+                    <!-- Date Range Filter -->
+                    <div class="date-range">
+                        <div id="dueFilter" class="row date_range-body col-sm-range" style="display:flex; font-size: 0.8rem;">
+                            <div class="date_range-element col-sm-12" style="display:flex">
+                                <!--  -->
+                                <div class="row g-3 col-sm-4 align-items-center">
+                                    <div class="col-auto">
+                                        <label for="id_filter_org" class="col-form-label">Org :</label>
+                                    </div>
+                                    <div class="col-sm-9">
+                                        <select id="id_filter_org" name="filter_org"
+                                            class="form-select item_inputbox store_Selectbox"
+                                            aria-label="Default select example">
+                                            {% for org in org_list %}
+                                            <option id="{{org.org_id}}" value="{{org.org_id}}">
+                                                {{org.org_name}}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                <!--  -->
+                                <div class="row g-3 col-sm-3 align-items-center">
+                                    <div class="col-auto">
+                                        <label for="id_filter_branch" class="col-form-label">Branch :</label>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        <select id="id_filter_branch" name="filter_branch"
+                                            class="form-select item_inputbox store_Selectbox"
+                                            aria-label="Default select example">
+                                            <!--  -->
+                                        </select>
+                                    </div>
+                                </div>
+                                <!-- customer type: register / non register (walk-in) -->
+                                <div class="row g-3 col-sm-3 align-items-center">
+                                    <div class="col-auto">
+                                        <label for="id_customer_type" class="col-form-label">Customer :</label>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        <select id="id_customer_type" name="customer_type"
+                                            class="form-select item_inputbox store_Selectbox"
+                                            aria-label="Customer type">
+                                            <option value="all" selected>All</option>
+                                            <option value="register">Register</option>
+                                            <option value="non_register">Non Register</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <!--  -->
+                                <!-- from to date -->
+                                <div class="row g-3 col-sm-3 align-items-center">
+                                    <div class="col-auto">
+                                        <label for="start_from" class="col-form-label">From :</label>
+                                    </div>
+                                    <div class="col-sm-9">
+                                        <input type="text" class="form-control item_inputbox datepicker" id="start_from"
+                                            name="start_from" autocomplete="off" required>
+                                    </div>
+                                </div>
+                                <!--  -->
+                                <div class="row g-3 col-sm-3 align-items-center">
+                                    <div class="col-auto">
+                                        <label for="end_from" class="col-form-label">To :</label>
+                                    </div>
+                                    <div class="col-sm-9">
+                                        <input type="text" class="form-control item_inputbox datepicker" id="end_from"
+                                            name="end_from" autocomplete="off" required>
+                                    </div>
+                                </div>
+                                <!-- from to date -->
+                                <!--  -->
+                                <div class="row g-3 col-report-Btn align-items-center">
+                                    <div class="col-auto">
+                                        <button type="button" class="btn btn-primary invBtn btn-xs text-white duesDtlsReport">
+                                            Details
+                                        </button>
+                                        <button id="generatePDF" class="btn btn-warning invBtn btn-xs text-white"
+                                            style="margin-right: 0.5rem;">
+                                            PDF
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--  -->
+    <!-- containt start -->
+    <section>
+        <div class="card">
+            <div class="card-body" style="padding: 0.2rem 0.2rem;">
+                <div class="col-xl-12">
+                    <form action="" method="">
+                        <div class="table-body">
+                            <table id="dueTB" class="table tb-sum tb-sum-n6" style="width: 100%;">
+                                <thead class="text-center table-header">
+                                    <tr style="border-style: hidden!important;">
+                                        <th style="text-align:center; vertical-align: middle;" rowspan="2">SL</th>
+                                        <th style="text-align:center; vertical-align: middle;" rowspan="2">Inv No</th>
+                                        <th style="text-align:center; vertical-align: middle;" rowspan="2">Inv Date</th>
+                                        <th style="text-align:center; vertical-align: middle;" rowspan="2">Name</th>
+                                        <th style="text-align:center; vertical-align: middle;" rowspan="2">Mobile</th>
+                                        <th style="text-align:center;">Total Bill</th>
+                                        <th style="text-align:center;">C. Cost</th>
+                                        <th style="text-align:center;">Dis.</th>
+                                        <th style="text-align:center;">VAT Tax</th>
+                                        <th style="text-align:center;">Cancel</th>
+                                        <th style="text-align:center;">Net Bill</th>
+                                        <th style="text-align:center;">Collection</th>
+                                        <th style="text-align:center;">Due Coll.</th>
+                                        <th style="text-align:center;">Tot. Coll.</th>
+                                        <th style="text-align:center;">Refund Amt.</th>
+                                        <th style="text-align:center;">Net Coll.</th>
+                                        <th style="text-align:center;">Total Dues</th>
+                                    </tr>
+                                    <tr style="border-style: hidden!important;">
+                                        <th style="text-align:center;">(A)</th>
+                                        <th style="text-align:center;">(B)</th>
+                                        <th style="text-align:center;">(C)</th>
+                                        <th style="text-align:center;">(D)</th>
+                                        <th style="text-align:center;">(E)</th>
+                                        <th style="text-align:center;">(A+B+D)-(C+E) (F)</th>
+                                        <th style="text-align:center;">(G)</th>
+                                        <th style="text-align:center;">(H)</th>
+                                        <th style="text-align:center;">(G+H) (I)</th>
+                                        <th style="text-align:center;">(J)</th>
+                                        <th style="text-align:center;">(I-J) (K)</th>
+                                        <th style="text-align:center;">(F-K)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="table-body-row">
+                                    <!--  -->
+                                    
+                                </tbody>
+                            </table>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- containt end  -->
+    <script>
+        $(function () {
+            $(document).on('click', '.duesDtlsReport', function (e) {
+                e.preventDefault();
+                
+                var OrgId = $('#id_filter_org').val();
+                var branchId = $('#id_filter_branch').val();
+                var startFrom = $('#start_from').val();
+                var endFrom = $('#end_from').val();
+                var customerType = $('#id_customer_type').val() || 'all';
+                
+                // Correct the query string construction
+                var colldtlsReportUrl = "{% url 'dues_details_reports' %}" + 
+                    "?org_id=" + encodeURIComponent(OrgId) +
+                    "&branch_id=" + encodeURIComponent(branchId) +
+                    "&start_from=" + encodeURIComponent(startFrom) +
+                    "&end_from=" + encodeURIComponent(endFrom) +
+                    "&customer_type=" + encodeURIComponent(customerType);
+                
+                window.open(colldtlsReportUrl, '_blank');
+            });
+        });
+
+        $(document).ready(function() {
+            // Function to update table with data from API response
+            function updateTable(data) {
+                var tbody = $('#dueTB tbody');
+                tbody.empty(); // Clear existing table rows
+                
+                // Iterate over data and append rows to the table body
+                $.each(data.combined_data, function(index, item) {
+                    var row = '<tr style="border-style: hidden!important;">' +
+                        '<td style="text-align:center;">' + (index + 1) + '</td>' +
+                        '<td style="text-align:center;">' + item.invoice + '</td>' +
+                        '<td style="text-align:center;">' + item.invoice_date + '</td>' +
+                        '<td style="text-align:left;">' + (item.customer_name || '') + '</td>' +
+                        '<td style="text-align:center;">' + (item.mobile_number || '') + '</td>' +
+                        '<td style="text-align:center;">' + item.total_sales + '</td>' +
+                        '<td style="text-align:center;">' + item.total_cost_amt + '</td>' +
+                        '<td style="text-align:center;">' + item.total_discount_sum + '</td>' +
+                        '<td style="text-align:center;">' + item.grand_vat_tax + '</td>' +
+                        '<td style="text-align:center;">' + item.grand_cancel_amt + '</td>' +
+                        '<td style="text-align:center;">' + item.total_net_bill + '</td>' +
+                        '<td style="text-align:center;">' + item.total_collection_amt + '</td>' +
+                        '<td style="text-align:center;">' + item.total_due_collection_amt + '</td>' +
+                        '<td style="text-align:center;">' + item.grand_collection + '</td>' +
+                        '<td style="text-align:center;">' + item.total_refund_collection_amt + '</td>' +
+                        '<td style="text-align:center;">' + item.total_net_collection + '</td>' +
+                        '<td style="text-align:center;">' + item.total_dues + '</td>' +
+                        '</tr>';
+                    tbody.append(row);
+                });
+                
+                // Add another row for total values
+                var totalRow = '<tr>' +
+                    '<td style="text-align:right; font-size: 0.75rem; font-weight: bold;" colspan="5">Total:</td>' +
+                    '<td style="text-align:center; font-size: 0.75rem; font-weight: bold;">' + data.all_total_sales + '</td>' +
+                    '<td style="text-align:center; font-size: 0.75rem; font-weight: bold;">' + data.grand_total_cost_amt + '</td>' +
+                    '<td style="text-align:center; font-size: 0.75rem; font-weight: bold;">' + data.all_total_discount_sum + '</td>' +
+                    '<td style="text-align:center; font-size: 0.75rem; font-weight: bold;">' + data.all_grand_vat_tax + '</td>' +
+                    '<td style="text-align:center; font-size: 0.75rem; font-weight: bold;">' + data.all_grand_cancel_amt + '</td>' +
+                    '<td style="text-align:center; font-size: 0.75rem; font-weight: bold;">' + data.all_total_net_bill + '</td>' +
+                    '<td style="text-align:center; font-size: 0.75rem; font-weight: bold;">' + data.grand_total_collection + '</td>' +
+                    '<td style="text-align:center; font-size: 0.75rem; font-weight: bold;">' + data.grand_total_due_collection + '</td>' +
+                    '<td style="text-align:center; font-size: 0.75rem; font-weight: bold;">' + data.total_grand_collection + '</td>' +
+                    '<td style="text-align:center; font-size: 0.75rem; font-weight: bold;">' + data.grand_total_refund_collection + '</td>' +
+                    '<td style="text-align:center; font-size: 0.75rem; font-weight: bold;">' + data.grand_total_net_collection + '</td>' +
+                    '<td style="text-align:center; font-size: 0.75rem; font-weight: bold;">' + data.grand_total_dues + '</td>' +
+                    '</tr>';
+                tbody.append(totalRow);
+            }
+        
+            // Function to make AJAX request and update table
+            function fetchDataAndPopulateTable(startFrom, endFrom, filterOrg, filterBranch) {
+                // Make AJAX request to collectionsReportAPI
+                $.ajax({
+                    url: '/get_dues_invoice_values/', // Adjust the URL based on your project setup
+                    type: 'POST',
+                    dataType: 'json',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}' // Ensure that csrf_token is replaced with the actual CSRF token value
+                    },
+                    data: {
+                        start_from: startFrom,
+                        end_from: endFrom,
+                        org_id: filterOrg,
+                        branch_id: filterBranch,
+                        customer_type: $('#id_customer_type').val() || 'all',
+                    },
+                    success: function(response) {
+                        // Call updateTable function with API response data
+                        updateTable(response);
+                    },
+                    error: function(xhr, status, error) {
+                        console.error(xhr.responseText);
+                    }
+                });
+            }
+        
+            // Set today's date as the default value for start_from and end_from inputs
+            var today = new Date();
+            var formattedDate = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2);
+            $('#start_from').val(formattedDate);
+            $('#end_from').val(formattedDate);
+        
+            // Fetch and populate table on page load with today's date
+            fetchDataAndPopulateTable(formattedDate, formattedDate);
+        
+            // Add event listeners for date input changes
+            $('#start_from, #end_from, #id_filter_org, #id_filter_branch, #id_customer_type').change(function() {
+                // Get the values of start_from and end_from when date inputs change
+                var startFrom = $('#start_from').val();
+                var endFrom = $('#end_from').val();
+                var filterOrg = $('#id_filter_org').val();
+                var filterBranch = $('#id_filter_branch').val();
+        
+                // Fetch and populate table with updated date range
+                fetchDataAndPopulateTable(startFrom, endFrom, filterOrg, filterBranch);
+            });
+        });
+
+        // get branch option org wise
+        $(document).ready(function () {
+            // Initial population of branch options based on the selected organization
+            updateBranchOptionsfilter();
+
+            // Event listener for the change event on #id_filter_org
+            $('#id_filter_org').change(function () {
+                updateBranchOptionsfilter();
+            });
+
+            function updateBranchOptionsfilter() {
+                // Get the selected organization ID
+                var selectedFilterOrgId = $('#id_filter_org').val();
+
+                // Make an AJAX request to get branch options based on the selected organization
+                $.ajax({
+                    url: '/get_branch_options/',
+                    method: 'GET',
+                    data: { org_id: selectedFilterOrgId },
+                    success: function (data) {
+                        // Clear existing options
+                        $('#id_filter_branch').empty();
+
+                        // Add fetched branch options
+                        $.each(data.branch_list, function (index, branch) {
+                            $('#id_filter_branch').append('<option value="' + branch.branch_id + '">' + branch.branch_name + '</option>');
+                        });
+
+                        // Trigger change event for #id_filter_branch to automatically update its value
+                        $('#id_filter_branch').trigger('change');
+                    },
+                    error: function (error) {
+                        console.error('Error fetching branch options:', error);
+                    }
+                });
+            }
+        });
+
+
+        // loader scrt
+        window.addEventListener("load", () => {
+            const loader = document.querySelector(".loader");
+
+            loader.classList.add("loader-hidden");
+
+            loader.addEventListener("transitionend", () => {
+                // document.body.removeChild("loader");
+            });
+        });
+
+        $(document).ready(function () {
+            let companyInfo;
+            // Make Ajax request to get user information
+            $.ajax({
+                type: 'GET',
+                url: '/get_user_org_informations/',  // URL mapped in your Django urlpatterns
+                success: function (response) {
+                    companyInfo = response;
+                },
+                error: function (error) {
+                    console.error('Error fetching user information:', error);
+                }
+            });
+
+
+            //======================================  XX  Report  XX    ==================================
+            //<!-- report js code -->
+            // Event listener for the Generate PDF button
+            $('#generatePDF').on('click', function () {
+                // TBOX shared report layout: static/report_print/js/tbox_report.js
+                const doc = new jsPDF('landscape');
+                const start_from = $('#start_from').val();
+                const end_from = $('#end_from').val();
+                const customer_type = $('#id_customer_type option:selected').text().trim() || 'All';
+                TboxPdf.report(doc, companyInfo, {
+                    title: customer_type === 'All' ? 'Due Report' : 'Due Report (' + customer_type + ')',
+                    sub: 'From ' + start_from + ' To ' + end_from,
+                    bar: [
+                        ['Organization', $('#id_filter_org option:selected').text().trim()],
+                        ['Branch', $('#id_filter_branch option:selected').text().trim()],
+                        ['Customer', customer_type],
+                        ['Period', start_from + ' to ' + end_from]
+                    ],
+                    table: {
+                        html: document.getElementById('dueTB'),
+                        styles: { fontSize: 7.5 },
+                        columnStyles: {
+                            // 0 SL, 1 Inv No, 2 Inv Date, 3 Name, 4 Mobile, 5..15 amounts, 16 Total Dues
+                            0: { halign: 'center' },
+                            1: { halign: 'center' },
+                            2: { halign: 'center' },
+                            3: { cellWidth: 34, halign: 'left' },
+                            4: { halign: 'center' },
+                            5: { halign: 'center' },
+                            6: { halign: 'center' },
+                            7: { halign: 'center' },
+                            8: { halign: 'center' },
+                            9: { halign: 'center' },
+                            10: { halign: 'center' },
+                            11: { halign: 'center' },
+                            12: { halign: 'center' },
+                            13: { halign: 'center' },
+                            14: { halign: 'center' },
+                            15: { halign: 'center' },
+                            16: { halign: 'center', fontStyle: 'bold' }
+                        }
+                    }
+                });
+            });
+        });                            
+    </script>
+</main>
+{% endblock %}

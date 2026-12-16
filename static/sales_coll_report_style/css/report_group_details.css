@@ -1,0 +1,590 @@
+/* ==========================================================================
+   Collections / Payments & Bank Info Report
+   Premium "ledger" redesign
+   -----------------------------------------------------------------------
+   Design language: a working financial ledger, not a marketing surface.
+   Deep pine header for orientation, a porcelain paper body for long
+   reading sessions, hairline rules instead of card shadows, and a
+   monospace figure style so every amount column lines up like a
+   statement. One accent moment only: the grand-total figures in gold.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+:root {
+    /* -- palette -- */
+    --paper: #f6f7f4;
+    --surface: #ffffff;
+    --surface-sunken: #f0f2ee;
+    --ink: #11241d;
+    --ink-soft: #51625a;
+    --ink-faint: #8b988f;
+    --line: #dde3dc;
+    --line-strong: #c3ccc3;
+
+    --pine: #123829;
+    --pine-deep: #0b241a;
+    --emerald: #147a54;
+    --emerald-soft: #e3f1ea;
+    --gold: #a6791f;
+    --gold-soft: #f7ead0;
+
+    --info: var(--tbc-2d867a, #2d867a);
+    --success: #147a54;
+    --warning: #a6691f;
+    --danger: #a23528;
+
+    --font-ui: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --shadow-soft: 0 1px 2px rgba(17, 36, 29, 0.06), 0 8px 24px -16px rgba(17, 36, 29, 0.18);
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+body {
+    font-family: var(--font-ui);
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+}
+
+.container-fluid {
+    cursor: default;
+}
+
+.h1, .h2, .h3, .h4, .h5, .h6,
+h1, h2, h3, h4, h5, h6 {
+    margin-top: 0;
+    margin-bottom: 0;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+}
+
+.py-2 { padding-top: 0 !important; padding-bottom: 0 !important; }
+.mb-1 { margin-bottom: 0 !important; }
+.mb-2 { margin-bottom: 0 !important; }
+.mb-4 { margin-bottom: 1rem !important; }
+.text-size { font-size: 15px; }
+
+/* ==========================================================================
+   Page header — the one dark, confident element on the page
+   ========================================================================== */
+
+.dashboar-head {
+    width: 100%;
+    margin: 0.5rem 0 1rem;
+    background: linear-gradient(120deg, var(--pine-deep) 0%, var(--pine) 100%);
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1.5rem;
+    box-shadow: var(--shadow-soft);
+    position: relative;
+    overflow: hidden;
+}
+
+.dashboar-head::after {
+    content: '';
+    position: absolute;
+    top: -40%;
+    right: -6%;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(230, 197, 120, 0.14) 0%, transparent 72%);
+    pointer-events: none;
+}
+
+.req-head-icon {
+    font-size: 20px !important;
+    color: #d9c48a;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(217, 196, 138, 0.12);
+    border: 1px solid rgba(217, 196, 138, 0.28);
+    margin-right: 0.65rem;
+    flex-shrink: 0;
+}
+
+.req-head {
+    font-size: 15px !important;
+    margin-left: 0 !important;
+    color: #f4f6f2 !important;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.item_payment_btn,
+.billing-btn {
+    background: transparent !important;
+    border: 1px solid rgba(217, 196, 138, 0.55) !important;
+    color: #e8d6a4 !important;
+    box-shadow: none !important;
+    border-radius: var(--radius-sm) !important;
+    font-family: var(--font-ui) !important;
+    letter-spacing: 0.02em;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.item_payment_btn:hover,
+.billing-btn:hover {
+    background: #d9c48a !important;
+    border-color: #d9c48a !important;
+    color: var(--pine-deep) !important;
+}
+
+/* ==========================================================================
+   Filter toolbar
+   ========================================================================== */
+
+.report-filter > .date-range {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 0.6rem 1rem;
+}
+
+.report-filter .col-form-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    padding-right: 0.25rem;
+}
+
+section > .card {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+section > .card > .card-body {
+    padding: 0 0 0.5rem;
+}
+
+/* inputs / selects used in the filter row */
+.item_inputbox,
+.form-select.item_inputbox,
+.form-control.item_inputbox {
+    background: var(--surface-sunken);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    border-radius: var(--radius-sm);
+    padding: 0.4rem 0.65rem;
+    font-size: 0.78rem;
+    font-family: var(--font-ui);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.item_inputbox:focus {
+    outline: none;
+    background: var(--surface);
+    border-color: var(--emerald);
+    box-shadow: 0 0 0 3px var(--emerald-soft);
+}
+
+/* ==========================================================================
+   Ledger section titles
+   (the "## ..." headings above each table)
+   ========================================================================== */
+
+.table-body h1 {
+    font-size: 0.82rem !important;
+    font-weight: 700 !important;
+    color: var(--pine) !important;
+    text-transform: none !important;
+    padding: 0.65rem 0.5rem 0.5rem !important;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.table-body h1::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    background: var(--emerald);
+    border-radius: 2px;
+    display: inline-block;
+}
+
+/* remove the leftover markdown hashes and neutralise inherited inline color */
+.table-body h1[style] {
+    color: var(--pine) !important;
+}
+
+/* ==========================================================================
+   Tables — the ledger itself
+   ========================================================================== */
+
+.table-body {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
+}
+
+.table {
+    margin-bottom: 0;
+    font-family: var(--font-ui);
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.receipt-table,
+.payment-table {
+    border: 0 !important;
+}
+
+/* header rows: override the old teal/green inline colours with the pine palette */
+.table-header,
+.table-header th,
+.table thead th {
+    color: #f4f6f2 !important;
+    background: var(--pine) !important;
+    font-family: var(--font-ui) !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: none !important;
+}
+
+/* second header row (column labels) gets a slightly lighter pine so the
+   two-tier header still reads as one connected block */
+.table thead tr:nth-child(2) th {
+    background: #1c4633 !important;
+}
+
+.table-body-row {
+    font-size: 11.5px;
+    font-family: var(--font-ui);
+    color: var(--ink);
+}
+
+.table > tbody {
+    vertical-align: middle;
+}
+
+tbody, td, tfoot, th, thead, tr {
+    border-color: var(--line);
+    border-style: none;
+    border-width: 0;
+}
+
+.table-body-row tr {
+    border-bottom: 1px solid var(--line);
+    transition: background 0.12s ease;
+}
+
+.table-body-row tr:hover {
+    background: var(--surface-sunken);
+}
+
+.table > :not(caption) > * > * {
+    padding: 0;
+    padding: 6px 8px;
+    background-color: transparent;
+    border-bottom: 1px solid var(--line);
+    box-shadow: none;
+}
+
+/* figures line up like a statement */
+.table td[style*="text-align:right"],
+.table td[style*="text-align: right"],
+.table td[style*="text-align:center"],
+.table td[style*="text-align: center"] {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+/* subtotal / total rows written inline as forestgreen by the JS —
+   recolour them into the ledger's own accent language */
+.table tr[style*="background: forestgreen"],
+.table tr[style*="background:forestgreen"] {
+    background: var(--pine) !important;
+    color: #f4f6f2 !important;
+}
+
+.table tr[style*="background: forestgreen"] td,
+.table tr[style*="background:forestgreen"] td {
+    color: #f4f6f2 !important;
+    border-bottom: none !important;
+    font-family: var(--font-mono);
+}
+
+/* section-divider rows inside the summary heading, e.g. "Mobile Bank
+   Descriptions" / "Bank Descriptions" / "Cash Collection Descriptions" */
+#collSummaryTB tr[style*="background: forestgreen"] td,
+#collSummaryTB tr[style*="background:forestgreen"] td {
+    font-size: 0.78rem !important;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 8px 10px !important;
+}
+
+.btn {
+    line-height: 1;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.8rem;
+    font-family: var(--font-ui);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   DataTables chrome (kept functional, restyled to match)
+   ========================================================================== */
+
+.dataTables_wrapper .dataTables_length,
+.dataTables_wrapper .dataTables_filter,
+.dataTables_wrapper .dataTables_info,
+.dataTables_wrapper .dataTables_processing,
+.dataTables_wrapper .dataTables_paginate {
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin-left: 2rem;
+    font-family: var(--font-ui);
+}
+
+table.dataTable thead > tr > th.sorting:after,
+table.dataTable thead > tr > th.sorting_asc:after,
+table.dataTable thead > tr > th.sorting_desc:after,
+table.dataTable thead > tr > th.sorting_asc_disabled:after,
+table.dataTable thead > tr > th.sorting_desc_disabled:after,
+table.dataTable thead > tr > td.sorting:after,
+table.dataTable thead > tr > td.sorting_asc:after,
+table.dataTable thead > tr > td.sorting_desc:after,
+table.dataTable thead > tr > td.sorting_asc_disabled:after,
+table.dataTable thead > tr > td.sorting_desc_disabled:after {
+    top: 50%;
+    content: "" !important;
+}
+
+table.dataTable thead > tr > th.sorting:before,
+table.dataTable thead > tr > th.sorting_asc:before,
+table.dataTable thead > tr > th.sorting_desc:before,
+table.dataTable thead > tr > th.sorting_asc_disabled:before,
+table.dataTable thead > tr > th.sorting_desc_disabled:before,
+table.dataTable thead > tr > td.sorting:before,
+table.dataTable thead > tr > td.sorting_asc:before,
+table.dataTable thead > tr > td.sorting_desc:before,
+table.dataTable thead > tr > td.sorting_asc_disabled:before,
+table.dataTable thead > tr > td.sorting_desc_disabled:before {
+    bottom: 50%;
+    content: "" !important;
+}
+
+table.dataTable thead > tr > th.sorting,
+table.dataTable thead > tr > th.sorting_asc,
+table.dataTable thead > tr > th.sorting_desc,
+table.dataTable thead > tr > th.sorting_asc_disabled,
+table.dataTable thead > tr > th.sorting_desc_disabled,
+table.dataTable thead > tr > td.sorting,
+table.dataTable thead > tr > td.sorting_asc,
+table.dataTable thead > tr > td.sorting_desc,
+table.dataTable thead > tr > td.sorting_asc_disabled,
+table.dataTable thead > tr > td.sorting_desc_disabled {
+    cursor: pointer;
+    position: relative;
+    padding-right: 0px;
+}
+
+table.dataTable > thead > tr > th,
+table.dataTable > thead > tr > td {
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+table.dataTable tbody th,
+table.dataTable tbody td {
+    padding: 4px 8px;
+    border-style: hidden !important;
+}
+
+.dataTables_wrapper .dataTables_length select {
+    padding: 0.175rem 0.65rem;
+    position: relative;
+    width: 44% !important;
+    font-weight: 400;
+    line-height: 1.5;
+    outline: none !important;
+    color: var(--ink);
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    margin-bottom: 0.5rem;
+    appearance: none;
+    border-radius: var(--radius-sm);
+    transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+    text-align: center;
+}
+
+.dataTables_wrapper .dataTables_filter input {
+    padding: 0.175rem 0.65rem;
+    position: relative;
+    width: 100% !important;
+    font-weight: 400;
+    line-height: 1.5;
+    outline: none !important;
+    color: var(--ink);
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    appearance: none;
+    border-radius: var(--radius-sm);
+    transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+    text-align: left;
+}
+
+div.dataTables_wrapper div.dataTables_filter {
+    text-align: right;
+    margin-right: 5rem;
+    margin-bottom: 0.5rem;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+    padding: 0.1em 1em;
+    outline: none !important;
+}
+
+div.dataTables_wrapper div.dataTables_paginate {
+    margin-right: 1rem;
+    padding-top: 1em;
+}
+
+div.dataTables_scrollBody table {
+    border-bottom: 1px solid var(--line-strong) !important;
+}
+
+/* ==========================================================================
+   Receipt-style numbering (kept for compatibility elsewhere in the app)
+   ========================================================================== */
+
+#receipt-items { counter-reset: rowNumber; }
+#receipt-items tbody tr { counter-increment: rowNumber; }
+#receipt-items tbody tr td:first-child::before {
+    content: counter(rowNumber);
+    min-width: 1em;
+    margin-right: 0.5em;
+}
+
+.multiple_input {
+    justify-content: left;
+    display: flex;
+    align-items: center;
+    text-align: left;
+}
+
+.com-name { font-size: 1.3rem; margin-bottom: 5px; font-family: var(--font-ui); font-weight: 800; }
+.com-address { margin-top: 10px; font-size: 9px; font-family: serif; }
+.com-address-name { font-size: 9px; font-family: serif; font-weight: bold; }
+.com-hotline { margin-top: 10px; font-size: 9px; font-family: serif; }
+.com-hotline-name { font-size: 9px; font-family: serif; font-weight: bold; }
+.mul-items-othrs { text-align: center; font-size: 10px; }
+.mul-items-names { text-align: left; font-size: 10px; }
+
+.btn-group-sm > .btn, .btn-sm { line-height: 1.5; padding: 0.25rem 0.5rem; font-size: .875rem; }
+.printBtn { font-size: 1rem; }
+.printIcon { line-height: 1.1; }
+
+/* ==========================================================================
+   Loader — quieter, on-brand
+   ========================================================================== */
+
+.loader {
+    position: absolute;
+    top: 0rem;
+    left: -0.28rem;
+    right: 0rem;
+    bottom: 0rem;
+    width: 100.59%;
+    height: 555px;
+    display: flex;
+    background-color: rgba(246, 247, 244, 0.82);
+    transition: opacity 0.6s, visibility 0.6s;
+    z-index: 1;
+    flex-direction: row-reverse;
+    flex-wrap: nowrap;
+    align-content: center;
+    justify-content: center;
+    align-items: center;
+}
+
+.loader-hidden { opacity: 0; visibility: hidden; }
+
+.loader::after {
+    content: "";
+    width: 46px;
+    height: 46px;
+    border: 4px solid var(--line-strong);
+    border-top: 4px solid var(--emerald);
+    border-radius: 50%;
+    animation: main_loading 0.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes main_loading {
+    from { transform: rotate(0turn); }
+    to { transform: rotate(1turn); }
+}
+
+/* ==========================================================================
+   Form controls, spacing helpers carried over from the original sheet
+   ========================================================================== */
+
+.item_inputbox { position: relative; }
+.date-range { display: flex; }
+.row > * { padding-left: calc(var(--bs-gutter-x) * .4); }
+input[type="date"], input[type="time"] { font-size: 0.8rem; }
+.invBtn { height: 1.6rem; font-size: 0.85rem; padding: 0.1rem 1rem; }
+.row_modify { padding-right: calc(var(--bs-gutter-x) * .5); padding-left: calc(var(--bs-gutter-x) * .5); }
+.g-3_mody, .gx-3_mody { --bs-gutter-x: 1.5rem; }
+
+@media (min-width: 576px) {
+    .col-report-Btn { flex: 0 0 auto; }
+    .col-org-branch { flex: 0 0 auto; width: 39.5%; }
+    .col-sale-org { flex: 0 0 auto; width: 39%; }
+    .col-sm-range { flex: 0 0 auto; width: 74.6%; }
+}
+
+/* ==========================================================================
+   Scrollbar
+   ========================================================================== */
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-faint); }
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 900px) {
+    .dashboar-head { padding: 0.75rem 1rem; }
+}
+
+@media (max-width: 580px) {
+    .table-body-row { font-size: 10.5px; }
+    .table-body h1 { font-size: 0.74rem !important; }
+}
+/* TBOX premium skin: light tinted header rows, same as every other table */
+.table-header,
+.table-header th,
+.table thead th {
+    color: var(--tbc-0b5a54, #0b5a54) !important;
+    background: var(--tbc-e3f1ed, #e3f1ed) !important;
+    border-bottom: 1px solid var(--tbc-d3e5df, #d3e5df) !important;
+}
+.table thead tr:nth-child(2) th {
+    background: var(--tbc-eef6f3, #eef6f3) !important;
+}

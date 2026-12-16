@@ -1,0 +1,519 @@
+{% load static %}
+{% load get_notification_data %}
+{% load pending_alerts %}
+<!--========== Notification Panel ==========-->
+<div id="notificationPanel" class="notification-panel">
+    <button class="notify-closeBtn" onclick="togglePanel()">X</button>
+
+    <!-- ===== Cash Counter: Cash Closing Review / bKash-Card Verification (billing button access wise) ===== -->
+    <style>
+        /* panel above the billing form search bars (they use z-index 30-33), below modals (1040+) */
+        body #notificationPanel.notification-panel { z-index: 1035; }
+        #notificationPanel .pa-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding-right: 56px; }
+        #notificationPanel .pa-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+            background: var(--tb-card, #fff); border: 1px solid var(--tb-line, #dfe7e5); color: var(--tb-ink, #10201d); text-decoration: none; cursor: pointer; }
+        #notificationPanel .pa-chip:hover { background: var(--tb-primary-50, #e9f6f4); }
+        #notificationPanel .pa-chip b { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: inline-grid; place-items: center;
+            background: var(--tb-danger, #dc4b4b); color: #fff; font-size: 11px; }
+        #notificationPanel .pa-chip.zero b { background: var(--tb-muted, #8a9a97); }
+        #notificationPanel .pa-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        #notificationPanel .pa-head-row h2 { padding-right: 0; }
+        #notificationPanel .pa-open { padding: 4px 14px; border-radius: 8px; white-space: nowrap; margin: 0 0 12px; }
+        #notificationPanel .pa-empty { margin: 10px 0; color: var(--tb-muted, #8a9a97); font-style: italic; }
+    </style>
+    {% if pa.show %}
+        {% if pa.items %}
+            <div class="pa-summary">
+                {% for it in pa.items %}
+                    <a class="pa-chip{% if not it.count %} zero{% endif %}" href="{{ it.url }}">{{ it.label }} <b>{{ it.count|pa99 }}</b></a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="pa-empty">No notification is given to you. (User Setup &gt; Access &gt; Billing form button access)</p>
+        {% endif %}
+    {% endif %}
+
+    {% if pa.show.cash_review %}
+    <div class="section">
+        <div class="pa-head-row">
+            <h2>🔔<span class="gradient-text">Cash Closing Review ({{ pa.count.cash_review|pa99 }} waiting{% if pa.all_branches %}, all branches{% endif %})</span></h2>
+            <button class="btn-view pa-open" onclick="window.location.href='{{ pa.urls.cash_review }}'">Open</button>
+        </div>
+        <div class="sectionBody">
+            <table class="notify-dtlTB" id="cashReviewTable">
+                <thead>
+                    <tr>
+                        <th>SL</th>
+                        <th>Session No</th>
+                        <th>Date</th>
+                        <th>Cashier</th>
+                        <th>Branch</th>
+                        <th>Counter</th>
+                        <th>Closed At</th>
+                        <th>Status</th>
+                        <th>Option</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in pa.review.rows %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ s.no }}</td>
+                            <td>{{ s.date }}</td>
+                            <td>{{ s.cashier }}</td>
+                            <td>{{ s.branch|default:"-" }}</td>
+                            <td>{{ s.counter|default:"-" }}</td>
+                            <td>{{ s.closed }}</td>
+                            <td class="status-color">Waiting</td>
+                            <td><button class="btn-view" onclick="window.location.href='/accounts/cash-review/?org={{ user.org_id }}&branch={{ s.branch_id }}'">View</button></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="9">Nothing to review. Every closed session has been accepted.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if pa.show.noncash %}
+    <div class="section">
+        <div class="pa-head-row">
+            <h2>🔔<span class="gradient-text">bKash / Card Verification ({{ pa.count.noncash|pa99 }} waiting{% if pa.all_branches %}, all branches{% endif %})</span></h2>
+            <button class="btn-view pa-open" onclick="window.location.href='{{ pa.urls.noncash }}'">Open</button>
+        </div>
+        <div class="sectionBody">
+            <table class="notify-dtlTB" id="noncashTable">
+                <thead>
+                    <tr>
+                        <th>SL</th>
+                        <th>Paid By</th>
+                        <th>Waiting</th>
+                        <th>Amount (Tk)</th>
+                        <th>Oldest</th>
+                        <th>Status</th>
+                        <th>Option</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in pa.noncash.modes %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ m.mode }}</td>
+                            <td>{{ m.n }}</td>
+                            <td>{{ m.amount }}</td>
+                            <td>{{ m.oldest }}</td>
+                            <td class="status-color">Waiting</td>
+                            <td><button class="btn-view" onclick="window.location.href='{{ pa.urls.noncash }}&mode={{ m.mode|urlencode }}'">View</button></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="7">All checked. No bKash / card / cheque payment is waiting (last 30 days).</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+
+    {% if pa.show.due_chalan %}
+    <div class="section">
+        <h2>🔔<span class="gradient-text">Due Bill Chalan Approval</span></h2>
+        <div class="sectionBody">
+            <table class="notify-dtlTB" id="dueChalanTable">
+                <thead>
+                    <tr>
+                        <th>SL</th>
+                        <th>Invoice No</th>
+                        <th>Customer</th>
+                        <th>Branch</th>
+                        <th>Due (Tk)</th>
+                        <th>Requested</th>
+                        <th>Status</th>
+                        <th>Option</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in pa.due_rows %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ r.inv_no }}</td>
+                            <td>{{ r.customer }}</td>
+                            <td>{{ r.branch }}</td>
+                            <td style="color:#b91c1c; font-weight:700;">{{ r.due }}</td>
+                            <td>{% if r.is_requested %}{{ r.requested_by }}<br><small>{{ r.requested_on }}</small>{% else %}-{% endif %}</td>
+                            <td class="status-color">{% if r.is_requested %}Chalan Request{% else %}Pending{% endif %}</td>
+                            <td><button class="btn-view" onclick="window.location.href='{{ pa.urls.due_chalan }}'">View</button></td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="8">কোনো due bill chalan approval এর জন্য অপেক্ষা করছে না (শেষ ৩০ দিন)।</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+
+    {% if not pa.show or pa.show.del_chalan %}
+    <div class="section">
+        <h2>🔔<span class="gradient-text">Delivery Chalan Info</span></h2>
+        <div class="sectionBody">
+            <table class="notify-dtlTB" id="delChalanTable">
+                <thead>
+                    <tr>
+                        <th>SL</th>
+                        <th>Invoice Date</th>
+                        <th>Invoice No</th>
+                        <th>Customer</th>
+                        <th>Mobile</th>
+                        <th>Address</th>
+                        <th>Branch</th>
+                        <th>Status</th>
+                        <th>Option</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if pa.all_branches %}
+                        {% for item in pa.del_rows %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td>{{ item.invoice_date }}</td>
+                                <td>{{ item.inv_id }}</td>
+                                <td>{{ item.customer_name }}</td>
+                                <td>{{ item.mobile_number }}</td>
+                                <td>{{ item.address }}</td>
+                                <td>{{ item.branch_name }}</td>
+                                <td class="status-color">Pending</td>
+                                <td><button class="btn-view delivery-chalan" data-id="{{ item.inv_id }}">View</button></td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="9">No pending delivery challan found.</td></tr>
+                        {% endfor %}
+                    {% else %}
+                    {% with org_id_str=user.org_id|stringformat:"s" branch_id_str=user.branch_id|stringformat:"s" %}
+                        {% with org_branch_key=org_id_str|add:"_"|add:branch_id_str %}
+                            {% with grouped_invoice|get_invoice_pending_item:org_branch_key as invoice_data %}
+                                {% if invoice_data %}
+                                    {% for item in invoice_data.details %}
+                                        <tr>
+                                            <td>{{ forloop.counter }}</td>
+                                            <td>{{ item.invoice_date }}</td>
+                                            <td>{{ item.inv_id }}</td>
+                                            <td>{{ item.customer_name }}</td>
+                                            <td>{{ item.mobile_number }}</td>
+                                            <td>{{ item.address }}</td>
+                                            <td>{{ item.branch_name }}</td>
+                                            <td class="status-color">Pending</td>
+                                            <td><button class="btn-view delivery-chalan" data-id="{{ item.inv_id }}">View</button></td>
+                                        </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr><td colspan="9">No pending delivery challan found.</td></tr>
+                                {% endif %}
+                            {% endwith %}
+                        {% endwith %}
+                    {% endwith %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% endif %}
+    {% if not pa.show or pa.show.manual_chalan %}
+    <div class="section">
+        <h2>🔔<span class="gradient-text">Manual Delivery Chalan Pending List</span></h2>
+        <div class="sectionBody">
+            <table class="notify-dtlTB" id="manualChalanTable">
+                <thead>
+                    <tr>
+                        <th>SL</th>
+                        <th>Chalan ID</th>
+                        <th>Invoice No</th>
+                        <th>Invoice Date</th>
+                        <th>Customer</th>
+                        <th>Mobile</th>
+                        <th>Branch</th>
+                        <th>Created Date</th>
+                        <th>Status</th>
+                        <th>Option</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if grouped_manual_chalan %}
+                        {% for org_id, data in grouped_manual_chalan.items %}
+                            {% for item in data.details %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ item.chalan_id }}</td>
+                                    <td>{{ item.inv_id }}</td>
+                                    <td>{{ item.invoice_date }}</td>
+                                    <td>{{ item.customer_name }}</td>
+                                    <td>{{ item.mobile_number }}</td>
+                                    <td>{{ item.branch_name }}</td>
+                                    <td>{{ item.create_date }}</td>
+                                    <td class="status-color">Pending</td>
+                                    <td><button class="btn-view manual-delivery-chalan" data-id="{{ item.chalan_id }}">View</button></td>
+                                </tr>
+                            {% endfor %}
+                        {% endfor %}
+                    {% else %}
+                        <tr><td colspan="10">No pending manual delivery challan found.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% endif %}
+    {% if not pa.show or pa.show.grn %}
+    <div class="section">
+        <h2>🔔<span class="gradient-text">GRN Unapprove Info</span></h2>
+        <div class="sectionBody">
+            <table class="notify-dtlTB" id="grnTable">
+                <thead>
+                    <tr>
+                        <th>SL</th>
+                        <th>ID</th>
+                        <th>Invoice No</th>
+                        <th>Invoice Date</th>
+                        <th>Store Name</th>
+                        <th>Supplier Name</th>
+                        <th>Created</th>
+                        <th>Branch</th>
+                        <th>Status</th>
+                        {% if user.is_admin %}
+                            <th>Option</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if grouped_grn %}
+                        {% for org_id, data in grouped_grn.items %}
+                            {% for item in data.details %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ item.wo_grn_id }}</td>
+                                    <td>{{ item.invoice_no }}</td>
+                                    <td>{{ item.invoice_date }}</td>
+                                    <td>{{ item|get_nested:"store_id.store_name" }}</td>
+                                    <td>{{ item|get_nested:"supplier_id.supplier_name" }}</td>
+                                    <td>{{ item.transaction_date }}</td>
+                                    <td>{{ item|get_nested:"branch_id.branch_name" }}</td>
+                                    <td class="status-color">{{ item.status }}</td>
+                                    {% if user.is_admin %}
+                                        <td><button class="btn-view update-wogrn" data-id="{{ item.wo_grn_id }}">View</button></td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% endif %}
+    {% if not pa.show or pa.show.lp %}
+    <div class="section">
+        <h2>🔔<span class="gradient-text">LP Unapprove Info</span></h2>
+        <div class="sectionBody">
+            <table class="notify-dtlTB" id="lpTable">
+                <thead>
+                    <tr>
+                        <th>SL</th>
+                        <th>ID</th>
+                        <th>Invoice No</th>
+                        <th>Invoice Date</th>
+                        <th>Store Name</th>
+                        <th>Clients</th>
+                        <th>Created</th>
+                        <th>Branch</th>
+                        <th>Status</th>
+                        {% if user.is_admin %}
+                            <th>Option</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if grouped_lp %}
+                        {% for org_id, data in grouped_lp.items %}
+                            {% for item in data.details %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ item.lp_id }}</td>
+                                    <td>{{ item.invoice_no }}</td>
+                                    <td>{{ item.invoice_date }}</td>
+                                    <td>{{ item|get_nested:"store_id.store_name" }}</td>
+                                    <td>{{ item|get_nested:"reg_id.full_name" }}</td>
+                                    <td>{{ item.transaction_date }}</td>
+                                    <td>{{ item|get_nested:"branch_id.branch_name" }}</td>
+                                    <td class="status-color">{{ item.status }}</td>
+                                    {% if user.is_admin %}
+                                        <td><button class="btn-view update-lp" data-id="{{ item.lp_id }}">View</button></td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% endif %}
+    {% if not pa.show or pa.show.mretrec %}
+    <div class="section">
+        <h2>🔔<span class="gradient-text">Manual Return Receive Approve Info</span></h2>
+        <div class="sectionBody">
+            <table class="notify-dtlTB" id="mretrecTable">
+                <thead>
+                    <tr>
+                        <th>SL</th>
+                        <th>ID</th>
+                        <th>Invoice No</th>
+                        <th>Invoice Date</th>
+                        <th>Store Name</th>
+                        <th>Clients</th>
+                        <th>Created</th>
+                        <th>Branch</th>
+                        <th>Status</th>
+                        {% if user.is_admin %}
+                            <th>Option</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if grouped_mretrec %}
+                        {% for org_id, data in grouped_mretrec.items %}
+                            {% for item in data.details %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ item.manu_ret_rec_id }}</td>
+                                    <td>{{ item.invoice_no }}</td>
+                                    <td>{{ item.invoice_date }}</td>
+                                    <td>{{ item|get_nested:"store_id.store_name" }}</td>
+                                    <td>{{ item|get_nested:"reg_id.full_name" }}</td>
+                                    <td>{{ item.transaction_date }}</td>
+                                    <td>{{ item|get_nested:"branch_id.branch_name" }}</td>
+                                    <td class="status-color">{{ item.status }}</td>
+                                    {% if user.is_admin %}
+                                        <td><button class="btn-view update-mrr" data-id="{{ item.manu_ret_rec_id }}">View</button></td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% endif %}
+    {% if not pa.show or pa.show.store_trans %}
+    <div class="section">
+        <h2>🔔<span class="gradient-text">Store Transfer Approve Info</span></h2>
+        <div class="sectionBody">
+            <table class="notify-dtlTB" id="storeTrnsTable">
+                <thead>
+                    <tr>
+                        <th>SL</th>
+                        <th>Trans ID</th>
+                        <th>Trans No</th>
+                        <th>Created Date</th>
+                        <th>From Store</th>
+                        <th>To Store</th>
+                        <th>Branch</th>
+                        <th>Status</th>
+                        {% if user.is_admin %}
+                            <th>Option</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if grouped_trans %}
+                        {% for org_id, data in grouped_trans.items %}
+                            {% for item in data.details %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ item.stock_trans_id }}</td>
+                                    <td>{{ item.stock_trans_no }}</td>
+                                    <td>{{ item.transaction_date }}</td>
+                                    <td>{{ item|get_nested:"from_store.store_name" }}</td>
+                                    <td>{{ item|get_nested:"to_store.store_name" }}</td>
+                                    <td>{{ item|get_nested:"branch_id.branch_name" }}</td>
+                                    <td class="status-color">{{ item.status }}</td>
+                                    {% if user.is_admin %}
+                                        <td><button class="btn-view update-trans" data-id="{{ item.stock_trans_id }}">View</button></td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% endif %}
+    {% if not pa.show or pa.show.stock_recon %}
+    <div class="section" style="margin-bottom: 5rem;">
+        <h2>🔔<span class="gradient-text">Stock Reconciliation Approve Info</span></h2>
+        <div class="sectionBody">
+            <table class="notify-dtlTB" id="stockRecTable">
+                <thead>
+                    <tr>
+                        <th>SL</th>
+                        <th>Recon ID</th>
+                        <th>Recon No</th>
+                        <th>Created Date</th>
+                        <th>Recon Type</th>
+                        <th>Store Name</th>
+                        <th>Branch</th>
+                        <th>Status</th>
+                        {% if user.is_admin %}
+                            <th>Option</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if grouped_stock_recon %}
+                        {% for org_id, data in grouped_stock_recon.items %}
+                            {% for item in data.details %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ item.recon_id }}</td>
+                                    <td>{{ item.recon_no }}</td>
+                                    <td>{{ item.recon_date }}</td>
+                                    <td>
+                                        {% if item.recon_type == 1 %}
+                                            Add Reconciliation
+                                        {% elif item.recon_type == 2 %}
+                                            Subtract Reconciliation
+                                        {% elif item.recon_type == 3 %}
+                                            Damaged Reconciliation
+                                        {% elif item.recon_type == 4 %}
+                                            Expiry Stock Out Reconciliation
+                                        {% elif item.recon_type == 5 %}
+                                            Mixed (item-wise)
+                                        {% else %}
+                                            Unknown
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ item|get_nested:"store_id.store_name" }}</td>
+                                    <td>{{ item|get_nested:"branch_id.branch_name" }}</td>
+                                    <td class="status-color">{{ item.status }}</td>
+                                    {% if user.is_admin %}
+                                        <td><button class="btn-view update-stock_recon" onClick="window.location.href='{% url 'stock_reconciliation_entry' %}?recon_id={{ item.recon_id }}'">View</button></td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>

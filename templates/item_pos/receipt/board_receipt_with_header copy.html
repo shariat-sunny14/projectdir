@@ -1,0 +1,1273 @@
+{% load humanize %}
+{% load static %}
+<style id="rcpt-theme-style">
+    /* ============================================================
+       PREMIUM RECEIPT THEME — NAMESPACED VERSION
+       Palette : Deep Navy #12233F | Antique Gold #C9A961 | White #FFFFFF
+                 Slate #5B6472 | Success #2D6A4F | Danger #B3261E | Warn #946200
+
+       WHY EVERY CLASS WAS RENAMED (rcpt- prefix):
+       The old class names (.table, .col-sm-3, .col-sm-5, .col-sm-8,
+       .col-sm-9, .row, .payment-table, .signature, etc.) collide with
+       Bootstrap's own utility/grid classes and possibly other app-wide
+       CSS. On screen the collision is masked because of CSS load order,
+       but the print window rebuilds a brand-new <head> and re-applies
+       every stylesheet on the page — so the load order (and therefore
+       which rule wins) is no longer guaranteed to match the UI. That is
+       why the printed receipt loses its navy/gold styling even though
+       the theme <style> block is being copied correctly.
+
+       FIX: every custom class below is prefixed with "rcpt-" so it can
+       never collide with Bootstrap or any other library class, on
+       screen or in the print window. Bootstrap's own ".table" class is
+       still used for base table resets (kept intentionally), but every
+       *styling hook* is now unique.
+       ============================================================ */
+    :root{
+        --rcpt-navy:#12233F;
+        --rcpt-navy-soft:#1D3358;
+        --rcpt-gold:#C9A961;
+        --rcpt-gold-soft:#F0E6C8;
+        --rcpt-white:#FFFFFF;
+        --rcpt-slate:#5B6472;
+        --rcpt-line:#E3E0D8;
+        --rcpt-success:#2D6A4F;
+        --rcpt-danger:#B3261E;
+        --rcpt-warn:#946200;
+    }
+
+    #rcpt-outprint{
+        font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+        color:#26221c;
+        background: var(--rcpt-white);
+    }
+
+    #rcpt-outprint, #rcpt-outprint *{
+        box-sizing: border-box;
+    }
+
+    .rcpt-subtitle2 { margin-top: -8px; }
+    .rcpt-subtitle3 { margin-top: -8px; }
+
+    #rcpt-outprint tbody,
+    #rcpt-outprint td,
+    #rcpt-outprint tfoot,
+    #rcpt-outprint th,
+    #rcpt-outprint thead,
+    #rcpt-outprint tr{
+        border-color: black;
+        border-style: solid;
+        border-width: 0;
+    }
+
+    .rcpt-lh { line-height: 0.6rem !important; }
+
+    /* ---------- receipt body : no outer border, white background ---------- */
+    .rcpt-body{
+        background: var(--rcpt-white);
+    }
+
+    /* ---------- premium header band ---------- */
+    .rcpt-header{
+        background: linear-gradient(135deg, var(--rcpt-navy) 0%, var(--rcpt-navy-soft) 55%, var(--rcpt-navy) 100%);
+        padding: 0.6rem 0.8rem 0.55rem 0.8rem;
+        border-radius: 6px;
+        position: relative;
+        overflow: hidden;
+    }
+    .rcpt-header::after{
+        content:"";
+        position:absolute;
+        left:0; right:0; bottom:0;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, var(--rcpt-gold) 20%, var(--rcpt-gold) 80%, transparent);
+    }
+    .rcpt-org-table{ margin: 0 !important; }
+    .rcpt-logo-wrap{ display:flex; justify-content:center; margin-bottom: 3px; }
+    .rcpt-logo-img{
+        max-height: 48px;
+        border-radius: 50%;
+        border: 2px solid var(--rcpt-gold);
+        background:#fff;
+        padding: 2px;
+        /* if the logo fails to load, collapse it instead of leaving a
+           broken-image icon (that broken icon is what crashes html2canvas
+           with "createPattern ... width or height of 0") */
+        min-width: 1px;
+        min-height: 1px;
+    }
+    .rcpt-logo-img.rcpt-img-broken{
+        display:none;
+    }
+    .rcpt-company-name{
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 1.4rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #ffffff;
+        display:block;
+        text-align:center;
+        text-shadow: 0 1px 0 rgba(0,0,0,0.25);
+    }
+    .rcpt-subtitle1 .rcpt-address,
+    .rcpt-subtitle2,
+    .rcpt-subtitle3{
+        color: var(--rcpt-gold-soft);
+        display:block;
+        text-align:center;
+    }
+    .rcpt-subtitle1 small, .rcpt-subtitle2 small, .rcpt-subtitle3 small{
+        font-size: 0.72rem;
+        letter-spacing: 0.02em;
+    }
+
+    /* ---------- gold hairline divider ---------- */
+    .rcpt-divider{
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap: 8px;
+        margin: 6px 0 4px 0;
+    }
+    .rcpt-divider .rcpt-divider-line{ flex:1; height:1px; background: linear-gradient(90deg, transparent, var(--rcpt-gold), transparent); }
+    .rcpt-divider .rcpt-divider-dot{ width:5px; height:5px; background: var(--rcpt-gold); transform: rotate(45deg); flex-shrink:0; }
+
+    /* ---------- copy / barcode strip ---------- */
+    .rcpt-copy-badge{
+        width: 15rem;
+        display:inline-block;
+        font-family: Georgia, serif;
+        font-weight: 700;
+        font-size: 0.78rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--rcpt-navy);
+        background: var(--rcpt-gold-soft);
+        border: 1px solid var(--rcpt-gold);
+        padding: 3px 14px;
+        border-radius: 999px;
+    }
+    .rcpt-barcode-box{
+        display:inline-block;
+        padding: 2px 6px;
+        border: 1px solid #f1f1f1;
+        background:#fff;
+    }
+
+    /* ---------- customer info panel ---------- */
+    .rcpt-customer-table .rcpt-label-col,
+    .rcpt-customer-table .rcpt-value-col{
+        color: var(--rcpt-slate);
+    }
+    .rcpt-customer-table .rcpt-value-text{
+        color:#20242c;
+        font-weight: 600 !important;
+    }
+
+    /* ---------- items table ---------- */
+    .rcpt-items-table thead tr{ background: var(--rcpt-navy); }
+    .rcpt-items-table thead th{
+        color:#fff !important;
+        font-family: Georgia, serif;
+        letter-spacing: 0.03em;
+        border-color: var(--rcpt-navy) !important;
+    }
+    .rcpt-items-table tbody tr:nth-child(even){ background: #FAF8F2; }
+    .rcpt-item-name{ color: var(--rcpt-navy) !important; }
+
+    /* ---------- payment history mini table ---------- */
+    .rcpt-subtable thead tr th{ border-width: 1px !important; }
+
+    /* ---------- due / paid status pill ---------- */
+    .rcpt-status-cell{ text-align:center; }
+    #rcptDuePaidStatus{
+        display:inline-block;
+        font-weight:700;
+        font-size: 0.82rem;
+        letter-spacing: 0.03em;
+        padding: 4px 18px !important;
+        border-radius: 999px;
+        border: 1.5px solid var(--rcpt-navy);
+        background: var(--rcpt-gold-soft);
+        color: var(--rcpt-navy);
+    }
+
+    .rcpt-thanks{
+        text-align:center;
+        color: var(--rcpt-navy);
+        font-family: Georgia, serif;
+        font-weight:700;
+        letter-spacing: 0.03em;
+    }
+
+    /* ---------- payment summary card ---------- */
+    .rcpt-summary-table{ background:#fff; }
+    .rcpt-summary-table tr td:first-child{ color: var(--rcpt-slate); }
+    .rcpt-summary-table tr:last-child td{
+        background: var(--rcpt-navy);
+        color:#fff !important;
+        font-weight:700 !important;
+    }
+
+    /* ---------- signature ---------- */
+    .rcpt-signature section{
+        color: var(--rcpt-navy);
+        font-family: Georgia, serif;
+        letter-spacing: 0.05em;
+    }
+
+    /* action buttons */
+    #rcptPdfBtn, #rcptPrintBtn{
+        border-color: var(--rcpt-navy) !important;
+        color: var(--rcpt-navy) !important;
+        font-weight:600;
+    }
+    #rcptPdfBtn:hover, #rcptPrintBtn:hover{
+        background: var(--rcpt-navy) !important;
+        color:#fff !important;
+    }
+
+    @media (min-width: 576px) {
+        .rcpt-col-add {
+            flex: 0 0 auto;
+            width: 12.2%;
+            margin-left: 0.25rem;
+            margin-right: 0.46rem;
+        }
+    }
+</style>
+<div class="container-fluid">
+    <div id="rcpt-outprint" class="rcpt-body">
+        <section class="rcpt-main-body">
+            <div class="rcpt-header">
+                <table class="table rcpt-org-table" style="width: 100%; margin-bottom: 0.2rem!important; margin-top: 0.2rem!important;">
+                    <tr>
+                        <div class="rcpt-logo-wrap">
+                            <img class="rcpt-logo-img" alt="logo">
+                        </div>
+                    </tr>
+                    <tr>
+                        <center>
+                            <label class="rcpt-company-name">
+                                <!-- Company Name Here -->
+                            </label>
+                        </center>
+                        <center class="rcpt-subtitle1">
+                            <small>
+                                <span class="rcpt-address">
+                                    <span class="rcpt-address-title"> </span>
+                                    <span class="rcpt-address-name"></span>
+                                </span>
+                            </small>
+                        </center>
+                        <center class="rcpt-subtitle2">
+                            <small>
+                                <span class="rcpt-email-title"></span>
+                                <span class="rcpt-address rcpt-email-name"></span>
+                                <span class="rcpt-website-title"></span>
+                                <span class="rcpt-website-name"></span>
+                            </small>
+                        </center>
+                        <center class="rcpt-subtitle3">
+                            <small>
+                                <span class="rcpt-hotline-wrap">
+                                    <span class="rcpt-hotline-title"></span>
+                                    <span class="rcpt-hotline-name"></span>
+                                    <span class="rcpt-fax-title"></span>
+                                    <span class="rcpt-fax-name"></span>
+                                </span>
+                            </small>
+                        </center>
+                    </tr>
+                    <tr>
+
+                    </tr>
+                </table>
+            </div>
+            <div class="rcpt-divider"><span class="rcpt-divider-line"></span><span class="rcpt-divider-dot"></span><span class="rcpt-divider-line"></span></div>
+            <input type="hidden" id="regis_id" name="reg_id" value="{{ transaction.reg_id }}">
+            <input type="hidden" id="id_org_receipt" name="org_id" value="{{ transaction.org_id }}">
+            <div class="rcpt-copy-row">
+                <table class="table" style="width: 100%; border-style: hidden!important;">
+                    <tr style="display:flex;">
+                        <td style="text-align:left; width: 33.33%; border-style: hidden!important;">
+
+                        </td>
+                        <td style="text-align:center; width: 33.33%; border-style: hidden!important;">
+                            <center><label class="rcpt-copy-badge">Customer Copy</label></center>
+                        </td>
+                        <td style="text-align:left; width: 33.33%; border-style: hidden!important;">
+                            <label class="rcpt-invoice-id">
+                                <span class="rcpt-barcode-align">
+                                    <span class="rcpt-barcode-box">
+                                        <img name="barcode" jsbarcode-value="{{transaction.inv_id}}">
+                                    </span>
+                                </span>
+                            </label>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+            <div class="rcpt-lh">
+                <div style="width: 100%; display: flex; border: 1px solid black; flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; align-content: center;">
+                    <table class="table rcpt-customer-table" style="width: 33.33%;">
+                        <tbody>
+                            <tr style=" border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Customer's:</td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <input type="text" id="id_customer_name" value="{{ transaction.customer_name }}" hidden>
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                                    text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.customer_name }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    House:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                            text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.house_no }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Road:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                            text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.road_no }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Sector:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                                text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.sector_no }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Address:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                                text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                            {{ transaction.address }}
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <table class="table rcpt-customer-table" style="width: 33.33%;">
+                        <tbody>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Gender:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                            text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.gender }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Mobile:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                                text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.mobile_number }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Area:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                                text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.area }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Floor:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                            text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.floor_no }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Side Off./Fact.:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                            text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.side_office_factory }}
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <table class="table rcpt-customer-table" style="width: 33.33%;">
+                        <tbody>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Inv. No:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                            text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.inv_id }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Inv. Date:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                            text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.invoice_date }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Emer. Per:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                            text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.emergency_person }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Emer. Ph.:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                            text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.emergency_phone }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr style="border-style: hidden!important;">
+                                <td class="rcpt-label-col" style="text-align:right; font-size: 0.8rem; font-weight: bold;">
+                                    Order No.:
+                                </td>
+                                <td class="rcpt-value-col" style="font-size: 0.8rem;">
+                                    <span class="rcpt-value-text" style="display: flex; margin-left: 10px; justify-content: left;align-items: center;
+                                            text-align: left;flex-direction: row;flex-wrap: nowrap;">
+                                        {{ transaction.order_no }}
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div style="margin-top: 0.3rem;">
+                <table class="table rcpt-items-table rcpt-subtable" style="width: 100%;" id="receipt-items">
+                    <thead style="line-height: 1;">
+                        <tr style="border-width: 1px !important;">
+                            <th scope="col" style="text-align:center; font-size: 0.8rem; width: 5%; border-width: 1px !important;">SL</th>
+                            <th scope="col" style="text-align:center; font-size: 0.8rem; width: 42%; border-width: 1px !important;">Item Name</th>
+                            <th scope="col" style="text-align:center; font-size: 0.8rem; width: 10.8%; border-width: 1px !important;">Qty</th>
+                            <th scope="col" style="text-align:center; font-size: 0.8rem; width: 13%; border-width: 1px !important;">Sales Rate</th>
+                            <th scope="col" style="text-align:center; font-size: 0.8rem; width: 11.3%; border-width: 1px !important;">Dis.</th>
+                            <th scope="col" style="text-align:center; font-size: 0.8rem; width: 25%; border-width: 1px !important;">Total Amt.</th>
+                        </tr>
+                    </thead>
+                    <tbody style="line-height: 1;">
+                        {% if transaction.is_modified_item == 1 %}
+                            {% for item in salesItems %}
+                            <tr style="border-width: 1px !important;">
+                                <td class="rcpt-item-cell" style="font-size: 0.7rem; font-weight: bold; border-width: 1px !important;">&nbsp;</td>
+                                <td class="rcpt-item-name" style="font-size: 0.7rem; font-weight: bold; border-width: 1px !important;">
+                                    {{item.item_name}}
+                                </td>
+                                <td class="rcpt-item-cell" style="text-align: left; border-width: 1px !important;">
+                                    <span style="margin-left: 0.3rem; font-size: 0.7rem; font-weight: bold;">{{item.qty_cancelQty}} {{item.Item_uom}}</span>
+                                </td>
+                                <td class="rcpt-item-cell" style="font-size: 0.7rem; font-weight: bold; border-width: 1px !important;">
+                                    {{item.sales_rate}}
+                                </td>
+                                <td class="rcpt-item-cell" style="font-size: 0.7rem; font-weight: bold; border-width: 1px !important;">
+                                    {{item.item_wise_disc|floatformat:"3"}}
+                                </td>
+                                <td class="rcpt-item-cell" style="font-size: 0.7rem; font-weight: bold; border-width: 1px !important;">
+                                    {{ item.total_amount|floatformat:"0" }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            {% for item in salesItems %}
+                            <tr style="border-width: 1px !important;">
+                                <td class="rcpt-item-cell" style="font-size: 0.7rem; font-weight: bold; border-width: 1px !important;">&nbsp;</td>
+                                <td class="rcpt-item-name" style="font-size: 0.7rem; font-weight: bold; border-width: 1px !important;">
+                                    {{item.item_id.item_name}}
+                                </td>
+                                <td class="rcpt-item-cell" style="text-align: left; border-width: 1px !important;">
+                                    <span style="margin-left: 0.3rem; font-size: 0.7rem; font-weight: bold;">{{item.qty_cancelQty}} {{item.Item_uom}}</span>
+                                </td>
+                                <td class="rcpt-item-cell" style="font-size: 0.7rem; font-weight: bold; border-width: 1px !important;">
+                                    {{item.sales_rate}}
+                                </td>
+                                <td class="rcpt-item-cell" style="font-size: 0.7rem; font-weight: bold; border-width: 1px !important;">
+                                    {{item.item_wise_disc|floatformat:"3"}}
+                                </td>
+                                <td class="rcpt-item-cell" style="font-size: 0.7rem; font-weight: bold; border-width: 1px !important;">
+                                    {{ item.total_amount|floatformat:"0" }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section>
+            <div class="rcpt-lh">
+                <div style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: center; border: 1px solid black; border-top: hidden;">
+                    <div style="width: 75.3%; margin-bottom: 0.2rem!important; margin-top: 0.2rem!important;">
+                        <table class="table" style="width: 100%;">
+                            <tbody>
+                                <tr style="border-style: hidden!important;">
+
+                                </tr>
+                                <tr style="border-style: hidden!important;">
+                                    <td style="text-align:right; width: 20%; font-size: 12px; font-weight: bold; padding-top: 1px; padding-bottom: 1px;">
+
+                                    </td>
+                                    <td class="rcpt-status-cell" style="padding-top: 1px; padding-bottom: 1px;">
+                                        <input type="hidden" class="form-control rcpt-paid-due-status" value=""
+                                            name="duePaidStatus">
+                                        <span class="form-control rcpt-paid-due-status" id="rcptDuePaidStatus" style="padding: .15rem .15rem;"></span>
+                                    </td>
+                                    <td style="text-align:right; width: 20%; font-size: 12px; font-weight: bold; padding-top: 1px; padding-bottom: 1px;">
+
+                                    </td>
+                                </tr>
+                                <tr style="border-style: hidden!important;">
+
+                                </tr>
+                            </tbody>
+                        </table>
+                        <table class="table rcpt-subtable" style="width: 95%; margin: 5px; border: 1px solid black;">
+                            <thead style="font-size: 0.65rem; text-align: center; border-width: 1px;">
+                                <tr style="border-width: 1px;">
+                                    <th style="border-width: 1px; padding-top: 3px; padding-bottom: 3px;">Pay Date</th>
+                                    <th style="border-width: 1px; padding-top: 3px; padding-bottom: 3px;">Pay Mode</th>
+                                    <th style="border-width: 1px; padding-top: 3px; padding-bottom: 3px;">Coll. Mode</th>
+                                    <th style="border-width: 1px; padding-top: 3px; padding-bottom: 3px;">Pay Amt.</th>
+                                </tr>
+                            </thead>
+                            <tbody style="font-size: 10px; text-align: center; border-width: 1px;">
+                                {% for pay in PayList %}
+                                <tr>
+                                    <td style="border-width: 1px; padding-top: 2px; padding-bottom: 2px;">
+                                        {{ pay.pay_date|date:"d-m-Y" }}
+                                    </td>
+                                    <td style="text-align: left; border-width: 1px; padding-top: 2px; padding-bottom: 2px;">
+                                        <span style="margin-left: 0.5rem">
+                                            {% if pay.pay_mode == "1" %}Cash
+                                                {% elif pay.pay_mode == "2" %}Cheque
+                                                {% elif pay.pay_mode == "3" %}Debit Card
+                                                {% elif pay.pay_mode == "4" %}Credit Card
+                                                {% elif pay.pay_mode == "5" %}Bkash
+                                                {% elif pay.pay_mode == "6" %}Nagad
+                                                {% elif pay.pay_mode == "7" %}Upay
+                                                {% elif pay.pay_mode == "8" %}UCash
+                                                {% elif pay.pay_mode == "9" %}Bank Deposit
+                                                {% else %}-
+                                            {% endif %}
+                                        </span>
+                                    </td>
+                                    <td style="border-width: 1px; padding-top: 2px; padding-bottom: 2px;">
+                                        {% if pay.collection_mode == "1" %}Collection
+                                        {% elif pay.collection_mode == "2" %}Due Collection
+                                        {% elif pay.collection_mode == "3" %}Refund
+                                        {% elif pay.collection_mode == "4" %}Adjust Credit
+                                        {% else %}-
+                                        {% endif %}
+                                    </td>
+                                    <td style="border-width: 1px; padding-top: 2px; padding-bottom: 2px;">
+                                        {{ pay.pay_amt|floatformat:2 }}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" style="border-width: 1px; padding-top: 2px; padding-bottom: 2px;">-</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <div class="rcpt-word-row" style="margin-top: 2px; margin-left: 0.5rem; padding: 3px; font-size: 0.7rem; font-weight: bold;">
+                            <span style="padding: 3px;">In Word : {{ numbers_as_words }}</span>
+                            <span style="padding: 3px;">Note :</span>
+                            <span style="padding: 3px;">**Goods sold without a receipt are not returned</span>
+                            <span class="rcpt-thanks" style="padding: 3px; text-align: center; margin-top: 0.2rem; margin-bottom: 0.2rem;">ধন্যবাদ, আবার আসবেন</span>
+                        </div>
+                        <div class="rcpt-remarks-row" style="margin-left: 0.5rem; padding: 3px; font-weight: bold;">
+                            <div style="padding: 3px;">
+                                <label for="remarks" style="font-size: 0.98rem;">
+                                    **Remarks :
+                                    <span id="remarks" style="font-size: 0.8rem;">{{ transaction.remarks }}</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- payment table -->
+                    <div style="width: 55%; border-left: 1px solid;">
+                        <table class="table rcpt-summary-table"
+                            style="width: 100%; margin-bottom: 0.2rem!important; margin-top: 0.2rem!important;">
+                            <tbody>
+                                <tr style="border-style: hidden!important;">
+                                    <td style="text-align:right; width: 55%; font-size: 0.7rem; font-weight: bold;">
+                                        Total Amt. :
+                                    </td>
+                                    <td style="text-align:center; width: 40%; font-size: 0.7rem; font-weight: bold;">
+                                        {{ grand_total|floatformat:"1" }}
+                                    </td>
+                                </tr>
+                                <tr style="border-style: hidden!important;">
+                                    <td style="text-align:right; width: 55%; font-size: 0.7rem; font-weight: bold;">
+                                        Discount Amt. (-):
+                                    </td>
+                                    <td style="text-align:center; width: 40%; font-size: 0.7rem; font-weight: bold;">
+                                        {{ grand_gross_dis }}
+                                    </td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #c5c1c1!important;">
+                                    <td style="text-align:right; width: 55%; font-size: 0.7rem; font-weight: bold;">
+                                        Total VAT amt (+):
+                                    </td>
+                                    <td style="text-align:center; width: 40%; font-size: 0.7rem; font-weight: bold;">
+                                        {{ grand_gross_vat_tax }}
+                                    </td>
+                                </tr>
+                                <tr style="border-style: hidden!important; border-bottom: 1px solid #c5c1c1!important;">
+                                    <td style="text-align:right; width: 55%; font-size: 0.7rem; font-weight: bold;">
+                                        Carrying + Lifting Cost :
+                                    </td>
+                                    <td style="text-align:center; width: 40%; font-size: 0.8rem; font-weight: bold;">
+                                        {{total_cost_buyer_amt|floatformat:1}}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:right; width: 55%; font-size: 0.7rem; font-weight: bold;">
+                                        Net Total Amt. :
+                                    </td>
+                                    <td style="text-align:center; width: 40%; font-size: 0.8rem; font-weight: bold;">
+                                        <input type="number" id="total_net_amt" value="{{ net_total_amt }}" hidden>
+                                        {{ net_total_amt }}
+                                    </td>
+                                </tr>
+                                <tr style="border-top: 1px solid #c5c1c1!important;">
+                                    <td style="text-align:right; width: 55%; font-size: 0.7rem; font-weight: bold;">
+                                        Paid Amt. :
+                                    </td>
+                                    <td style="text-align:center; width: 40%; font-size: 0.8rem; font-weight: bold;">
+                                        <input type="number" id="tot_collection_amt" value="{{ total_collection_amt|floatformat:1 }}" hidden>
+                                        {{ total_collection_amt|floatformat:1 }}
+                                    </td>
+                                </tr>
+                                <tr style="border-top: 1px solid #c5c1c1!important;">
+                                    <td style="text-align:right; width: 55%; font-size: 0.7rem; font-weight: bold;">
+                                        Adjust Amt. :
+                                    </td>
+                                    <td style="text-align:center; width: 40%; font-size: 0.8rem; font-weight: bold;">
+                                        {{ adjust_amt_sum|floatformat:1 }}
+                                    </td>
+                                </tr>
+                                <tr style="border-style: hidden!important; border-bottom: 1px solid #c5c1c1!important;">
+                                    <td style="text-align:right; width: 55%; font-size: 0.7rem; font-weight: bold;">
+                                        Refund Amt. :
+                                    </td>
+                                    <td style="text-align:center; width: 40%; font-size: 0.7rem; font-weight: bold;">
+                                        {{refund_amt_sum|floatformat:1}}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="text-align:right; width: 55%; font-size: 0.7rem; font-weight: bold;">
+                                        Net Paid Amt. :
+                                    </td>
+                                    <td style="text-align:center; width: 40%; font-size: 0.8rem; font-weight: bold;">
+                                        <input type="hidden" id="netPaidAmt" name="net_paid_amt"
+                                            value="{{total_net_collection|floatformat:1}}">
+                                        {{total_net_collection|floatformat:1}}
+                                    </td>
+                                </tr>
+                                <tr style="border-top: 1px solid #c5c1c1!important;">
+                                    <td style="text-align:right; width: 55%; font-size: 0.7rem; font-weight: bold;">
+                                        Due Amt. :
+                                    </td>
+                                    <td style="text-align:center; width: 40%; font-size: 0.8rem; font-weight: bold;">
+                                        <input type="hidden" id="duePaidVal" name="duePaidVal"
+                                            value="{{ net_due_amt }}">
+                                        {{ net_due_amt }}
+                                    </td>
+                                </tr>
+                                <tr style="border-top: 1px solid #c5c1c1!important;">
+                                    <td style="text-align:right; width: 55%; font-size: 0.7rem; font-weight: bold;">
+                                        Previous Balance:
+                                    </td>
+                                    <td style="text-align:center; width: 40%; font-size: 0.7rem; font-weight: bold;">
+                                        <span class="rcpt-prev-balance" id="rcptPrevBalance"></span>
+                                    </td>
+                                </tr>
+                                <tr style="border-top: 1px solid #c5c1c1!important; border-bottom: hidden!important;">
+                                    <td style="text-align:right; width: 55%; font-size: 0.7rem; font-weight: bold;">
+                                        Total Balance:
+                                    </td>
+                                    <td style="text-align:center; width: 40%; font-size: 0.85rem; font-weight: bold;">
+                                        <span class="rcpt-total-balance" id="rcptTotalBalance"></span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <div style="margin-top: 3rem; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; width: 100%; justify-content: flex-end;">
+            <div class="rcpt-signature" style="width: 35%;">
+                <section style="position: relative; right: 0; bottom: 0; text-align: center; font-size: 0.7rem; font-weight: bolder; border-top: 1px solid; width: 100%;">
+                    <span>Signature</span>
+                </section>
+            </div>
+        </div>
+    </div>
+    <hr>
+    <div class="clear-fix py-3"></div>
+    <div class="d-flex w-100 justify-content-end">
+        <button class="btn btn-light bg-gradient border rounded-0 btn-sm me-1" type="button" id="rcptPdfBtn">
+            <i class='bx bxs-file-pdf'></i>
+            Save PDF
+        </button>
+        <button class="btn btn-light bg-gradient border rounded-0 btn-sm me-1" type="button" id="rcptPrintBtn">
+            <i class='bx bxs-printer'></i>
+            Print
+        </button>
+        <button class="btn btn-secondary bg-gradient border rounded-0 btn-sm" type="button" data-bs-dismiss="modal">
+            <i class='bx bx-window-close'></i>
+            Close
+        </button>
+    </div>
+</div>
+<!-- *************************** jspdf & html2canvas ***************************** -->
+<script src="{% static 'assets/jspdf_umd_2.5.1/jspdf.umd.min.js' %}"></script>
+<script src="{% static 'assets/html2canvas/html2canvas.min.js' %}"></script>
+<!-- *************************** jspdf & html2canvas ***************************** -->
+<script>
+    $(document).ready(function () {
+        var regisID = $('#regis_id').val();
+        var orgID = $('#id_org_receipt').val();
+        var totSalesAmt = parseFloat($('#total_net_amt').val()) || 0;
+        var totPayAmt = parseFloat($('#tot_collection_amt').val()) || 0;
+
+        function handleBalanceRowsVisibility(regisID) {
+            if (!regisID || regisID === "0") {
+                $('#rcptPrevBalance').closest('tr').hide();
+                $('#rcptTotalBalance').closest('tr').hide();
+                $('#duePaidVal').closest('tr').css({
+                    'border-style': 'hidden',
+                    'border-top': 'none'
+                });
+            } else {
+                $('#rcptPrevBalance').closest('tr').show();
+                $('#rcptTotalBalance').closest('tr').show();
+                $('#duePaidVal').closest('tr').css({
+                    'border-style': '',
+                    'border-top': '1px solid #c5c1c1'
+                });
+            }
+        }
+
+        handleBalanceRowsVisibility(regisID);
+
+        function fetchAndDisplayClientsTrns(regisID, orgID) {
+            if (regisID && regisID !== "0" && orgID) {
+                $.ajax({
+                    headers: { "X-CSRFToken": '{{ csrf_token }}' },
+                    url: "{% url 'get_summary_due_balance_of_reg_clients' %}",
+                    type: 'POST',
+                    data: JSON.stringify({
+                        reg_id: [regisID],
+                        org_id: orgID
+                    }),
+                    dataType: 'json',
+                    contentType: "application/json",
+                    success: function (response) {
+                        if (response.balances && response.balances[regisID]) {
+                            const data = response.balances[regisID];
+                            const total_debitAmt = parseFloat(data.total_debit || 0);
+                            const total_creditAmt = parseFloat(data.total_credit || 0);
+                            const totalBalance = parseFloat(data.balance || 0);
+                            const previous_balance = (total_debitAmt - totSalesAmt) - (total_creditAmt - totPayAmt);
+
+                            $('#rcptPrevBalance').text(previous_balance.toFixed(2));
+                            $('#rcptTotalBalance').text(totalBalance.toFixed(2));
+                        } else {
+                            $('#rcptPrevBalance').text('0.00');
+                            $('#rcptTotalBalance').text('0.00');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error fetching transactions:', status, error);
+                        $('#rcptPrevBalance').text('0.00');
+                        $('#rcptTotalBalance').text('0.00');
+                    }
+                });
+            } else {
+                console.warn('Invalid reg_id or org_id. Skipping fetch.');
+                $('#rcptPrevBalance').text('0.00');
+                $('#rcptTotalBalance').text('0.00');
+            }
+        }
+
+        if (regisID && regisID !== "0" && orgID) {
+            fetchAndDisplayClientsTrns(regisID, orgID);
+            handleBalanceRowsVisibility(regisID);
+        } else {
+            console.warn('regisID is null, 0, or orgID is missing. Values will not be displayed.');
+            $('#rcptPrevBalance').text('0.00');
+            $('#rcptTotalBalance').text('0.00');
+        }
+    });
+
+    // ================================ Company info + broken-logo guard ================================
+    let rcptCompanyInfo;
+
+    function rcptUpdateCompanyInfoUI() {
+        if (!rcptCompanyInfo) return;
+        $('.rcpt-company-name').text(rcptCompanyInfo.org_name);
+        $('.rcpt-address-title').text('Address: ');
+        $('.rcpt-address-name').text(rcptCompanyInfo.address);
+        $('.rcpt-email-title').text('Email: ');
+        $('.rcpt-email-name').text(rcptCompanyInfo.email);
+        $('.rcpt-website-title').text('Website: ');
+        $('.rcpt-website-name').text(rcptCompanyInfo.website);
+        $('.rcpt-hotline-title').text('Hotline: ');
+        $('.rcpt-fax-title').text('Fax: ');
+        $('.rcpt-hotline-name').text(`${rcptCompanyInfo.phone}, ${rcptCompanyInfo.hotline}`);
+        $('.rcpt-fax-name').text(rcptCompanyInfo.fax);
+
+        var $logo = $('.rcpt-logo-img');
+        if (rcptCompanyInfo.org_logo) {
+            $logo
+                .removeClass('rcpt-img-broken')
+                .attr('crossorigin', 'anonymous')
+                .attr('src', rcptCompanyInfo.org_logo)
+                .off('error')
+                .on('error', function () {
+                    // logo URL is broken -> hide the <img> so html2canvas never
+                    // tries to paint a 0x0 image as a background pattern
+                    $(this).addClass('rcpt-img-broken');
+                });
+        } else {
+            // no logo at all -> hide the placeholder <img> up front
+            $logo.addClass('rcpt-img-broken');
+        }
+    }
+
+    $(document).ready(function () {
+        $.ajax({
+            type: 'GET',
+            url: '/get_user_org_informations/',
+            success: function (response) {
+                rcptCompanyInfo = response;
+                rcptUpdateCompanyInfoUI();
+            },
+            error: function (error) {
+                console.error('Error fetching user information:', error);
+                // still guard against the broken placeholder logo image
+                $('.rcpt-logo-img').addClass('rcpt-img-broken');
+            }
+        });
+    });
+
+    // ------------------------------------------------------------------
+    // Helper shared by both PDF export and Print: makes sure no <img> on
+    // the receipt can ever be handed to html2canvas / the print window
+    // in a "broken" (0 width / 0 height, not yet loaded) state. This is
+    // the direct fix for:
+    //   Uncaught (in promise) InvalidStateError: Failed to execute
+    //   'createPattern' on 'CanvasRenderingContext2D': The image
+    //   argument is a canvas element with a width or height of 0.
+    // which is thrown by html2canvas when it tries to rasterize an
+    // <img> that has no valid src / hasn't finished loading yet.
+    // ------------------------------------------------------------------
+    function rcptSanitizeImages(rootEl) {
+        var imgs = rootEl.querySelectorAll('img');
+        var pending = [];
+        imgs.forEach(function (img) {
+            var isBroken = !img.getAttribute('src') || (img.complete && img.naturalWidth === 0);
+            if (isBroken) {
+                img.style.display = 'none';
+                return;
+            }
+            if (!img.complete) {
+                pending.push(new Promise(function (resolve) {
+                    img.addEventListener('load', resolve, { once: true });
+                    img.addEventListener('error', function () {
+                        img.style.display = 'none';
+                        resolve();
+                    }, { once: true });
+                }));
+            }
+        });
+        return Promise.all(pending);
+    }
+
+    // ================================ Save PDF ================================
+    document.getElementById('rcptPdfBtn').addEventListener('click', function () {
+        var customer_name = document.getElementById('id_customer_name').value || '';
+        var receiptRoot = document.querySelector('#rcpt-outprint');
+
+        const footerText = 'Software By: TBOX, Contact: +8801309-994317,';
+        const now = new Date();
+        const formattedDateTime = now.toLocaleString();
+
+        var footerContent =
+            `<div class="rcpt-footer">
+                <span class="rcpt-footer-owner-title">Software By: </span>
+                <span class="rcpt-footer-owner-name">${footerText}</span>
+                <span class="rcpt-footer-printed-title"> - Printed on: </span>
+                <span class="rcpt-footer-printed-date">${formattedDateTime}</span>
+            </div>`;
+
+        if (!document.querySelector('.rcpt-footer')) {
+            document.body.insertAdjacentHTML('beforeend', footerContent);
+        }
+
+        const style = document.createElement('style');
+        style.innerHTML = `
+            body {
+                background-color: unset !important;
+            }
+            #rcpt-outprint tbody, #rcpt-outprint th, #rcpt-outprint td,
+            #rcpt-outprint thead, #rcpt-outprint tfoot, #rcpt-outprint tr {
+                border-style: hidden !important;
+            }
+            #rcpt-outprint .table {
+                margin-bottom: 0rem;
+                overflow: hidden !important;
+            }
+            #rcpt-outprint .rcpt-items-table {
+                border: 1px solid black !important;
+            }
+            #rcpt-outprint .rcpt-signature {
+                margin-top: 1rem;
+            }
+            #rcpt-outprint .rcpt-items-table tbody,
+            #rcpt-outprint .rcpt-items-table td,
+            #rcpt-outprint .rcpt-items-table tfoot,
+            #rcpt-outprint .rcpt-items-table th,
+            #rcpt-outprint .rcpt-items-table thead,
+            #rcpt-outprint .rcpt-items-table tr {
+                border-right: 1px solid black !important;
+                border-bottom: 1px solid black !important;
+                overflow: hidden !important;
+                line-height: 1.5 !important;
+            }
+            #rcpt-outprint .rcpt-customer-table tbody,
+            #rcpt-outprint .rcpt-customer-table td,
+            #rcpt-outprint .rcpt-customer-table tfoot,
+            #rcpt-outprint .rcpt-customer-table th,
+            #rcpt-outprint .rcpt-customer-table thead,
+            #rcpt-outprint .rcpt-customer-table tr {
+                margin: 0 !important;
+                padding: 0 !important;
+                line-height: 1.5 !important;
+                border-style: hidden !important;
+            }
+            .rcpt-footer {
+                position: fixed;
+                bottom: -2rem !important;
+                left: 0;
+                right: 0;
+                text-align: left;
+                width: 100%;
+                padding: 10px 0;
+                background-color: #f8f9fa;
+                border-top: 1px solid #ddd;
+                font-size: 10px !important;
+                display: flex;
+                justify-content: flex-start;
+                align-items: center;
+                margin-top: 2rem !important;
+            }
+            .rcpt-footer span {
+                margin-right: 5px;
+            }
+            .rcpt-body {
+                position: relative;
+                padding: 0.8rem !important;
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Wait until every image inside the receipt is either loaded or
+        // safely hidden before we ever call html2canvas.
+        rcptSanitizeImages(receiptRoot).then(function () {
+            return html2canvas(receiptRoot, {
+                scale: 1.5,
+                useCORS: true,
+                allowTaint: false,
+                imageTimeout: 5000,
+                logging: false
+            });
+        }).then(function (canvas) {
+            const { jsPDF } = window.jspdf;
+
+            const doc = new jsPDF({
+                orientation: 'portrait',
+                unit: 'in',
+                format: [9, 10],
+            });
+
+            const imgWidth = 9;
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            const imgHeightMax = 1;
+
+            const pageHeight = doc.internal.pageSize.height;
+            const reservedSpace = 0.5;
+            const usableHeight = pageHeight - reservedSpace;
+
+            let position = 0;
+
+            while (position < imgHeight) {
+                const imgData = canvas.toDataURL('image/png', 1.0);
+
+                doc.addImage(imgData, 'PNG', 0, position > 0 ? -position : 0, imgWidth, imgHeight - imgHeightMax);
+
+                doc.setFontSize(10);
+                doc.text(`${footerText} - Printed on: ${formattedDateTime}`, 0.5, usableHeight + 0.25);
+
+                if (position + usableHeight < imgHeight) {
+                    doc.addPage();
+                }
+
+                position += usableHeight;
+            }
+
+            doc.save(`${customer_name} Receipts Copy.pdf`);
+            document.head.removeChild(style);
+        }).catch(function (err) {
+            console.error('PDF export failed:', err);
+            document.head.removeChild(style);
+        });
+    });
+
+    // ================================ Print Receipt ================================
+    $(document).ready(function () {
+        $('#rcptPrintBtn').click(function () {
+            var receiptRoot = document.querySelector('#rcpt-outprint');
+
+            // Make sure every image is loaded/hidden the same way it is for
+            // the PDF export, so the print window never shows a broken icon
+            // either, then build the print document.
+            rcptSanitizeImages(receiptRoot).then(function () {
+                // Collect every <style> tag AND every <link rel="stylesheet">
+                // tag currently on the page (head or body) so the theme CSS
+                // (which lives in the body, not <head>) is guaranteed to
+                // travel into the new print window.
+                var allStyleTags = document.querySelectorAll('style');
+                var allLinkTags = document.querySelectorAll('link[rel="stylesheet"]');
+
+                var collectedCss = '';
+                allLinkTags.forEach(function (link) {
+                    collectedCss += link.outerHTML + '\n';
+                });
+                allStyleTags.forEach(function (style) {
+                    collectedCss += style.outerHTML + '\n';
+                });
+
+                var receiptHtml = receiptRoot.outerHTML;
+
+                const footerText = 'TBOX,';
+                const now = new Date();
+                const formattedDateTime = now.toLocaleString();
+                const pageNumber = 1;
+
+                var footerContent =
+                    `<div class="rcpt-footer">
+                        <span class="rcpt-footer-owner-title">Software By: </span>
+                        <span class="rcpt-footer-owner-name">${footerText}</span>
+                        <span class="rcpt-footer-printedby-title">- Printed By: </span>
+                        <span class="rcpt-footer-printedby-name">${rcptCompanyInfo ? rcptCompanyInfo.first_name : ''} ${rcptCompanyInfo ? rcptCompanyInfo.last_name : ''}</span>
+                        <span class="rcpt-footer-printed-title">- Printed on: </span>
+                        <span class="rcpt-footer-printed-date">${formattedDateTime}</span>
+                        <span class="rcpt-footer-page-title">- Page </span>
+                        <span class="rcpt-footer-page-no">${pageNumber}</span>
+                    </div>`;
+
+                // Print-only overrides, scoped to #rcpt-outprint so they can
+                // never leak into / be overridden by unrelated page styles.
+                var printOverrides = `
+                    <style>
+                        html, body {
+                            background-color: #ffffff !important;
+                            margin: 0;
+                        }
+                        #rcpt-outprint tbody, #rcpt-outprint td, #rcpt-outprint tfoot,
+                        #rcpt-outprint th, #rcpt-outprint thead, #rcpt-outprint tr {
+                            border-color: black;
+                            border-style: solid;
+                            border-width: 0;
+                        }
+                        #rcpt-outprint .rcpt-customer-table tbody,
+                        #rcpt-outprint .rcpt-customer-table td,
+                        #rcpt-outprint .rcpt-customer-table tfoot,
+                        #rcpt-outprint .rcpt-customer-table th,
+                        #rcpt-outprint .rcpt-customer-table thead,
+                        #rcpt-outprint .rcpt-customer-table tr {
+                            margin: 0 !important;
+                            padding: 0 !important;
+                            line-height: 1.5 !important;
+                        }
+                        #rcpt-outprint .rcpt-signature {
+                            margin-top: 2rem;
+                        }
+                        .rcpt-footer {
+                            position: fixed;
+                            bottom: -0.25rem;
+                            text-align: left;
+                            width: 100%;
+                            font-size: 10px !important;
+                        }
+                        .rcpt-body {
+                            position: relative;
+                            padding: 0.8rem;
+                        }
+                        @media print {
+                            .rcpt-footer { position: fixed; bottom: 0; }
+                        }
+                    </style>
+                `;
+
+                var printDocument =
+                    `<!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="utf-8">
+                        <title>Receipt Print</title>
+                        ${collectedCss}
+                        ${printOverrides}
+                    </head>
+                    <body>
+                        <div class="container-fluid">
+                            ${receiptHtml}
+                        </div>
+                        ${footerContent}
+                    </body>
+                    </html>`;
+
+                var nw = window.open('', '_blank', "width=800,height=800,left=300,top=200");
+                nw.document.open();
+                nw.document.write(printDocument);
+                nw.document.close();
+
+                // Wait for the new window (and its linked stylesheets/images)
+                // to fully finish loading before triggering print.
+                nw.onload = function () {
+                    nw.focus();
+                    setTimeout(function () {
+                        nw.print();
+                    }, 400);
+                };
+
+                nw.onafterprint = function () {
+                    nw.close();
+                };
+            });
+        });
+    });
+
+    // Function to generate barcode images
+    function generateBarcodeImages() {
+        var elements = document.querySelectorAll(".rcpt-barcode-box img");
+        for (var i = 0; i < elements.length; i++) {
+            var img = elements[i];
+            var id = "rcptBarcode" + i;
+            img.id = id;
+            var value = img.getAttribute("jsbarcode-value");
+            JsBarcode("#" + id, value, {
+                format: "CODE128",
+                lineColor: "#12233F",
+                width: 1,
+                height: 28,
+                displayValue: false,
+                fontSize: 10,
+                fontOptions: "lighter",
+            });
+        }
+    }
+
+    function clearBarcodeImages() {
+        var elements = document.querySelectorAll(".rcpt-barcode-box img");
+        for (var i = 0; i < elements.length; i++) {
+            var img = elements[i];
+            var id = img.id;
+            JsBarcode("#" + id, "");
+        }
+    }
+
+    generateBarcodeImages();
+
+    // Due Paid Need Refund Status
+    $(function () {
+        var due_amt = parseFloat($('#duePaidVal').val()) || 0;
+        var paid_amt = parseFloat($('#netPaidAmt').val()) || 0;
+        var due_value = "";
+        var statusAmt = 0;
+
+        if (due_amt > 0) {
+            due_value = "Due";
+            statusAmt = due_amt;
+        } else if (due_amt < 0) {
+            due_value = "Need Refund";
+            statusAmt = Math.abs(due_amt);
+        } else {
+            due_value = "Paid";
+            statusAmt = paid_amt;
+        }
+
+        $('#rcptDuePaidStatus').text(`${due_value} - ${statusAmt.toLocaleString('en-US')} Tk.`);
+
+        if (due_value === "Due") {
+            $('#rcptDuePaidStatus').css({ 'background': '#FBE7E5', 'color': '#B3261E', 'border-color': '#B3261E' });
+        } else if (due_value === "Need Refund") {
+            $('#rcptDuePaidStatus').css({ 'background': '#FFF3D6', 'color': '#946200', 'border-color': '#946200' });
+        } else {
+            $('#rcptDuePaidStatus').css({ 'background': '#E4F1EA', 'color': '#2D6A4F', 'border-color': '#2D6A4F' });
+        }
+
+        $('[name="duePaidStatus"]').val(due_value);
+    });
+</script>

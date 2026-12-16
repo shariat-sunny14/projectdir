@@ -1,0 +1,298 @@
+{% extends 'finance_accounts/base.html' %}
+{% load humanize fa_tags %}
+{% block fa_head %}
+<style>
+.fa-rep{display:grid;grid-template-columns:290px minmax(0,1fr);gap:1.1rem;align-items:start}
+@media(max-width:991px){.fa-rep{grid-template-columns:1fr}}
+.fa-rnav{position:sticky;top:.75rem}
+.fa-rnav .grp{display:flex;justify-content:space-between;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:1rem .3rem .35rem}
+.fa-rnav a.it{display:flex;gap:.6rem;padding:.5rem .65rem;border-radius:10px;color:var(--ink)!important;text-decoration:none;font-size:.9rem;line-height:1.3}
+.fa-rnav a.it .no{color:var(--mut);width:1.2rem;flex:none}
+.fa-rnav a.it:hover{background:var(--bg2)}
+.fa-rnav a.it.on{background:var(--pri-soft);font-weight:700}
+.fa-rh{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}.fa-rh h2{font-size:1.45rem;font-weight:800;margin:0}.fa-rh .code{font-size:.75rem;font-weight:800;color:var(--pri)}
+.fa-chips{display:inline-flex;flex-wrap:wrap;gap:.2rem;background:var(--bg2);border-radius:12px;padding:.25rem}
+.fa-chips button{border:0;background:transparent;padding:.42rem .8rem;border-radius:9px;font-weight:600;font-size:.86rem;color:var(--ink)}
+.fa-chips button.on{background:#fff;color:var(--pri);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.fa-sheet{background:#fff;border:1px solid var(--line);border-radius:16px;padding:1.5rem 1.6rem}
+/* TBOX report letterhead (same look as static/report_print/css/tbox_report.css) */
+.fa-sheet .org{display:flex;gap:14px;align-items:center;text-align:left;margin-bottom:.55rem}
+.fa-sheet .org .lg{width:64px;height:64px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-weight:800;font-size:1.2rem;overflow:hidden;flex:none}
+.fa-sheet .org .lg.has-img{border:0;border-radius:0}
+.fa-sheet .org .lg img{width:100%;height:100%;object-fit:contain}
+.fa-sheet .org .who{flex:1 1 auto;min-width:0;line-height:1.35}
+.fa-sheet .org h2{font-size:1.45rem;font-weight:800;margin:0 0 .2rem;letter-spacing:.01em}.fa-sheet .org div.a{color:var(--mut);font-size:.78rem}
+.fa-sheet .k{font-size:.66rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin-right:.2rem}
+.fa-sheet .org div.a .k + .k,.fa-sheet .org div.a span.sep{margin-left:.55rem}
+.fa-sheet .rt{flex:0 0 auto;max-width:42%;text-align:center;border:1.5px solid var(--ink);border-radius:999px;padding:.45rem 1.3rem;margin:0}
+.fa-sheet .rt b{font-size:1.02rem;letter-spacing:.02em;font-weight:800;border:0;padding:0}
+.fa-sheet .rt div{font-size:.74rem;font-weight:600;color:var(--mut);margin-top:.1rem!important}
+.fa-sheet .rule{border-top:3px solid var(--ink);margin:0 0 .55rem}
+.fa-sheet .meta{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;margin-bottom:.8rem;flex-wrap:wrap;gap:.4rem 1.2rem;background:#f2f5f8;border:1px solid #e3e8ee;border-radius:8px;padding:.4rem .9rem}
+.fa-sheet .sign{display:none;justify-content:space-between;gap:40px;margin:56px 6px 0;break-inside:avoid}
+.fa-sheet .sign div{flex:0 1 200px;border-top:1px solid var(--ink);padding-top:4px;text-align:center;font-size:.78rem;font-weight:600}
+.fa-kpis{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
+.fa-kpis span{border:1px solid var(--line);border-radius:10px;padding:.45rem .8rem;font-size:.86rem}.fa-kpis b{font-size:1.05rem;margin-left:.35rem}
+.fa-sheet h4{font-size:1rem;font-weight:800;margin:1.2rem 0 .5rem}
+.fa-sheet .fa-table th{background:#eef2f6;color:var(--ink);text-transform:none;letter-spacing:0;font-size:.8rem;font-weight:700;border:1px solid #c9d1db;text-align:center;vertical-align:middle}
+.fa-sheet .fa-table td{border:1px solid #e3e8ee}
+.fa-sheet .fa-table tbody tr:nth-child(even) td{background:#f7f9fb}
+.fa-sheet .fa-table thead{display:table-header-group}
+.fa-sheet .fa-table tr{break-inside:avoid}
+@media print{
+  body *{visibility:hidden}.fa-sheet,.fa-sheet *{visibility:visible}.fa-sheet{position:absolute;left:0;top:0;width:100%;border:0;padding:0}
+  .fa-sheet .no-print{display:none!important}
+  .fa-sheet .sign{display:flex}
+  .fa-sheet{-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:0 .5rem!important;box-sizing:border-box}
+  /* footer on every page: Software By / Printed By, Printed on / Page X of Y */
+  @page{size:auto;margin:12mm 10mm 15mm;
+    @bottom-left{content:"Software By: TBOX (Pvt) Ltd, Contact: +8801309-994317";font-size:7.5pt;color:#6b7280;vertical-align:top;padding-top:3mm}
+    @bottom-center{content:"Printed By: {{ printed_by|cut:'"' }}  |  Printed on: {{ printed_on|date:'d-m-Y, h:i A' }}";font-size:7.5pt;color:#6b7280;vertical-align:top;padding-top:3mm}
+    @bottom-right{content:"Page " counter(page) " of " counter(pages);font-size:7.5pt;color:#6b7280;vertical-align:top;padding-top:3mm}
+  }
+}
+</style>
+{% endblock %}
+{% block fa_branch_pick %}{% if sc.can_pick and sc.branches|length > 1 %}<input type="hidden" name="branch" value="{{ sc.branch_id|default:'' }}">{% endif %}{% endblock %}
+{% block fa_body %}
+<div class="fa-rep">
+  <aside class="fa-card fa-rnav no-print">
+    <h3 class="d-flex align-items-center gap-2"><i class="bx bx-bar-chart-alt-2" style="color:var(--pri)"></i> Reports</h3>
+    <div class="srch mt-2" style="position:relative"><i class="bx bx-search" style="position:absolute;left:.7rem;top:50%;transform:translateY(-50%);color:var(--mut)"></i><input id="fa_rfind" class="form-control" placeholder="Find a report" style="padding-left:2.1rem"></div>
+    {% for g, items in groups %}
+      <div class="grp"><span>{{ g }}</span><span>{{ items|length }}</span></div>
+      {% for slug, t, c, a in items %}<a class="it {% if slug == kind %}on{% endif %}" href="{% url 'fa_report' slug %}?org={{ sc.org_id }}&branch={{ sc.branch_id|default:'' }}" title="{{ a }}"><span class="no">{{ forloop.counter }}.</span><span>{{ t }}</span></a>{% endfor %}
+    {% endfor %}
+  </aside>
+
+  <section>
+    <div class="fa-rh mb-1"><h2>{{ info.title }}</h2><span class="code">{{ info.code }}</span></div>
+    <p class="fa-muted mb-3">{{ info.about }}</p>
+
+    <form method="get" class="fa-card no-print" id="fa_rf">
+      <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-filter-alt"></i></div><h3 class="m-0">Filters</h3></div>
+      <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="run" value="1">
+      {% if single %}
+        <label class="fa-lbl mt-2">{% if kind == 'daily-close' %}Date{% else %}As of{% endif %}</label>
+        <div class="fa-chips mb-2"><button type="button" data-p="today">Today</button><button type="button" data-p="yesterday">Yesterday</button><button type="button" data-p="monthend">End of last month</button><button type="button" data-p="custom">Custom</button></div>
+        <div class="row g-3"><div class="col-md-3"><input type="date" name="to" value="{{ d_to|date:'Y-m-d' }}" class="form-control" id="fa_to"></div>
+      {% else %}
+        <label class="fa-lbl mt-2">Period</label>
+        <div class="fa-chips mb-2"><button type="button" data-p="today">Today</button><button type="button" data-p="yesterday">Yesterday</button><button type="button" data-p="7">Last 7 days</button><button type="button" data-p="30">Last 30 days</button><button type="button" data-p="month">This month</button><button type="button" data-p="lastmonth">Last month</button><button type="button" data-p="custom">Custom</button></div>
+        <div class="row g-3"><div class="col-md-3"><label class="fa-lbl">From</label><input type="date" name="from" value="{{ d_from|date:'Y-m-d' }}" class="form-control" id="fa_from"></div>
+        <div class="col-md-3"><label class="fa-lbl">To</label><input type="date" name="to" value="{{ d_to|date:'Y-m-d' }}" class="form-control" id="fa_to"></div>
+      {% endif %}
+        {% if sc.can_pick and sc.branches|length > 1 %}<div class="col-md-3"><label class="fa-lbl">Branch</label><select name="branch" class="form-select">{% if kind != 'daily-close' %}<option value="">All branches</option>{% endif %}{% for b in sc.branches %}<option value="{{ b.branch_id }}" {% if b.branch_id == sc.branch_id %}selected{% endif %}>{{ b.branch_name }}</option>{% endfor %}</select></div>{% else %}<input type="hidden" name="branch" value="{{ sc.branch_id|default:'' }}">{% endif %}
+        {% if kind == 'noncash' %}<div class="col-md-3"><label class="fa-lbl">Status</label><select name="status" class="form-select"><option value="">All</option><option value="PENDING" {% if f_status == 'PENDING' %}selected{% endif %}>Waiting</option><option value="VERIFIED" {% if f_status == 'VERIFIED' %}selected{% endif %}>Verified</option><option value="DISPUTED" {% if f_status == 'DISPUTED' %}selected{% endif %}>Disputed</option></select></div>{% endif %}
+        {% if kind == 'day-book' %}<div class="col-md-3"><label class="fa-lbl">After Day Close</label><select name="ac" class="form-select"><option value="">All entries</option><option value="only" {% if f_ac == 'only' %}selected{% endif %}>Only After Day Close</option><option value="hide" {% if f_ac == 'hide' %}selected{% endif %}>Without After Day Close</option></select></div>{% endif %}
+        {% if kind == 'expenses' %}<div class="col-md-3"><label class="fa-lbl">Expense head</label><select name="head" class="form-select"><option value="">All</option>{% for a in heads_all %}<option value="{{ a.pk }}" {% if f_head == a.pk|stringformat:'s' %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></div>{% endif %}
+        {% if kind == 'ledger' %}<div class="col-md-4"><label class="fa-lbl">Account</label><select name="acct" class="form-select">{% for a in accts %}{% if not a.is_group %}<option value="{{ a.pk }}" {% if a.pk == acct.pk %}selected{% endif %}>{{ a.code }} {{ a.name }}</option>{% endif %}{% endfor %}</select></div>{% endif %}
+        {% if kind == 'party-ledger' %}
+          <div class="col-md-2"><label class="fa-lbl">Who</label><select name="key" class="form-select" onchange="this.form.party.value='';this.form.submit()"><option value="ar" {% if pkey == 'ar' %}selected{% endif %}>Customer</option><option value="ap" {% if pkey == 'ap' %}selected{% endif %}>Supplier</option></select></div>
+          <div class="col-md-4"><label class="fa-lbl">{% if pkey == 'ap' %}Supplier{% else %}Customer{% endif %}</label><select name="party" class="form-select"><option value="">Choose</option>{% for r in plist %}<option value="{{ r.key }}" {% if party_val == r.key %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></div>
+        {% endif %}
+      </div>
+      <div class="d-flex align-items-center gap-3 mt-3 flex-wrap">
+        <button class="fa-btn pri lg"><i class="bx bx-bar-chart-alt-2"></i> Show report</button>
+        <a class="fa-btn ghost" href="{% url 'fa_report' kind %}?org={{ sc.org_id }}"><i class="bx bx-reset"></i> Reset</a>
+      </div>
+    </form>
+
+    <div class="fa-sheet" id="fa_sheet">
+      <div class="d-flex justify-content-end gap-2 no-print mb-2">
+        <button type="button" class="fa-btn ghost" onclick="window.print()"><i class="bx bx-printer"></i> Print</button>
+        <button type="button" class="fa-btn ghost" id="fa_csv"><i class="bx bx-download"></i> CSV</button>
+      </div>
+      <div class="org">
+        <div class="lg{% if org.logo %} has-img{% endif %}">{% if org.logo %}<img src="{{ org.logo }}" alt="">{% else %}{{ org.initials }}{% endif %}</div>
+        <div class="who"><h2>{{ org.name }}</h2>{% if org.address %}<div class="a"><span class="k">Address:</span>{{ org.address }}</div>{% endif %}{% if org.phone or org.email %}<div class="a">{% if org.phone %}<span class="k">Hotline:</span>{{ org.phone }}{% endif %}{% if org.phone and org.email %}<span class="sep"></span>{% endif %}{% if org.email %}<span class="k">Email:</span>{{ org.email }}{% endif %}</div>{% endif %}</div>
+        <div class="rt"><b>{{ info.title }}</b><div class="mt-2">{% if single %}{% if kind == 'daily-close' %}Date{% else %}As of{% endif %}: {{ d_to|date:"d M Y" }}{% else %}Period: {{ d_from|date:"d M Y" }} to {{ d_to|date:"d M Y" }}{% endif %}</div></div>
+      </div>
+      <div class="rule"></div>
+      <div class="meta"><span><span class="k">Branch:</span> <b>{{ sc.branch_name }}</b></span><span>Printed by {{ printed_by }} · {{ printed_on|date:"d/m/Y, h:i A" }}</span></div>
+
+{% if kind == 'daily-close' %}
+      <div class="fa-kpis"><span>Sales{% if dc.sales.bills %} ({{ dc.sales.bills }} bills){% endif %}<b>{{ dc.sales.net|tk }}</b></span><span>Collected<b>{{ dc.collected|tk }}</b></span><span>Expenses<b>{{ dc.exp_total|tk }}</b></span><span>Other payments<b>{{ dc.other_total|tk }}</b></span><span>Closing balance of all accounts<b>{{ dc.money_tot.closing|tk }}</b></span></div>
+      {% if dc.day %}<p class="fa-muted">Day {% if dc.day.status == 'CLOSED' %}closed by {{ dc.day.closed_by|uname }}: should be {{ dc.day.expected|tk }}, counted {{ dc.day.counted|tk }}, difference {{ dc.day.difference|tk }}.{% else %}is still open.{% endif %}</p>{% endif %}
+      <h4>Money by account</h4>
+      <table class="fa-table"><thead><tr><th>SL</th><th>Account</th><th>Kind</th><th class="num">Opening</th><th class="num">Received</th><th class="num">Paid</th><th class="num">Closing</th></tr></thead><tbody>
+      {% for r in dc.money %}<tr><td>{{ forloop.counter }}</td><td>{{ r.name }}</td><td>{{ r.kind }}</td><td class="num">{{ r.opening|tk }}</td><td class="num">{{ r.received|tk }}</td><td class="num">{{ r.paid|tk }}</td><td class="num">{{ r.closing|tk }}</td></tr>{% endfor %}
+      <tr class="tot"><td colspan="3" class="num">Total:</td><td class="num">{{ dc.money_tot.opening|tk }}</td><td class="num">{{ dc.money_tot.received|tk }}</td><td class="num">{{ dc.money_tot.paid|tk }}</td><td class="num">{{ dc.money_tot.closing|tk }}</td></tr></tbody></table>
+      <h4>Sales of the day</h4>
+      <table class="fa-table"><tbody><tr><td>Sales (before discount)</td><td class="num">{{ dc.sales.gross|tk }}</td></tr><tr><td>Discount</td><td class="num">{{ dc.sales.discount|tk }}</td></tr><tr><td>Returns / cancels</td><td class="num">{{ dc.sales.returns|tk }}</td></tr><tr class="tot"><td>Net sales</td><td class="num">{{ dc.sales.net|tk }}</td></tr></tbody></table>
+      <h4>Collection by payment mode</h4>
+      <table class="fa-table"><thead><tr><th>SL</th><th>Mode</th><th class="num">Payments</th><th class="num">Amount</th></tr></thead><tbody>
+      {% for m in dc.by_mode %}<tr><td>{{ forloop.counter }}</td><td>{{ m.mode }}</td><td class="num">{{ m.n }}</td><td class="num">{{ m.amount|tk }}</td></tr>{% empty %}<tr><td colspan="4" class="empty">No records found for the selected date</td></tr>{% endfor %}
+      {% if dc.by_mode %}<tr class="tot"><td colspan="3" class="num">Total:</td><td class="num">{{ dc.collected|tk }}</td></tr>{% endif %}</tbody></table>
+      <h4>Expenses</h4>
+      <table class="fa-table"><thead><tr><th>SL</th><th>Ref</th><th>Head</th><th>Detail</th><th>Paid from</th><th class="num">Amount</th></tr></thead><tbody>
+      {% for e in dc.expenses %}<tr><td>{{ forloop.counter }}</td><td>{{ e.src }} {{ e.ref }}</td><td>{{ e.head }}</td><td>{{ e.detail }}</td><td>{{ e.paid_from }}</td><td class="num">{{ e.amount|tk }}</td></tr>{% empty %}<tr><td colspan="6" class="empty">No records found for the selected date</td></tr>{% endfor %}
+      {% if dc.expenses %}<tr class="tot"><td colspan="5" class="num">Total:</td><td class="num">{{ dc.exp_total|tk }}</td></tr>{% endif %}</tbody></table>
+      <h4>Other money paid out</h4>
+      <table class="fa-table"><thead><tr><th>SL</th><th>What</th><th class="num">Entries</th><th class="num">Amount</th></tr></thead><tbody>
+      {% for g in dc.other_out %}<tr><td>{{ forloop.counter }}</td><td>{{ g.what }}</td><td class="num">{{ g.n }}</td><td class="num">{{ g.amount|tk }}</td></tr>{% empty %}<tr><td colspan="4" class="empty">No records found for the selected date</td></tr>{% endfor %}
+      {% if dc.other_out %}<tr class="tot"><td colspan="3" class="num">Total:</td><td class="num">{{ dc.other_total|tk }}</td></tr>{% endif %}</tbody></table>
+
+{% elif kind == 'cash-book' %}
+      <div class="fa-kpis"><span>Opening<b>{{ opening|tk }}</b></span><span>Cash in<b>{{ tin|tk }}</b></span><span>Cash out<b>{{ tout|tk }}</b></span><span>Closing<b>{{ closing|tk }}</b></span></div>
+      <table class="fa-table"><thead><tr><th>Date</th><th>Type</th><th>Ref</th><th>Detail</th><th class="num">In</th><th class="num">Out</th><th class="num">Balance</th></tr></thead><tbody>
+      <tr class="grp"><td>{{ d_from|date:"d M Y" }}</td><td colspan="5">Opening balance</td><td class="num">{{ opening|tk }}</td></tr>
+      {% for l in lines %}<tr><td>{{ l.p.date|date:"d M Y" }}</td><td>{{ l.src }}</td><td>{{ l.p.ref }}</td><td>{{ l.p.narration }}</td><td class="num">{{ l.dr|money }}</td><td class="num">{{ l.cr|money }}</td><td class="num">{{ l.bal|tk }}</td></tr>{% endfor %}
+      <tr class="tot"><td colspan="4">Closing balance</td><td class="num">{{ tin|tk }}</td><td class="num">{{ tout|tk }}</td><td class="num">{{ closing|tk }}</td></tr></tbody></table>
+
+{% elif kind == 'session-variance' %}
+      <div class="fa-kpis"><span>Sessions<b>{{ sessions|length }}</b></span><span>Counter short<b>{{ stot.short|tk }}</b></span><span>Counter over<b>{{ stot.over|tk }}</b></span><span>Day close short<b>{{ dtot.short|tk }}</b></span><span>Day close over<b>{{ dtot.over|tk }}</b></span></div>
+      <h4>Cash sessions</h4>
+      <table class="fa-table"><thead><tr><th>Date</th><th>Session</th><th>Cashier</th><th class="num">Should be</th><th class="num">Counted</th><th class="num">Difference</th><th>Status</th><th>Notes</th></tr></thead><tbody>
+      {% for s in sessions %}<tr><td>{{ s.date|date:"d M Y" }}</td><td>{{ s.no }}</td><td>{{ s.user|uname }}</td><td class="num">{{ s.expected|tk }}</td><td class="num">{{ s.counted|tk }}</td><td class="num {% if s.difference < 0 %}neg{% elif s.difference > 0 %}pos{% endif %}">{{ s.difference|tk }}</td><td>{{ s.get_status_display|default:s.status }}</td><td>{{ s.note }}{% if s.review_note %} / {{ s.review_note }}{% endif %}</td></tr>{% empty %}<tr><td colspan="8" class="empty">No records found for the selected criteria</td></tr>{% endfor %}</tbody></table>
+      <h4>Day close</h4>
+      <table class="fa-table"><thead><tr><th>Date</th><th class="num">Opening</th><th class="num">Should be</th><th class="num">Counted</th><th class="num">Difference</th><th>Closed by</th><th>Note</th></tr></thead><tbody>
+      {% for x in days %}<tr><td>{{ x.date|date:"d M Y" }}</td><td class="num">{{ x.opening_cash|tk }}</td><td class="num">{% if x.status == 'CLOSED' %}{{ x.expected|tk }}{% else %}open{% endif %}</td><td class="num">{% if x.status == 'CLOSED' %}{{ x.counted|tk }}{% endif %}</td><td class="num {% if x.difference < 0 %}neg{% elif x.difference > 0 %}pos{% endif %}">{% if x.status == 'CLOSED' %}{{ x.difference|tk }}{% endif %}</td><td>{{ x.closed_by|uname }}</td><td>{{ x.note }}</td></tr>{% empty %}<tr><td colspan="7" class="empty">No records found for the selected criteria</td></tr>{% endfor %}</tbody></table>
+
+{% elif kind == 'noncash' %}
+      <div class="fa-kpis"><span>Payments<b>{{ rows|length }}</b></span><span>Total<b>{{ total|tk }}</b></span></div>
+      <h4>By payment mode</h4>
+      <table class="fa-table"><thead><tr><th>Mode</th><th class="num">Payments</th><th class="num">Verified</th><th class="num">Waiting</th><th class="num">Disputed</th><th class="num">Total</th></tr></thead><tbody>
+      {% for m in bymode %}<tr><td>{{ m.mode }}</td><td class="num">{{ m.n }}</td><td class="num">{{ m.verified|tk }}</td><td class="num">{{ m.waiting|tk }}</td><td class="num">{{ m.disputed|tk }}</td><td class="num">{{ m.amount|tk }}</td></tr>{% empty %}<tr><td colspan="6" class="empty">No records found for the selected criteria</td></tr>{% endfor %}</tbody></table>
+      <h4>Payments</h4>
+      <table class="fa-table"><thead><tr><th>Date</th><th>Bill / receipt</th><th>Customer</th><th>Mode</th><th>TrxID / mobile / card</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>
+      {% for r in rows %}<tr><td>{{ r.date|date:"d M Y" }}</td><td>{{ r.doc }}</td><td>{{ r.who }}</td><td>{{ r.mode }}</td><td>{{ r.ref }}</td><td class="num">{{ r.amount|tk }}</td><td>{% if r.status == 'VERIFIED' %}Verified{% elif r.status == 'DISPUTED' %}Disputed{% else %}Waiting{% endif %}{% if r.note %}: {{ r.note }}{% endif %}</td></tr>{% empty %}<tr><td colspan="7" class="empty">No records found for the selected criteria</td></tr>{% endfor %}</tbody></table>
+
+{% elif kind == 'customer-dues' or kind == 'supplier-dues' %}
+      <div class="fa-kpis"><span>{% if pkey == 'ar' %}Customers owe us{% else %}We owe suppliers{% endif %}<b>{{ owing|tk }}</b></span><span>Paid in advance<b>{{ advance|tk }}</b></span><span>Net<b>{{ ptotal|tk }}</b></span></div>
+      <table class="fa-table"><thead><tr><th>SL</th><th>{% if pkey == 'ar' %}Customer{% else %}Supplier{% endif %}</th><th class="num">{% if pkey == 'ar' %}Due (they owe){% else %}Due (we owe){% endif %}</th><th class="no-print"></th></tr></thead><tbody>
+      {% for r in prows %}<tr><td>{{ forloop.counter }}</td><td>{{ r.name }}</td><td class="num {% if r.due < 0 %}pos{% endif %}">{{ r.due|tk }}{% if r.due < 0 %} <span class="fa-muted">advance</span>{% endif %}</td><td class="no-print num"><a href="{% url 'fa_report' 'party-ledger' %}?org={{ sc.org_id }}&branch={{ sc.branch_id|default:'' }}&key={{ pkey }}&party={{ r.ptype }}:{{ r.pid }}&from=2000-01-01&to={{ d_to|date:'Y-m-d' }}">Statement</a></td></tr>{% empty %}<tr><td colspan="4" class="empty">Nobody has a due</td></tr>{% endfor %}
+      {% if prows %}<tr class="tot"><td colspan="2" class="num">Total:</td><td class="num">{{ ptotal|tk }}</td><td class="no-print"></td></tr>{% endif %}</tbody></table>
+
+{% elif kind == 'party-ledger' %}
+      {% if party %}
+      <p><b>{% if pkey == 'ap' %}Supplier{% else %}Customer{% endif %}:</b> {{ party_name }}</p>
+      <div class="fa-kpis"><span>Opening due<b>{{ opening|tk }}</b></span><span>Closing due<b>{{ closing|tk }}</b></span></div>
+      <table class="fa-table"><thead><tr><th>Date</th><th>Type</th><th>Ref</th><th>Detail</th><th class="num">{% if pkey == 'ap' %}Paid / returned{% else %}Bill{% endif %}</th><th class="num">{% if pkey == 'ap' %}Purchase{% else %}Paid / returned{% endif %}</th><th class="num">Due</th></tr></thead><tbody>
+      <tr class="grp"><td>{{ d_from|date:"d M Y" }}</td><td colspan="5">Opening due</td><td class="num">{{ opening|tk }}</td></tr>
+      {% for l in lines %}<tr><td>{{ l.p.date|date:"d M Y" }}</td><td>{{ l.src }}</td><td>{{ l.p.ref }}</td><td>{{ l.p.narration }}</td><td class="num">{{ l.dr|money }}</td><td class="num">{{ l.cr|money }}</td><td class="num">{{ l.bal|tk }}</td></tr>{% empty %}<tr><td colspan="7" class="empty">Nothing in this period</td></tr>{% endfor %}
+      <tr class="tot"><td colspan="6">Closing due</td><td class="num">{{ closing|tk }}</td></tr></tbody></table>
+      {% else %}<p class="empty fa-muted text-center py-4">Choose a {% if pkey == 'ap' %}supplier{% else %}customer{% endif %} in the filters and press Show report.</p>{% endif %}
+
+{% elif kind == 'profit-loss' %}
+      <div class="fa-kpis"><span>Net sales<b>{{ pl.net_sales|tk }}</b></span><span>Gross profit<b>{{ pl.gross_profit|tk }}</b></span><span>Expenses<b>{{ pl.expense_total|tk }}</b></span><span>Net profit<b class="{% if pl.net_profit < 0 %}neg{% else %}pos{% endif %}">{{ pl.net_profit|tk }}</b></span></div>
+      <table class="fa-table"><tbody>
+        <tr><td>Sales</td><td class="num">{{ pl.gross_sales|tk }}</td></tr>
+        <tr><td>Less: discount</td><td class="num">{{ pl.discount|tk }}</td></tr>
+        <tr><td>Less: returns / cancels</td><td class="num">{{ pl.returns|tk }}</td></tr>
+        <tr class="grp"><td>Net sales</td><td class="num">{{ pl.net_sales|tk }}</td></tr>
+        <tr><td>Less: cost of the goods sold (purchase price)</td><td class="num">{{ pl.cogs|tk }}</td></tr>
+        <tr class="tot"><td>Gross profit</td><td class="num">{{ pl.gross_profit|tk }}</td></tr>
+        {% if pl.other_income %}<tr class="grp"><td colspan="2">Add: other income</td></tr>{% for x in pl.other_income %}<tr><td style="padding-left:1.6rem">{{ x.acct.name }}</td><td class="num">{{ x.amount|tk }}</td></tr>{% endfor %}{% endif %}
+        <tr class="grp"><td colspan="2">Less: expenses</td></tr>
+        {% for x in pl.expenses %}<tr><td style="padding-left:1.6rem">{{ x.acct.name }}</td><td class="num">{{ x.amount|tk }}</td></tr>{% empty %}<tr><td colspan="2" class="empty">No expense in this period</td></tr>{% endfor %}
+        <tr class="grp"><td>Total expenses</td><td class="num">{{ pl.expense_total|tk }}</td></tr>
+        <tr class="tot"><td>Net profit / (loss)</td><td class="num {% if pl.net_profit < 0 %}neg{% endif %}">{{ pl.net_profit|tk }}</td></tr>
+      </tbody></table>
+      <p class="fa-muted mt-2">Cost of goods sold uses the purchase price saved on each bill line.</p>
+      {% if cc_rows %}
+      <h4 class="mt-3">Cost check: items sold below their purchase price</h4>
+      <p class="fa-muted">{{ cc_tot.n_items }} item(s) have a cost higher than what they were sold for in this period. Together they add <b class="neg">{{ cc_tot.gap|tk }}</b> more cost than sale value.
+        Without that gap the cost of goods sold would be about {{ cc_tot.cost_without_gap|tk }}. Usually the item's purchase price is wrong
+        (box / carton price on a piece item, an extra zero, or the sale price typed in the purchase price). Fix the purchase price in Item Setup.</p>
+      <table class="fa-table"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Sale rate</th><th class="num">Purchase rate on bill</th><th class="num">Item setup purchase / sale price</th><th class="num">Sale value</th><th class="num">Cost</th><th class="num">Cost - sale</th></tr></thead><tbody>
+      {% for r in cc_rows %}<tr><td>{{ r.item_no|default:'' }} {{ r.name }} <span class="fa-muted">({{ r.n }} line{{ r.n|pluralize }})</span></td><td class="num">{{ r.qty|floatformat:"-2" }}</td>
+        <td class="num">{% if r.sr_min == r.sr_max %}{{ r.sr_min|money }}{% else %}{{ r.sr_min|money }} - {{ r.sr_max|money }}{% endif %}</td>
+        <td class="num neg">{% if r.pr_min == r.pr_max %}{{ r.pr_min|money }}{% else %}{{ r.pr_min|money }} - {{ r.pr_max|money }}{% endif %}</td>
+        <td class="num">{{ r.item_pp|money }} / {{ r.item_sp|money }}</td>
+        <td class="num">{{ r.sale|money }}</td><td class="num">{{ r.cost|money }}</td><td class="num neg">{{ r.gap|money }}</td></tr>{% endfor %}
+      </tbody></table>
+      {% if cc_lines %}<h4 class="mt-3">Bill lines behind it (purchase rate above sale rate, biggest cost first)</h4>
+      <table class="fa-table"><thead><tr><th>Date</th><th>Bill</th><th>Item</th><th class="num">Qty</th><th class="num">Sale rate</th><th class="num">Purchase rate</th><th class="num">Sale value</th><th class="num">Cost</th></tr></thead><tbody>
+      {% for l in cc_lines %}<tr><td>{{ l.inv_id__invoice_date|date:"d M Y" }}</td><td>{{ l.inv_id__inv_no|default:l.inv_id }}{% if l.is_return %} (return){% endif %}{% if l.is_cancel_qty %} (cancel {{ l.is_cancel_qty|floatformat:"-2" }}){% endif %}</td><td>{{ l.item_id__item_name }}</td><td class="num">{{ l.qty|floatformat:"-2" }}</td><td class="num">{{ l.sales_rate|money }}</td><td class="num neg">{{ l.purchase_rate|money }}</td><td class="num">{{ l.line_sale|money }}</td><td class="num">{{ l.line_cost|money }}</td></tr>{% endfor %}
+      </tbody></table>{% endif %}
+      {% endif %}
+
+{% elif kind == 'expenses' %}
+      <div class="fa-kpis"><span>Entries<b>{{ erows|length }}</b></span><span>Total<b>{{ etotal|tk }}</b></span></div>
+      <h4>By head</h4>
+      <table class="fa-table"><thead><tr><th>Head</th><th class="num">Amount</th></tr></thead><tbody>{% for h, v in eheads %}<tr><td>{{ h }}</td><td class="num">{{ v|tk }}</td></tr>{% empty %}<tr><td colspan="2" class="empty">No records found for the selected criteria</td></tr>{% endfor %}</tbody></table>
+      <h4>All entries</h4>
+      <table class="fa-table"><thead><tr><th>Date</th><th>Ref</th><th>Head</th><th>Detail</th><th>Paid from</th><th class="num">Amount</th></tr></thead><tbody>
+      {% for e in erows %}<tr><td>{{ e.date|date:"d M Y" }}</td><td>{{ e.src }} {{ e.ref }}</td><td>{{ e.head }}</td><td>{{ e.detail }}</td><td>{{ e.paid_from }}</td><td class="num">{{ e.amount|tk }}</td></tr>{% empty %}<tr><td colspan="6" class="empty">No records found for the selected criteria</td></tr>{% endfor %}
+      {% if erows %}<tr class="tot"><td colspan="5" class="num">Total:</td><td class="num">{{ etotal|tk }}</td></tr>{% endif %}</tbody></table>
+
+{% elif kind == 'balance-sheet' %}
+      <div class="fa-grid2">
+      {% for s in sections %}<div><h4>{{ s.title }}</h4><table class="fa-table"><tbody>
+        {% for l in s.lines %}<tr class="{% if l.acct.is_group %}grp{% endif %}"><td style="padding-left:calc(.7rem + {{ l.depth }} * 1rem)">{% if l.acct %}{{ l.acct.name }}{% else %}{{ l.name }}{% endif %}</td><td class="num">{{ l.amount|tk }}</td></tr>{% endfor %}
+        <tr class="tot"><td>Total {{ s.title|lower }}</td><td class="num">{{ s.total|tk }}</td></tr></tbody></table></div>{% endfor %}
+      </div>
+      <p class="mt-2 {% if diff %}neg{% else %}fa-muted{% endif %}">{% if diff %}Assets do not equal liabilities + equity (difference {{ diff|tk }}).{% else %}Assets = liabilities + equity. The balance sheet balances.{% endif %}</p>
+
+{% elif kind == 'trial-balance' %}
+      <table class="fa-table"><thead><tr><th>Code</th><th>Account</th><th class="num">Opening Dr</th><th class="num">Opening Cr</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Closing Dr</th><th class="num">Closing Cr</th></tr></thead><tbody>
+      {% for r in rows %}<tr><td>{{ r.acct.code }}</td><td><a href="{% url 'fa_report' 'ledger' %}?org={{ sc.org_id }}&branch={{ sc.branch_id|default:'' }}&acct={{ r.acct.pk }}&from={{ d_from|date:'Y-m-d' }}&to={{ d_to|date:'Y-m-d' }}">{{ r.acct.name }}</a></td><td class="num">{{ r.od|money }}</td><td class="num">{{ r.oc|money }}</td><td class="num">{{ r.pd|money }}</td><td class="num">{{ r.pc|money }}</td><td class="num">{{ r.cd|money }}</td><td class="num">{{ r.cc|money }}</td></tr>{% empty %}<tr><td colspan="8" class="empty">No records found for the selected criteria</td></tr>{% endfor %}
+      <tr class="tot"><td></td><td>Total</td><td class="num">{{ tot.od|tk }}</td><td class="num">{{ tot.oc|tk }}</td><td class="num">{{ tot.pd|tk }}</td><td class="num">{{ tot.pc|tk }}</td><td class="num">{{ tot.cd|tk }}</td><td class="num">{{ tot.cc|tk }}</td></tr></tbody></table>
+
+{% elif kind == 'ledger' %}
+      <p><b>Account:</b> {{ acct.code }} {{ acct.name }}</p>
+      <table class="fa-table"><thead><tr><th>Date</th><th>Type</th><th>Ref</th><th>Detail</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead><tbody>
+      <tr class="grp"><td>{{ d_from|date:"d M Y" }}</td><td colspan="5">Opening balance</td><td class="num">{{ opening|tk }}</td></tr>
+      {% for l in lines %}<tr><td>{{ l.p.date|date:"d M Y" }}</td><td>{{ l.src }}</td><td>{{ l.p.ref }}</td><td>{{ l.p.narration }}</td><td class="num">{{ l.dr|money }}</td><td class="num">{{ l.cr|money }}</td><td class="num">{{ l.bal|tk }}</td></tr>{% endfor %}
+      <tr class="tot"><td colspan="6">Closing balance</td><td class="num">{{ closing|tk }}</td></tr></tbody></table>
+
+{% elif kind == 'day-book' %}
+      <table class="fa-table"><thead><tr><th>Date</th><th>Type</th><th>Ref</th><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead><tbody>
+      {% for d in docs %}{% for l in d.lines %}<tr{% if d.after_close %} style="background:#fff7ed"{% endif %}><td>{% if forloop.first %}{{ d.date|date:"d M Y" }}{% endif %}</td><td>{% if forloop.first %}{{ d.src }}{% if d.after_close %}<br><span style="display:inline-block;margin-top:2px;padding:0 6px;border-radius:8px;background:#fdba74;color:#7c2d12;font-size:11px;font-weight:600">After Day Close</span>{% endif %}{% endif %}</td><td>{% if forloop.first %}{{ d.ref }}{% endif %}</td><td>{{ l.acct.name }}</td><td class="num">{{ l.dr|money }}</td><td class="num">{{ l.cr|money }}</td></tr>{% endfor %}
+      <tr><td></td><td colspan="5" class="fa-muted">{{ d.narration }}</td></tr>{% empty %}<tr><td colspan="6" class="empty">No records found for the selected criteria</td></tr>{% endfor %}</tbody></table>
+{% elif kind == 'account-collection' %}
+      <div class="fa-kpis"><span>Collection (net)<b>{{ atot.net|tk }}</b></span><span>Payments out<b>{{ ptot.out|tk }}</b></span><span>Loan repaid<b>{{ ptot.loan_in|tk }}</b></span><span>Net balance<b>{{ btot.net|tk }}</b></span></div>
+      <h4 style="margin-top:6px">1. Balance by account (In &minus; Out)</h4>
+      <table class="fa-table"><thead><tr><th>SL</th><th>Type</th><th>Account</th><th class="num">In</th><th class="num">Out</th><th class="num">Net</th></tr></thead><tbody>
+      {% for r in brows %}{% ifchanged r.kind %}<tr class="grp"><td colspan="6">{{ r.kind }}</td></tr>{% endifchanged %}<tr><td>{{ forloop.counter }}</td><td>{{ r.kind }}</td><td>{% if r.others %}<i>Others</i>{% else %}{{ r.account }}{% endif %}</td><td class="num">{{ r.cin|tk }}</td><td class="num">{{ r.cout|tk }}</td><td class="num"><b>{{ r.net|tk }}</b></td></tr>{% empty %}<tr><td colspan="6" class="empty">No bank / mobile banking entry in this period</td></tr>{% endfor %}
+      {% if brows %}<tr class="tot"><td colspan="3" class="num">Total:</td><td class="num">{{ btot.cin|tk }}</td><td class="num">{{ btot.cout|tk }}</td><td class="num">{{ btot.net|tk }}</td></tr>{% endif %}</tbody></table>
+      <div class="fa-muted mb-2">In = billing collection (net) + loan repaid. Out = supplier + reg. client payment + expense + salary + loan given.</div>
+      <h4 style="margin-top:14px">2. Collection by account</h4>
+      <div class="fa-muted mb-2">Billing collection by the account picked in "Bank Name": Collection + Due Collection + Cash Out Charge &minus; Refund. Payments with no account (old bills, or a pay mode with no account set up) are shown as <b>Others</b>.</div>
+      <table class="fa-table"><thead><tr><th>SL</th><th>Type</th><th>Account</th><th>Pay Mode</th><th class="num">Entries</th><th class="num">Collection</th><th class="num">Cash Out Charge</th><th class="num">Refund</th><th class="num">Net</th></tr></thead><tbody>
+      {% for r in arows %}{% ifchanged r.kind %}<tr class="grp"><td colspan="9">{{ r.kind }}</td></tr>{% endifchanged %}<tr><td>{{ forloop.counter }}</td><td>{{ r.kind }}</td><td>{% if r.others %}<i>Others</i>{% else %}{{ r.account }}{% endif %}</td><td>{{ r.pay_modes }}</td><td class="num">{{ r.count }}</td><td class="num">{{ r.collection|tk }}</td><td class="num">{{ r.charge|tk }}</td><td class="num">{{ r.refund|tk }}</td><td class="num"><b>{{ r.net|tk }}</b></td></tr>{% empty %}<tr><td colspan="9" class="empty">No bank / mobile banking collection in this period</td></tr>{% endfor %}
+      {% if arows %}<tr class="tot"><td colspan="4" class="num">Total:</td><td class="num">{{ atot.count }}</td><td class="num">{{ atot.collection|tk }}</td><td class="num">{{ atot.charge|tk }}</td><td class="num">{{ atot.refund|tk }}</td><td class="num">{{ atot.net|tk }}</td></tr>{% endif %}</tbody></table>
+      <h4 style="margin-top:14px">3. Payments by account (money out)</h4>
+      <div class="fa-muted mb-2">Supplier and Reg. Client payment, Other Expense / carrying cost, Salary and Loan, by the account picked on each entry. Entries with no account are shown as <b>Others</b>. Loan Repaid is money back in.</div>
+      <table class="fa-table"><thead><tr><th>SL</th><th>Type</th><th>Account</th><th>Pay Mode</th><th class="num">Entries</th><th class="num">Supplier</th><th class="num">Reg. Client</th><th class="num">Expense</th><th class="num">Salary</th><th class="num">Loan Given</th><th class="num">Total Out</th><th class="num">Loan Repaid</th></tr></thead><tbody>
+      {% for r in prows %}{% ifchanged r.kind %}<tr class="grp"><td colspan="12">{{ r.kind }}</td></tr>{% endifchanged %}<tr><td>{{ forloop.counter }}</td><td>{{ r.kind }}</td><td>{% if r.others %}<i>Others</i>{% else %}{{ r.account }}{% endif %}</td><td>{{ r.pay_modes }}</td><td class="num">{{ r.count }}</td><td class="num">{{ r.supplier|tk }}</td><td class="num">{{ r.regclient|tk }}</td><td class="num">{{ r.expense|tk }}</td><td class="num">{{ r.salary|tk }}</td><td class="num">{{ r.loan_out|tk }}</td><td class="num"><b>{{ r.out|tk }}</b></td><td class="num">{{ r.loan_in|tk }}</td></tr>{% empty %}<tr><td colspan="12" class="empty">No bank / mobile banking payment in this period</td></tr>{% endfor %}
+      {% if prows %}<tr class="tot"><td colspan="4" class="num">Total:</td><td class="num">{{ ptot.count }}</td><td class="num">{{ ptot.supplier|tk }}</td><td class="num">{{ ptot.regclient|tk }}</td><td class="num">{{ ptot.expense|tk }}</td><td class="num">{{ ptot.salary|tk }}</td><td class="num">{{ ptot.loan_out|tk }}</td><td class="num">{{ ptot.out|tk }}</td><td class="num">{{ ptot.loan_in|tk }}</td></tr>{% endif %}</tbody></table>
+{% elif kind == 'after-close' %}
+      <div class="fa-muted mb-2">Entries made after the branch's Day Close. They are kept out of the Day Close, the Cash Book and the next day's opening; their cash is in the account <b>Cash after Day Close</b> (not the drawer).</div>
+      {% for u in ac_users %}
+      <h4 style="margin-top:14px">{{ u.name }}</h4>
+      <table class="fa-table"><thead><tr><th>Date / Time</th><th>Type</th><th>Ref</th><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead><tbody>
+      {% for d in u.docs %}{% for l in d.lines %}<tr><td>{% if forloop.first %}{{ d.date|date:"d M Y" }}{% if d.ts %}<br><span class="fa-muted">{{ d.ts|date:"h:i A" }}</span>{% endif %}{% endif %}</td><td>{% if forloop.first %}{{ d.src }}{% endif %}</td><td>{% if forloop.first %}{{ d.ref }}{% endif %}</td><td>{{ l.acct.name }}</td><td class="num">{{ l.dr|money }}</td><td class="num">{{ l.cr|money }}</td></tr>{% endfor %}
+      <tr><td></td><td colspan="5" class="fa-muted">{{ d.narration }}</td></tr>{% endfor %}</tbody></table>
+      <h4>{{ u.name }}: totals by account</h4>
+      <table class="fa-table"><thead><tr><th>Code</th><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead><tbody>
+      {% for t in u.totals %}<tr><td>{{ t.acct.code }}</td><td>{{ t.acct.name }}</td><td class="num">{{ t.dr|money }}</td><td class="num">{{ t.cr|money }}</td></tr>{% endfor %}
+      <tr><td colspan="2"><b>Total</b></td><td class="num"><b>{{ u.dr|money }}</b></td><td class="num"><b>{{ u.cr|money }}</b></td></tr></tbody></table>
+      {% empty %}<table class="fa-table"><tbody><tr><td class="empty">No entry after Day Close in this period</td></tr></tbody></table>{% endfor %}
+{% endif %}
+      <div class="sign"><div>Prepared By</div><div>Checked By</div><div>Authorized Signature</div></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block fa_script %}
+<script>
+(function(){
+  function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  var f=document.getElementById('fa_from'),t=document.getElementById('fa_to'),chips=document.querySelectorAll('.fa-chips button');
+  function mark(){var td=new Date(),y=new Date();y.setDate(td.getDate()-1);var fv=f?f.value:t.value,tv=t.value,k='custom';
+    var m1=new Date(td.getFullYear(),td.getMonth(),1),lm1=new Date(td.getFullYear(),td.getMonth()-1,1),lme=new Date(td.getFullYear(),td.getMonth(),0),d7=new Date(td),d30=new Date(td);d7.setDate(td.getDate()-6);d30.setDate(td.getDate()-29);
+    var c={today:[iso(td),iso(td)],yesterday:[iso(y),iso(y)],'7':[iso(d7),iso(td)],'30':[iso(d30),iso(td)],month:[iso(m1),iso(td)],lastmonth:[iso(lm1),iso(lme)],monthend:[iso(lme),iso(lme)]};
+    for(var key in c){ if((f?c[key][0]==fv:true)&&c[key][1]==tv&&document.querySelector('.fa-chips [data-p="'+key+'"]')){k=key;break} }
+    chips.forEach(function(b){b.classList.toggle('on',b.dataset.p==k)});return c}
+  chips.forEach(function(b){b.addEventListener('click',function(){var c=mark(),p=b.dataset.p;if(p=='custom'){(f||t).focus();chips.forEach(function(x){x.classList.toggle('on',x===b)});return}
+    if(f)f.value=c[p][0];t.value=c[p][1];mark();document.getElementById('fa_rf').submit()})});
+  [f,t].forEach(function(i){if(i)i.addEventListener('change',mark)});mark();
+  var q=document.getElementById('fa_rfind');if(q)q.addEventListener('input',function(){var v=q.value.toLowerCase();document.querySelectorAll('.fa-rnav a.it').forEach(function(a){a.style.display=a.textContent.toLowerCase().indexOf(v)>-1?'':'none'})});
+  document.getElementById('fa_csv').addEventListener('click',function(){var out=[];document.querySelectorAll('#fa_sheet table').forEach(function(tb){var h=tb.previousElementSibling;if(h&&h.tagName=='H4')out.push('"'+h.textContent.trim()+'"');
+    tb.querySelectorAll('tr').forEach(function(tr){var cells=[];tr.querySelectorAll('th,td').forEach(function(c){if(c.classList.contains('no-print'))return;var s=c.textContent.replace(/\s+/g,' ').trim();cells.push('"'+s.replace(/"/g,'""')+'"');for(var i=1;i<(c.colSpan||1);i++)cells.push('""')});out.push(cells.join(','))});out.push('')});
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+out.join('\n')],{type:'text/csv'}));a.download='{{ info.title|slugify }}-{{ d_to|date:"Y-m-d" }}.csv';a.click()});
+})();
+</script>
+{% endblock %}

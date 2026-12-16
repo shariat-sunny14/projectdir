@@ -1,0 +1,337 @@
+{% extends 'finance_accounts/base.html' %}
+{% load humanize fa_tags %}
+{% block fa_body %}
+<form method="get" class="fa-card flat no-print d-flex align-items-end gap-3 flex-wrap">
+  <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id|default:'' }}">
+  <div><label class="fa-lbl">Day</label><input type="date" name="day" value="{{ shown|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></div>
+  {% if shown != today %}<a class="fa-btn ghost" href="?org={{ sc.org_id }}&branch={{ sc.branch_id|default:'' }}">Back to today</a>{% endif %}
+  {% if old and day.pk != old.pk %}<div class="fa-tag bad">{{ old.date|date:"d M Y" }} is still open. Close it first.</div>{% endif %}
+</form>
+
+{% if not day %}
+  {% if shown == today %}
+  <div class="fa-card">
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-6">
+        <div class="d-flex gap-3"><div class="fa-ico sm"><i class="bx bx-sun"></i></div>
+          <div><h3>Start today, {{ today|date:"d M Y" }}</h3>
+            <p class="sub">Enter the opening cash first. No bill or sale can be made in this branch until the day is opened.</p><ul class="fa-check mt-2"><li class="ok"><i class="bx bx-check-circle"></i><div>Opening cash = Cash on Hand kept at the last day close + any extra cash you put in now.</div></li><li class="ok"><i class="bx bx-check-circle"></i><div>No separate Cash Session to open: the cash counter opens by itself with the day.</div></li><li class="ok"><i class="bx bx-check-circle"></i><div>You can still change the opening cash later today from this page, until the day is closed.</div></li></ul></div></div>
+      </div>
+      <div class="col-lg-6">
+        <form method="post" class="fa-open-form" data-confirm="Billing of the day will start with this cash." data-confirm-title="Open the day?" data-confirm-ok="Yes, open the day" data-confirm-icon="bx-play-circle">{% csrf_token %}
+          <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="action" value="open">
+          {% with base=carry extra=0 allow_drawer=True %}{% include 'finance_accounts/_opening.html' %}{% endwith %}
+          <div class="text-end mt-3"><button class="fa-btn pri lg"><i class="bx bx-play-circle"></i> Open the day</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="fa-card"><h3>{{ shown|date:"d M Y" }} was not opened</h3><p class="sub">There is no day close record for this date.</p></div>
+  {% endif %}
+
+{% elif day.status == 'OPEN' %}
+  <div class="fa-card">
+    <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-list-check"></i></div><div><h3>Before you close the day</h3><p class="sub">Checks for {{ day.date|date:"d M Y" }}{% if day.date != today %} <span class="fa-tag bad">previous day, still open</span>{% endif %}</p></div></div>
+    <ul class="fa-check">
+      <li class="{% if open_s %}warn{% else %}ok{% endif %}"><i class="bx {% if open_s %}bx-info-circle{% else %}bxs-check-circle{% endif %}"></i>
+        <div>{% if open_s %}<b>Cash counter{{ open_s|length|pluralize }} still open:</b> {% for s in open_s %}{{ s.no }} ({{ s.user|uname }}){% if not forloop.last %}, {% endif %}{% endfor %}. {{ open_s|length|pluralize:"It,They" }} will be closed together with the day: the one count below checks all the cash.{% elif sessions %}<b>Cash counters of the day:</b> {{ sessions|length }} used, all closed.{% else %}<b>No separate cash counter needed.</b> Count the drawer below and close the day.{% endif %}</div></li>
+      {% if wait_s %}<li class="ok"><i class="bx bx-info-circle"></i>
+        <div><b>{{ wait_s|length }} counter{{ wait_s|length|pluralize }} waiting for review.</b> This does not stop the day close. {{ wait_s|length|pluralize:"It stays,They stay" }} in <a href="{% url 'fa_cash_review' %}?org={{ sc.org_id }}&branch={{ sc.branch_id }}">Cash Closing Review</a> for the owner to accept later.</div></li>{% endif %}
+      <li class="{% if nc_wait %}warn{% else %}ok{% endif %}"><i class="bx {% if nc_wait %}bx-error-circle{% else %}bxs-check-circle{% endif %}"></i>
+        <div><b>All bKash / card payments of this day are verified</b> {% if nc_wait %}: {{ nc_wait }} still waiting. <a href="{% url 'fa_noncash' %}?org={{ sc.org_id }}&branch={{ sc.branch_id }}&from={{ day.date|date:'Y-m-d' }}&to={{ day.date|date:'Y-m-d' }}">Check them</a>.{% else %}(or there were none).{% endif %}</div></li>
+      {% if dep %}<li class="ok"><i class="bx {% if dep.bank_n or dep.sent_n %}bxs-check-circle{% else %}bx-info-circle{% endif %}"></i>
+        <div><b>Deposits already entered for this day</b>:
+          <a href="/bank_statement_list/">Bank Statement</a> {{ dep.bank_n }} (Tk {{ dep.bank_t|tk }}){% if dep.is_sub or dep.sent_n %} · <a href="/deposit_in_branch_statement_list/">Deposit at Main Branch</a> {{ dep.sent_n }} (Tk {{ dep.sent_t|tk }}){% endif %}{% if dep.is_main or dep.rec_n %} · <a href="/deposit_rec_in_branch_statement_list/">Deposit Received at Sub Branch</a> {{ dep.rec_n }} (Tk {{ dep.rec_t|tk }}){% endif %}{% if dep.home_n %} · Cash Transfer (Shop to Home) {{ dep.home_n }} (Tk {{ dep.home_t|tk }}){% endif %}.
+          <span class="fa-muted">They are already in the book. A new deposit can be entered in step 2 below.</span>
+          {% if dep.home %}<div class="fa-home-list mt-2">{% for h in dep.home %}
+            <form method="post" class="fa-home-item" data-confirm-title="Remove this Cash Transfer (Shop to Home)?" data-confirm="Tk {{ h.deposits_amt|tk }} goes back into the book of this day." data-confirm-ok="Yes, remove" data-confirm-danger>{% csrf_token %}
+              <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="action" value="del_home"><input type="hidden" name="day" value="{{ day.pk }}"><input type="hidden" name="home_id" value="{{ h.deposit_id }}">
+              <i class="bx bx-home-heart"></i> <b>Tk {{ h.deposits_amt|tk }}</b> <span class="fa-muted">{{ h.deposit_reason|default:'' }}{% if h.ss_created_on %} · {{ h.ss_created_on|date:"h:i A" }}{% endif %}</span>
+              <button class="fa-btn ghost sm"><i class="bx bx-trash"></i> Remove</button>
+            </form>{% endfor %}</div>{% endif %}</div></li>{% endif %}
+    </ul>
+  </div>
+
+  <div class="fa-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="fa-sec-h m-0 border-0 p-0"><div class="fa-ico sm"><i class="bx bx-wallet"></i></div><div><h3>Opening cash: Tk {{ day.opening_cash|tk }}</h3><p class="sub">Cash on Hand from last close {{ day.carry_forward|tk }}{% if day.extra_cash %} + extra {{ day.extra_cash|tk }}{% endif %} · opened by {{ day.opened_by|uname }} at {{ day.opened_on|date:"h:i A" }}</p></div></div>
+      <button type="button" class="fa-btn ghost" onclick="var e=document.getElementById('fa_edit_open');e.style.display=e.style.display=='none'?'':'none'"><i class="bx bx-edit"></i> Change opening cash</button>
+    </div>
+    <form method="post" id="fa_edit_open" class="mt-3" style="display:none" data-confirm="The opening cash of this day will be changed to this amount." data-confirm-title="Save new opening cash?" data-confirm-ok="Yes, save" data-confirm-icon="bx-wallet">{% csrf_token %}
+      <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="action" value="edit_open"><input type="hidden" name="day" value="{{ day.pk }}">
+      {% with base=day.carry_forward extra=day.extra_cash src=day.extra_source bank=day.extra_bank_id note=day.extra_note %}{% include 'finance_accounts/_opening.html' %}{% endwith %}
+      <div class="text-end mt-3"><button class="fa-btn pri"><i class="bx bx-save"></i> Save opening cash</button></div>
+    </form>
+  </div>
+
+  <form method="post" id="fa_close_form" data-confirm-title="Close and lock {{ day.date|date:'d M Y' }}?" data-confirm="No more billing or money entries can be made on this day after it is closed." data-confirm-ok="Yes, close the day" data-confirm-icon="bx-lock-alt">{% csrf_token %}
+  <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="action" value="close"><input type="hidden" name="day" value="{{ day.pk }}">
+  <div class="fa-grid2">
+    <div class="fa-card">
+      <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-calculator"></i></div><div><h3>Book summary</h3><p class="sub">Cash that came in and went out on this day, from the bills and payments entered</p></div></div>
+      <table class="fa-table">
+        <thead><tr><th>Type</th><th class="num">Received</th><th class="num">Paid</th></tr></thead>
+        <tbody>
+        <tr class="grp"><td>Opening cash{% if day.extra_cash %} <span class="fa-muted">(incl. extra {{ day.extra_cash|money }})</span>{% endif %}</td><td class="num">{{ day.opening_cash|money }}</td><td></td></tr>
+        {% for g in summary.groups %}<tr><td>{{ g.src }}{% if g.sign %} <span class="fa-muted">{{ g.sign }}</span>{% endif %}</td><td class="num">{{ g.cin|money }}</td><td class="num">{{ g.cout|money }}</td></tr>{% empty %}<tr><td colspan="3" class="empty">No cash moved on this day yet</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      <table class="fa-table mt-2">
+        <tr><td>Cash received</td><td class="num">{{ summary.cash_in|tk }}</td></tr>
+        <tr><td>Cash paid</td><td class="num">{{ summary.cash_out|tk }}</td></tr>
+        {% if summary.deposits %}<tr><td>Total Net Collection <span class="fa-muted">(before deposits)</span></td><td class="num">{{ summary.net_collection|tk }}</td></tr>
+        <tr><td>Bank / Main Branch deposits &amp; Shop to Home transfers already entered (-)</td><td class="num">{{ summary.deposits|tk }}</td></tr>{% endif %}
+        <tr class="tot"><td>Cash that should be in the drawer (book)<div class="fa-muted" style="font-weight:400">opening + received - paid, same as the Collection report</div></td><td class="num" style="font-size:1.25rem;color:var(--pri)">{{ summary.expected|tk }}</td></tr>
+      </table>
+      {% if summary.sessions %}
+      <details class="fa-more mt-3"><summary><i class="bx bx-chevron-down"></i> Cash counters of this day ({{ summary.sessions|length }})</summary>
+      <div class="table-responsive"><table class="fa-table mt-2">
+        <thead><tr><th>Counter</th><th>Cashier</th><th>Status</th><th class="num">Entries</th><th class="num">Received</th><th class="num">Paid</th></tr></thead>
+        <tbody>
+        {% for b in summary.sessions %}<tr><td><b>{{ b.s.no }}</b>{% if b.s.counter %} <span class="fa-muted">{{ b.s.counter }}</span>{% endif %}</td><td>{{ b.s.user|uname }}</td>
+          <td>{% if b.s.status == 'OPEN' %}<span class="fa-tag info">Open</span>{% elif b.s.status == 'CLOSED' %}<span class="fa-tag warn">Waiting review</span>{% else %}<span class="fa-tag ok">Checked</span>{% endif %}</td>
+          <td class="num">{{ b.n }}</td><td class="num">{{ b.cin|money }}</td><td class="num">{{ b.cout|money }}</td></tr>
+        {% endfor %}
+        {% if summary.outside.n %}<tr><td colspan="3">Entered outside a counter</td><td class="num">{{ summary.outside.n }}</td><td class="num">{{ summary.outside.cin|money }}</td><td class="num">{{ summary.outside.cout|money }}</td></tr>{% endif %}
+        </tbody>
+      </table></div></details>
+      {% endif %}
+      {% if summary.lines %}<details class="fa-more mt-3"><summary><i class="bx bx-chevron-down"></i> See every cash entry of the day ({{ summary.lines|length }})</summary>
+        <table class="fa-table mt-2"><thead><tr><th>Time</th><th>Type</th><th>Ref</th><th>Counter</th><th class="num">In</th><th class="num">Out</th></tr></thead><tbody>
+        {% for r in summary.rows %}{% with p=r.p %}<tr><td>{% if p.date != day.date %}{{ p.date|date:"d M" }} {% endif %}{{ p.ts|date:"H:i" }}</td><td>{{ src_label|get:p.src|default:p.src }}</td><td>{{ p.ref }}</td><td>{{ r.sno }}</td><td class="num">{% if p.amount > 0 %}{{ p.amount|money }}{% endif %}</td><td class="num">{% if p.amount < 0 %}{{ p.amount|neg|money }}{% endif %}</td></tr>{% endwith %}{% endfor %}
+        </tbody></table></details>{% endif %}
+    </div>
+
+    <div class="fa-card fa-close" data-exp="{{ summary.expected|stringformat:'s' }}">
+      <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-money"></i></div><div><h3>1. Count the cash in the drawer</h3><p class="sub">Count note by note, or type the total in one figure</p></div></div>
+      <div class="fa-mode mb-3">
+        <label><input type="radio" name="count_mode" value="notes" checked> <span><i class="bx bx-grid-alt"></i> Note by note</span></label>
+        <label><input type="radio" name="count_mode" value="gross"> <span><i class="bx bx-edit-alt"></i> Total in one figure</span></label>
+      </div>
+      {% if prefill %}<div class="fa-alert info mb-2 fa-m-notes"><i class="bx bx-info-circle"></i> Filled in from the counter count of {% for s in from_s %}<b>{{ s.no }}</b> (Tk {{ s.counted|tk }}){% if not forloop.last %}, {% endif %}{% endfor %}. Change a number only if the drawer is different now.</div>{% endif %}
+      <div class="fa-m-notes">
+        <table class="fa-table fa-den">
+          <thead><tr><th>Note / coin</th><th class="num">How many</th><th class="num">Amount</th></tr></thead>
+          <tbody>
+          {% if prefill %}{% for d, n in prefill %}<tr><td><b>{{ d }}</b></td><td class="num"><input type="number" min="0" step="1" name="n_{{ d }}" class="form-control form-control-sm fa-n" data-den="{{ d }}" value="{{ n }}" inputmode="numeric"></td><td class="num fa-amt">0.00</td></tr>{% endfor %}
+          {% else %}{% for d in denoms %}<tr><td><b>{{ d }}</b></td><td class="num"><input type="number" min="0" step="1" name="n_{{ d }}" class="form-control form-control-sm fa-n" data-den="{{ d }}" value="0" inputmode="numeric"></td><td class="num fa-amt">0.00</td></tr>{% endfor %}{% endif %}
+          </tbody>
+        </table>
+      </div>
+      <div class="fa-m-gross" style="display:none">
+        <label class="fa-lbl">Total cash in the drawer (Tk)</label>
+        <input type="number" step="0.01" min="0" name="gross" id="fa_gross" class="form-control form-control-lg" placeholder="e.g. 67713" inputmode="decimal">
+      </div>
+      <div class="fa-sum mt-3">
+        <div><div class="k">In the drawer</div><div class="v" id="fa_counted">0.00</div></div>
+        <div><div class="k">Book says</div><div class="v">{{ summary.expected|tk }}</div></div>
+        <div class="hl"><div class="k">Difference</div><div class="v" id="fa_diff">-</div><div class="fa-muted" id="fa_diff_t">Count the cash first</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fa-grid2">
+    <div class="fa-card">
+      <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bxs-bank"></i></div><div><h3>2. Deposit to bank / main branch / home</h3><p class="sub">How much of the drawer cash goes out now. Leave 0 if nothing.</p></div></div>
+      <div class="fa-dep-row">
+        <div class="fa-dep-h"><i class="bx bxs-bank"></i> <b>Bank Statement</b> <span class="fa-muted">(deposit to bank)</span></div>
+        <div class="row g-3">
+          <div class="col-md-6"><label class="fa-lbl">Amount (Tk)</label><input type="number" step="0.01" min="0" name="bank_dep" id="fa_bdep" class="form-control fa-dep" value="0" inputmode="decimal"></div>
+          <div class="col-md-6"><label class="fa-lbl">Bank</label>
+            <select name="deposit_bank" id="fa_bank" class="form-select">{% if banks|length != 1 %}<option value="">Choose bank</option>{% endif %}{% for b in banks %}<option value="{{ b.bank_id }}">{{ b.bank_name }}{% if b.account_no %} ({{ b.account_no }}){% endif %}</option>{% endfor %}</select></div>
+        </div>
+      </div>
+      {% if dep.is_sub and dep.main_branch %}
+      <div class="fa-dep-row mt-3">
+        <div class="fa-dep-h"><i class="bx bx-transfer"></i> <b>Deposit at Main Branch</b> <span class="fa-muted">(to {{ dep.main_branch.branch_name }})</span></div>
+        <div class="row g-3">
+          <div class="col-md-6"><label class="fa-lbl">Amount (Tk)</label><input type="number" step="0.01" min="0" name="main_dep" id="fa_mdep" class="form-control fa-dep" value="0" inputmode="decimal"></div>
+          <div class="col-md-6"><label class="fa-lbl">Main branch</label><input class="form-control" value="{{ dep.main_branch.branch_name }}" readonly></div>
+        </div>
+      </div>
+      {% elif dep.is_main %}<div class="fa-muted mt-2"><i class="bx bx-info-circle"></i> This is the main branch: deposits go only to the bank (Shop to Home is below).</div>{% endif %}
+      <div class="fa-dep-row mt-3 fa-dep-home">
+        <div class="fa-dep-h"><i class="bx bx-home-heart"></i> <b>Cash Transfer (Shop to Home)</b> <span class="fa-muted">(cash taken home from the shop, not a bank deposit)</span></div>
+        <div class="row g-3">
+          <div class="col-md-6"><label class="fa-lbl">Amount (Tk)</label><input type="number" step="0.01" min="0" name="home_dep" id="fa_hdep" class="form-control fa-dep" value="0" inputmode="decimal"></div>
+          <div class="col-md-6"><label class="fa-lbl">Taken by / note <span class="fa-muted" style="font-weight:400">(optional)</span></label><input name="home_note" id="fa_hnote" maxlength="150" class="form-control" placeholder="e.g. Owner"></div>
+        </div>
+      </div>
+      <div class="fa-muted mt-2">Each amount is saved as its own row in Bank Statement / Deposit at Main Branch. Shop to Home is saved on its own: it lowers Cash on Hand but is never a bank balance.</div>
+    </div>
+    <div class="fa-card">
+      <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-wallet"></i></div><div><h3>3. Cash on Hand</h3><p class="sub">What stays in the drawer. The next day opens with this.</p></div></div>
+      <div class="fa-sum">
+        <div class="hl"><div class="k">Cash on Hand</div><div class="v" id="fa_hand_v">0.00</div><div class="fa-muted" id="fa_hand_t">Drawer - deposit</div></div>
+      </div>
+      <label class="d-flex align-items-center gap-2 mt-3" style="cursor:pointer"><input type="checkbox" name="hand_manual" value="1" id="fa_hand_chk" class="form-check-input m-0"> Change Cash on Hand by hand</label>
+      <div id="fa_hand_box" style="display:none" class="mt-2"><input type="number" step="0.01" min="0" name="keep_cash" id="fa_keep" class="form-control" inputmode="decimal">
+        <div class="fa-muted mt-1">Use this to fix / keep the Cash on Hand right. A change from "drawer - deposit" is saved as a difference and needs a note.</div></div>
+    </div>
+  </div>
+
+  <div class="fa-card">
+    <div class="fa-tiles mb-3">
+      <div class="fa-tile"><div class="k">Drawer</div><div class="v" id="fa_t_drawer">0.00</div></div>
+      <div class="fa-tile"><div class="k">Deposit / Transfer</div><div class="v" id="fa_t_dep">0.00</div><div class="s" id="fa_t_dept">bank + main branch + home</div></div>
+      <div class="fa-tile pri"><div class="k">Cash on Hand</div><div class="v" id="fa_t_hand">0.00</div><div class="s">next day opening</div></div>
+      <div class="fa-tile" id="fa_t_diffbox"><div class="k">Difference with book</div><div class="v" id="fa_t_diff">0.00</div><div class="s" id="fa_t_difft">-</div></div>
+    </div>
+    <label class="fa-lbl">Note <span class="fa-muted" style="font-weight:400">(needed when there is a difference)</span></label>
+    <input name="note" id="fa_close_note" class="form-control" placeholder="e.g. Tk 20 short, given as change by mistake">
+    <div class="d-flex justify-content-end gap-2 mt-3 flex-wrap">
+      <button type="button" class="fa-btn ghost" onclick="window.print()"><i class="bx bx-printer"></i> Print</button>
+      <button class="fa-btn pri lg" id="fa_close_btn"><i class="bx bx-lock-alt"></i> Close &amp; lock day</button>
+    </div>
+  </div>
+  </form>
+
+{% else %}
+  <div class="fa-card">
+    <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-lock-alt"></i></div><div><h3>{{ day.date|date:"d M Y" }} is closed and locked</h3><p class="sub">Closed by {{ day.closed_by|uname }} at {{ day.closed_on|date:"d M Y, h:i A" }}. No more billing or money entries on this day.</p></div></div>
+    <div class="fa-tiles mt-3">
+      <div class="fa-tile"><div class="k">Opening cash</div><div class="v">{{ day.opening_cash|tk }}</div></div>
+      <div class="fa-tile"><div class="k">Received</div><div class="v">{{ day.cash_in|tk }}</div></div>
+      <div class="fa-tile"><div class="k">Paid</div><div class="v">{{ day.cash_out|tk }}</div></div>
+      <div class="fa-tile pri"><div class="k">Should be</div><div class="v">{{ day.expected|tk }}</div></div>
+      {% if day.denominations|get:'_drawer' %}<div class="fa-tile"><div class="k">Drawer counted</div><div class="v">{{ day.denominations|get:'_drawer'|tk }}</div></div>
+      {% if day.denominations|get:'_bank_dep'|money %}<div class="fa-tile"><div class="k">To bank</div><div class="v">{{ day.denominations|get:'_bank_dep'|tk }}</div></div>{% endif %}
+      {% if day.denominations|get:'_main_dep'|money %}<div class="fa-tile"><div class="k">To main branch</div><div class="v">{{ day.denominations|get:'_main_dep'|tk }}</div></div>{% endif %}
+      {% if day.denominations|get:'_home_dep'|money %}<div class="fa-tile"><div class="k">Shop to Home</div><div class="v">{{ day.denominations|get:'_home_dep'|tk }}</div></div>{% endif %}
+      {% if day.denominations|get:'_deposit_to' and day.denominations|get:'_deposit'|money %}<div class="fa-tile"><div class="k">Deposited</div><div class="v">{{ day.denominations|get:'_deposit'|tk }}</div></div>{% endif %}{% endif %}
+      <div class="fa-tile"><div class="k">Cash on Hand</div><div class="v">{{ day.counted|tk }}</div><div class="s">carried to the next day</div></div>
+      <div class="fa-tile {% if day.difference < 0 %}bad{% elif day.difference > 0 %}ok{% endif %}"><div class="k">Difference</div><div class="v">{{ day.difference|tk }}</div><div class="s">{% if not day.difference %}Matches{% elif day.difference < 0 %}Short{% else %}Over{% endif %}</div></div>
+    </div>
+    {% if day.note %}<p class="mb-2"><b>Note:</b> {{ day.note }}</p>{% endif %}
+    <div class="d-flex justify-content-end gap-2 flex-wrap no-print">
+      <button type="button" class="fa-btn ghost" onclick="window.print()"><i class="bx bx-printer"></i> Print</button>
+      {% if is_admin and latest and latest.pk == day.pk %}
+      <form method="post" class="d-flex gap-2" data-confirm-title="Reopen {{ day.date|date:'d M Y' }}?" data-confirm="Billing and money entries on this day become possible again." data-confirm-ok="Yes, reopen" data-confirm-danger>{% csrf_token %}
+        <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="action" value="reopen"><input type="hidden" name="day" value="{{ day.pk }}">
+        <input name="reason" class="form-control" placeholder="Why reopen? (required)" required minlength="5" style="min-width:240px">
+        <button class="fa-btn ghost"><i class="bx bx-lock-open-alt"></i> Reopen day</button>
+      </form>{% endif %}
+    </div>
+  </div>
+{% endif %}
+
+<div class="fa-card fa-dt" data-none="No day closed yet">
+  <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-history"></i></div><div><h3>Closing history</h3><p class="sub">The last 31 days of this branch</p></div></div>
+  {% with ph='Search day, person or note' %}{% include 'finance_accounts/_dtbar.html' %}{% endwith %}
+  <div class="table-responsive"><table class="fa-table">
+    <thead><tr><th>Day</th><th class="num">Opening</th><th class="num">Should be</th><th class="num">Cash on Hand</th><th class="num">Difference</th><th>Closed by</th><th>Status</th><th>Note</th><th></th></tr></thead>
+    <tbody data-rows>
+    {% for h in history %}<tr class="r"><td><b>{{ h.date|date:"d M Y" }}</b></td><td class="num">{{ h.opening_cash|tk }}</td><td class="num">{% if h.status == 'CLOSED' %}{{ h.expected|tk }}{% endif %}</td><td class="num">{% if h.status == 'CLOSED' %}{{ h.counted|tk }}{% endif %}</td>
+      <td class="num {% if h.difference < 0 %}neg{% elif h.difference > 0 %}pos{% endif %}">{% if h.status == 'CLOSED' %}{% if h.difference %}{{ h.difference|money }}{% else %}Matches{% endif %}{% endif %}</td>
+      <td>{% if h.status == 'CLOSED' %}{{ h.closed_by|uname }}{% endif %}</td><td>{% if h.status == 'CLOSED' %}<span class="fa-tag ok">Closed</span>{% else %}<span class="fa-tag warn">Open</span>{% endif %}</td>
+      <td>{{ h.note }}{% if h.reopen_reason %} <span class="fa-muted">(reopened: {{ h.reopen_reason }})</span>{% endif %}</td>
+      <td class="num"><a href="?org={{ sc.org_id }}&branch={{ sc.branch_id }}&day={{ h.date|date:'Y-m-d' }}">View</a></td></tr>
+    {% endfor %}
+    <tr class="none"><td colspan="9" class="empty">No day closed yet</td></tr>
+    </tbody></table></div>
+  {% include 'finance_accounts/_dtfoot.html' %}
+</div>
+{% endblock %}
+{% block fa_script %}
+<style>
+.fa-mode{display:inline-flex;gap:.25rem;background:var(--bg2,#f1f4f7);border-radius:12px;padding:.25rem}
+.fa-mode label{margin:0;cursor:pointer}.fa-mode input{display:none}
+.fa-mode span{display:inline-flex;gap:.4rem;align-items:center;padding:.45rem .9rem;border-radius:9px;font-weight:600;font-size:.86rem}
+.fa-dep-row{border:1px solid var(--line,#e5e9ee);border-radius:12px;padding:.8rem 1rem}.fa-dep-h{margin-bottom:.5rem;display:flex;gap:.4rem;align-items:center}
+.fa-home-item{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin:.25rem 0}.fa-home-item .fa-btn.sm{padding:.2rem .6rem;font-size:.8rem}
+.fa-dep-home{background:rgba(212,138,18,.05)}
+.fa-mode input:checked+span{background:#fff;color:var(--pri);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+</style>
+<script>
+(function(){var box=document.querySelector('.fa-close');if(!box)return;
+ var exp=parseFloat(box.dataset.exp||0),ins=document.querySelectorAll('.fa-n'),gross=document.getElementById('fa_gross'),
+  bdep=document.getElementById('fa_bdep'),mdep=document.getElementById('fa_mdep'),hdep=document.getElementById('fa_hdep'),bank=document.getElementById('fa_bank'),
+  chk=document.getElementById('fa_hand_chk'),keep=document.getElementById('fa_keep'),note=document.getElementById('fa_close_note'),btn=document.getElementById('fa_close_btn');
+ function f(x){return x.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function r2(x){return Math.round(x*100)/100}
+ function $(id){return document.getElementById(id)}
+ function mode(){var m=document.querySelector('input[name=count_mode]:checked');return m?m.value:'notes'}
+ function notes(){var s=0;ins.forEach(function(i){var n=parseInt(i.value||0,10)||0,a=n*parseInt(i.dataset.den,10);s+=a;i.closest('tr').querySelector('.fa-amt').textContent=f(a)});return s}
+ function drawer(){var n=notes();if(mode()=='notes')return {v:n,ok:n>0};var g=gross.value.trim();return {v:parseFloat(g)||0,ok:g!==''}}
+ function sign(el,x){el.className='v '+(x<0?'neg':(x>0?'pos':''))}
+ function st(){var d=drawer(),bd=Math.max(0,parseFloat(bdep.value)||0),md=mdep?Math.max(0,parseFloat(mdep.value)||0):0,hd=hdep?Math.max(0,parseFloat(hdep.value)||0):0,dp=r2(bd+md+hd),auto=r2(d.v-dp),hand=chk.checked&&keep.value!==''?(parseFloat(keep.value)||0):auto,
+   cd=r2(d.v-exp),fd=r2(hand-(exp-dp));return {d:d,bd:bd,md:md,hd:hd,dp:dp,auto:auto,hand:hand,cd:cd,fd:fd}}
+ function upd(){var m=mode();document.querySelectorAll('.fa-m-notes').forEach(function(x){x.style.display=m=='notes'?'':'none'});
+  document.querySelectorAll('.fa-m-gross').forEach(function(x){x.style.display=m=='gross'?'':'none'});
+  var s=st(),c=$('fa_counted'),dd=$('fa_diff'),dt=$('fa_diff_t');
+  c.textContent=f(s.d.v);
+  if(!s.d.ok){dd.textContent='-';dd.className='v';dt.textContent='Count the cash first'}else{dd.textContent=f(s.cd);sign(dd,s.cd);dt.textContent=s.cd==0?'Matches the book':(s.cd<0?'Short: less cash than the book':'Over: more cash than the book')}
+  if(!chk.checked)keep.value=s.auto>=0?s.auto.toFixed(2):'0.00';
+  $('fa_hand_v').textContent=f(s.hand);$('fa_hand_t').textContent=chk.checked&&r2(s.hand-s.auto)!=0?('Typed by hand ('+(s.hand>s.auto?'+':'')+f(r2(s.hand-s.auto))+' from drawer - deposit)'):'Drawer '+f(s.d.v)+' - deposit '+f(s.dp);
+  $('fa_t_drawer').textContent=f(s.d.v);$('fa_t_dep').textContent=f(s.dp);$('fa_t_hand').textContent=f(s.hand);
+  var td=$('fa_t_diff');td.textContent=s.fd==0?'Matches':f(s.fd);$('fa_t_diffbox').className='fa-tile '+(s.fd<0?'bad':(s.fd>0?'ok':''));
+  $('fa_t_difft').textContent=s.fd==0?'Book and cash agree':(s.fd<0?'Short: write a note':'Over: write a note');
+  box.closest('form').dataset.confirmBig='Cash on Hand: Tk '+f(s.hand)+(s.bd>0?' · Bank: Tk '+f(s.bd):'')+(s.md>0?' · Main Branch: Tk '+f(s.md):'')+(s.hd>0?' · Shop to Home: Tk '+f(s.hd):'');}
+ document.querySelectorAll('input[name=count_mode]').forEach(function(x){x.addEventListener('change',function(){upd();if(mode()=='gross')gross.focus()})});
+ ins.forEach(function(i){i.addEventListener('input',upd);i.addEventListener('focus',function(){if(i.value=='0')i.value=''});i.addEventListener('blur',function(){if(i.value=='')i.value='0'})});
+ [gross,bdep,mdep,hdep,keep].forEach(function(x){if(x)x.addEventListener('input',upd)});
+ chk.addEventListener('change',function(){$('fa_hand_box').style.display=chk.checked?'':'none';if(chk.checked)keep.focus();upd()});
+ note.addEventListener('input',function(){if(note.value.trim().length>=5)note.classList.remove('is-invalid')});
+ /* the same checks as the server, said in a toastr before the confirm box */
+ /* sub branch er pending deposit thakle Day Close na: click e live check, Bangla toastr, page reload na */
+ var pendOk=false,pendBusy=false;
+ btn.addEventListener('click',function(e){
+  if(pendOk){pendOk=false;return}
+  e.preventDefault();e.stopImmediatePropagation();
+  if(pendBusy)return;pendBusy=true;
+  var url="{% url 'pending_branch_deposits' %}?org_id={{ sc.org_id }}&branch_id={{ sc.branch_id }}",upto="{{ day.date|date:'Y-m-d' }}";
+  function go(){pendBusy=false;pendOk=true;btn.click()}
+  if(!window.fetch){go();return}
+  fetch(url,{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(r){return r.json()}).then(function(d){
+   var rows=(d.pending||[]).filter(function(x){return !x.deposit_date||x.deposit_date<=upto}),t=0;
+   rows.forEach(function(x){t+=parseFloat(x.deposits_amt)||0});
+   if(rows.length){pendBusy=false;
+    var m='সাব ব্রাঞ্চ থেকে পাঠানো '+rows.length+'টি ডিপোজিট (মোট ৳'+f(t)+') এখনো রিসিভ করা হয়নি। আগে Banking > Deposit Received at Sub Branch থেকে রিসিভ করুন, তারপর Day Close করুন।';
+    if(window.toastr){toastr.error(m,'Day Close করা যাবে না',{timeOut:8000})}else{alert(m)}
+    return}
+   go()}).catch(function(){go()});
+ },true);
+ btn.addEventListener('click',function(e){var s=st(),msg='',focus=null;
+  if(!s.d.ok){msg=mode()=='notes'?'নোটগুলো গুনে লিখুন, অথবা "Total in one figure" বেছে মোট টাকা লিখুন।':'ড্রয়ারে মোট কত টাকা আছে লিখুন।';focus=mode()=='notes'?ins[0]:gross}
+  else if(s.dp>s.d.v){msg='ডিপোজিট ৳'+f(s.dp)+' ড্রয়ারের টাকার (৳'+f(s.d.v)+') চেয়ে বেশি।';focus=bdep}
+  else if(s.bd>0&&!bank.value){msg='Bank Statement ডিপোজিটের জন্য ব্যাংক বেছে নিন।';focus=bank}
+  else if(s.fd!==0&&note.value.trim().length<5){msg='Cash on Hand ৳'+f(s.hand)+' কিন্তু হিসাবে আছে ৳'+f(r2(exp-s.dp))+' (পার্থক্য ৳'+f(s.fd)+')। কারণ লিখে Note দিন (কমপক্ষে ৫ অক্ষর)।';focus=note;note.classList.add('is-invalid')}
+  if(msg){e.preventDefault();e.stopImmediatePropagation();if(window.toastr){toastr.error(msg,'Day Close',{timeOut:8000})}else{alert(msg)}if(focus)focus.focus()}});
+ /* Close form ajax e: confirm er por server e pathay; error hole Bangla toastr (page reload na), thik thakle porer page e jay */
+ var cf=box.closest('form'),cfTitle=cf.dataset.confirmTitle,cfMsg=cf.dataset.confirm,cfOk=cf.dataset.confirmOk,cfIcon=cf.dataset.confirmIcon,cfBusy=false;
+ cf.removeAttribute('data-confirm');
+ cf.addEventListener('submit',function(e){e.preventDefault();if(cfBusy)return;
+  var ask=window.faDialog?faDialog({title:cfTitle,message:cfMsg,big:cf.dataset.confirmBig,ok:cfOk,icon:cfIcon}):Promise.resolve(true);
+  ask.then(function(y){if(!y)return;cfBusy=true;var old=btn.innerHTML;btn.disabled=true;btn.innerHTML='<i class="bx bx-loader-alt bx-spin"></i> Closing...';
+   function back(){cfBusy=false;btn.disabled=false;btn.innerHTML=old}
+   fetch(cf.getAttribute('action')||window.location.href,{method:'POST',body:new FormData(cf),credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}})
+    .then(function(r){return r.json()}).then(function(d){
+     if(d&&d.ok){if(window.toastr)toastr.success(d.message||'Day Close হয়েছে।','Day Close');setTimeout(function(){window.location.href=d.redirect||window.location.href},700);return}
+     back();var m=(d&&d.error)||'Day Close করা যায়নি।';if(window.toastr){toastr.error(m,'Day Close করা যাবে না',{timeOut:9000})}else{alert(m)}
+     if(d&&d.field==='note'){note.classList.add('is-invalid');note.focus()}})
+    .catch(function(){back();if(window.toastr)toastr.error('সার্ভারে সমস্যা হয়েছে, আবার চেষ্টা করুন।','Day Close')});
+  });
+ });
+ upd();
+})();
+</script>
+<script>
+(function(){function f(x){return x.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+document.querySelectorAll('.fa-open-box').forEach(function(box){var bi=box.querySelector('.fa-o-base'),ex=box.querySelector('.fa-o-extra'),src=box.querySelector('.fa-o-src'),tot=box.querySelector('.fa-o-total'),
+  dchk=box.querySelector('.fa-o-dchk'),dr=box.querySelector('.fa-o-drawer'),dn=box.querySelector('.fa-o-dnote');
+ function base(){if(dchk&&dchk.checked&&dr)return parseFloat(dr.value)||0;return bi?(parseFloat(bi.value)||0):(parseFloat(box.dataset.base)||0)}
+ if(dchk){dchk.addEventListener('change',function(){var on=dchk.checked;box.querySelectorAll('.fa-o-dbox,.fa-o-drawer,.fa-o-dhelp').forEach(function(x){x.style.display=on?'':'none'});
+   box.querySelectorAll('.fa-o-ro,.fa-o-rohelp').forEach(function(x){x.style.display=on?'none':''});if(on&&dr){dr.focus()}upd()});
+  if(dr)dr.addEventListener('input',function(){upd()});
+  /* a different drawer amount needs a note: stop the click here (before the confirm box) and say so */
+  var fb=box.closest('form').querySelector('button:not([type=button])');
+  if(fb)fb.addEventListener('click',function(e){if(!dchk.checked)return;var v=parseFloat(dr.value),b=parseFloat(box.dataset.base)||0;
+   if(dr.value===''||isNaN(v)||v<0){e.preventDefault();e.stopImmediatePropagation();if(window.toastr)toastr.error('Type the cash really in the drawer.','Opening cash');dr.focus();return}
+   if(/^[\d.,\s]+$/.test((dn.value||'').trim())){e.preventDefault();e.stopImmediatePropagation();if(window.toastr)toastr.error('Type the amount in box 1 and the reason (in words) in the "Why" box.','Opening cash');dn.classList.add('is-invalid');dn.focus();return}
+   if(Math.round((v-b)*100)!==0&&(dn.value||'').trim().length<5){e.preventDefault();e.stopImmediatePropagation();if(window.toastr)toastr.error('The drawer is different from the last close. Write why (at least 5 characters).','Opening cash');dn.classList.add('is-invalid');dn.focus()}});}
+ function upd(){var e=parseFloat(ex.value)||0;tot.textContent=f(base()+e);box.closest('form').dataset.confirmBig='Opening cash: Tk '+tot.textContent;box.querySelectorAll('.fa-o-more').forEach(function(m){m.style.display=e>0?'':'none'});box.querySelector('.fa-o-bankbox').style.display=(e>0&&src.value=='BANK')?'':'none'}
+ [bi,ex,src].forEach(function(x){if(x){x.addEventListener('input',upd);x.addEventListener('change',upd)}});upd();
+ });})();
+</script>
+{% endblock %}

@@ -1,0 +1,507 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'registration/css/registration.css' %}">
+<script src="{% static 'registration/js/registration.js' %}"></script>
+{% endblock %}
+
+{% block body %}
+<main class="reg-page">
+
+    <!-- ═══ TOP BAR ═══ -->
+    <div class="topbar">
+        <div class="topbar-left">
+            <div class="topbar-icon">
+                <i class='bx bxs-user-rectangle'></i>
+            </div>
+            <div>
+                <div class="topbar-title">Registered Customers</div>
+                <div class="topbar-subtitle">Customer Registry &amp; Management</div>
+            </div>
+        </div>
+        {% if billingBtn_access %}
+        <button type="button" onclick="navigateTo('/item_pos_billing/')" class="btn-billing">
+            <i class='bx bxs-receipt'></i> Billing
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- ═══ FILTER BAR ═══ -->
+    <div class="filterbar">
+        <div class="filterbar-left">
+            <span class="filter-label">Org</span>
+            <select id="id_filter_org" name="filter_org" class="filter-select">
+                {% for org in org_list %}
+                <option id="{{ org.org_id }}" value="{{ org.org_id }}">{{ org.org_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filterbar-right">
+            <button type="button" id="sync_due_bal" class="btn-reg btn-teal">
+                <i class='bx bx-refresh'></i> Sync Due
+            </button>
+            <button type="button" id="reg_compare" class="btn-reg btn-teal compare-report">
+                <i class='bx bx-git-compare'></i> Comparison
+            </button>
+            <button type="button" id="reg_report" class="btn-reg btn-amber regReportPrint">
+                <i class='bx bxs-file-pdf'></i> Report
+            </button>
+            <button type="button" id="addregistration" class="btn-reg btn-primary">
+                <i class='bx bx-user-plus'></i> Add Customer
+            </button>
+
+            <div class="radio-pill-group">
+                <input type="radio" name="option" value="true"  id="activeList" checked>
+                <label for="activeList">Active</label>
+                <input type="radio" name="option" value="false" id="inactiveList">
+                <label for="inactiveList">Inactive</label>
+                <input type="radio" name="option" value="1"     id="allList">
+                <label for="allList">All</label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal placeholder -->
+    <div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content"><div class="modal-body"></div></div>
+        </div>
+    </div>
+
+    <!-- ═══ TABLE CARD ═══ -->
+    <div class="table-card">
+
+        <!-- Toolbar -->
+        <div class="table-toolbar">
+            <div class="entries-group">
+                <span class="entries-label">Show</span>
+                <select id="entriesSelect" class="entries-select">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+                <span class="entries-label">entries</span>
+            </div>
+            <div class="search-wrap">
+                <i class='bx bx-search'></i>
+                <input type="text" id="tableSearch" class="search-input" placeholder="Search customers…">
+            </div>
+        </div>
+
+        <!-- Scrollable table -->
+        <div class="table-scroll-wrap">
+            <table id="regTbl">
+                <thead>
+                    <tr>
+                        <th style="width:18%; text-align:left;">Name</th>
+                        <th style="width:10%;">C / N</th>
+                        <th style="width:7%;">Gender</th>
+                        <th style="width:9%;">Marital</th>
+                        <th style="width:10%;">Mobile</th>
+                        <th style="width:7%;">Status</th>
+                        <th style="width:8%;">DOB</th>
+                        <th style="width:6%;">Blood</th>
+                        <th style="width:9%;">Reg. Date</th>
+                        <th style="width:14%; text-align:left;">Address</th>
+                        <th style="width:auto;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="regTbody">
+                    <!-- JS দিয়ে inject হবে -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="table-footer">
+            <div id="tableInfo" class="table-info-text"></div>
+            <nav aria-label="Table pagination">
+                <ul class="pagination" id="pagination"></ul>
+            </nav>
+        </div>
+    </div>
+
+</main>
+
+<script>
+/* ──────────────────────────────────────────────────
+   Context data
+────────────────────────────────────────────────── */
+const REG_CLIENT_DUE_BAL = JSON.parse('{{ reg_client_due_bal|escapejs }}');
+
+/* ──────────────────────────────────────────────────
+   Balance Map builder
+────────────────────────────────────────────────── */
+function buildBalMap() {
+    const balMap = {};
+    (REG_CLIENT_DUE_BAL || []).forEach(item => {
+        balMap[String(item.reg_id)] = parseFloat(item.balance || 0);
+    });
+    return balMap;
+}
+
+/* ──────────────────────────────────────────────────
+   Cookie helper
+────────────────────────────────────────────────── */
+function getCookie(name) {
+    let v = null;
+    document.cookie.split(';').forEach(c => {
+        c = c.trim();
+        if (c.startsWith(name + '=')) v = decodeURIComponent(c.slice(name.length + 1));
+    });
+    return v;
+}
+
+/* ──────────────────────────────────────────────────
+   Sync Due Balance
+────────────────────────────────────────────────── */
+function resetSyncBtn(btn) {
+    btn.disabled  = false;
+    btn.innerHTML = "<i class='bx bx-refresh'></i> Sync Due";
+}
+
+document.getElementById('sync_due_bal').addEventListener('click', function () {
+    const btn = this;
+    btn.disabled  = true;
+    btn.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Syncing…";
+
+    const orgID = $('#id_filter_org').val();
+    if (!orgID) {
+        toastr.warning('Organization select করুন।');
+        resetSyncBtn(btn);
+        return;
+    }
+
+    fetch("{% url 'sync_due_balance' %}", {
+        method : 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+        body   : JSON.stringify({ org_id: orgID }),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            data.data.forEach(item => {
+                const incoming = {
+                    reg_id : String(item.reg_id),
+                    org_id : String(item.org_id),
+                    balance: parseFloat(item.balance || 0),
+                };
+                const idx = REG_CLIENT_DUE_BAL.findIndex(x => String(x.reg_id) === incoming.reg_id);
+                idx !== -1 ? REG_CLIENT_DUE_BAL[idx] = incoming : REG_CLIENT_DUE_BAL.push(incoming);
+            });
+            currentPage = 1;
+            fetchTableData();
+            toastr.success(data.message);
+        } else {
+            toastr.warning('Error: ' + data.message);
+        }
+    })
+    .catch(err => toastr.warning('Network Error: ' + err))
+    .finally(() => resetSyncBtn(btn));
+});
+
+/* Auto-sync on page load */
+document.addEventListener('DOMContentLoaded', function () {
+    const syncBtn = document.getElementById('sync_due_bal');
+    if (syncBtn) syncBtn.click();
+});
+
+/* ──────────────────────────────────────────────────
+   Pagination state
+────────────────────────────────────────────────── */
+let currentPage = 1;
+let totalPages  = 1;
+
+/* ──────────────────────────────────────────────────
+   fetchTableData
+────────────────────────────────────────────────── */
+function fetchTableData() {
+    const orgId    = $('#id_filter_org').val();
+    const isActive = $('input[name="option"]:checked').val();
+    const search   = $('#tableSearch').val();
+    const limit    = $('#entriesSelect').val();
+    if (!orgId) return;
+
+    $.ajax({
+        url : '/get_customer_registration_list/',
+        type: 'GET',
+        data: {
+            org_id    : orgId,
+            is_active : isActive !== '1' ? isActive : null,
+            search,
+            page  : currentPage,
+            limit,
+        },
+        dataType: 'json',
+        success : function (res) {
+            renderTable(res.regs_data);
+            renderPagination(res.total_items, res.limit);
+            updateInfo(res.total_items, res.limit);
+        },
+    });
+}
+
+/* ──────────────────────────────────────────────────
+   renderTable
+────────────────────────────────────────────────── */
+function renderTable(data) {
+    const tbody = $('#regTbody');
+    tbody.empty();
+
+    if (!data || !data.length) {
+        tbody.append(`
+            <tr class="empty-row">
+                <td colspan="11">
+                    <i class='bx bx-user-x'></i>
+                    No records found.
+                </td>
+            </tr>
+        `);
+        return;
+    }
+
+    const balMap = buildBalMap();
+
+    /* Sort: highest due balance first */
+    data.sort((a, b) => {
+        const bA = balMap.hasOwnProperty(String(a.reg_id)) ? balMap[String(a.reg_id)] : 0;
+        const bB = balMap.hasOwnProperty(String(b.reg_id)) ? balMap[String(b.reg_id)] : 0;
+        return bB - bA;
+    });
+
+    $.each(data, function (_, reg) {
+        const img = reg.customer_img || "{% static 'images/profile_img/user.png' %}";
+
+        /* Status badge */
+        const statusBadge = reg.is_active
+            ? `<span class="badge-active">Active</span>`
+            : `<span class="badge-inactive">Inactive</span>`;
+
+        /* Toggle button */
+        const toggleBtn = reg.is_active
+            ? `<button title="Set Inactive" class="act-btn act-btn-off inactiveReg" data-id="${reg.reg_id}">
+                   <i class='bx bx-toggle-left' style='font-size: 1.15rem;'></i>
+               </button>`
+            : `<button title="Set Active" class="act-btn act-btn-on activeReg" data-id="${reg.reg_id}">
+                   <i class='bx bx-toggle-right' style='font-size: 1.15rem;'></i>
+               </button>`;
+
+        /* Due balance */
+        const key      = String(reg.reg_id);
+        const bal      = balMap.hasOwnProperty(key) ? balMap[key] : null;
+        const dueAmt   = bal !== null ? Math.abs(bal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'N/A';
+        const dueSign  = (bal !== null && bal < 0) ? '-' : '';
+        const dueColor = bal === null
+            ? 'color:var(--text-muted); background:#f1f5f9;'
+            : bal > 0
+                ? 'color:var(--red); background:var(--red-pale);'
+                : bal < 0
+                    ? 'color:var(--green); background:var(--green-pale);'
+                    : 'color:var(--text-muted); background:#f1f5f9;';
+
+        tbody.append(`
+            <tr data-balance="${bal ?? 0}">
+                <td style="text-align:left;">
+                    <img src="${img}" alt="" class="user-img_table">
+                    ${reg.full_name}
+                </td>
+                <td class="cno">
+                    <input type="hidden" class="reg_id_cls" name="reg_id_id[]" value="${reg.reg_id}">
+                    ${reg.customer_no}
+                </td>
+                <td>${reg.gender}</td>
+                <td>${reg.marital_status}</td>
+                <td class="cno">${reg.mobile_number}</td>
+                <td>${statusBadge}</td>
+                <td>${reg.dateofbirth}</td>
+                <td style="font-weight:700; color:var(--red);">${reg.blood_group}</td>
+                <td>${reg.reg_date}</td>
+                <td style="text-align:left;">${reg.address}</td>
+                <td>
+                    <div class="action-cell">
+                        <span class="due_status" style="${dueColor}">${dueSign}${dueAmt}</span>
+                        <button title="Edit" class="act-btn act-btn-edit editregistration" data-id="${reg.reg_id}">
+                            <i class='bx bxs-edit' style='font-size: 1.15rem;'></i>
+                        </button>
+                        ${toggleBtn}
+                        <button title="Summary Report" class="act-btn act-btn-sum summary-report" data-id="${reg.reg_id}">
+                            <i class='bx bx-notepad' style='font-size: 1.15rem;'></i>
+                        </button>
+                        <button title="Details Report" class="act-btn act-btn-det details-report" data-id="${reg.reg_id}">
+                            <i class='bx bx-label' style='font-size: 1.15rem;'></i>
+                        </button>
+                        <button title="Due Report" class="act-btn act-btn-due dues-report" data-id="${reg.reg_id}">Due</button>
+                        <button title="Sales vs Purchase Comparison" class="act-btn act-btn-sum compare-report" data-id="${reg.reg_id}">
+                            <i class='bx bx-git-compare' style='font-size: 1.15rem;'></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `);
+    });
+}
+
+/* ──────────────────────────────────────────────────
+   Pagination
+────────────────────────────────────────────────── */
+function renderPagination(total, limit) {
+    totalPages = Math.ceil(total / limit) || 1;
+    const pg   = $('#pagination');
+    pg.empty();
+
+    const visible = 5;
+    let start = Math.max(currentPage - 2, 1);
+    let end   = start + visible - 1;
+    if (end > totalPages) { end = totalPages; start = Math.max(end - visible + 1, 1); }
+
+    const li = (id, label, disabled) =>
+        `<li class="page-item ${disabled ? 'disabled' : ''}">
+             <a class="page-link" id="${id}" style="cursor:pointer;">${label}</a>
+         </li>`;
+
+    pg.append(li('firstPage', 'First', currentPage === 1));
+    pg.append(li('prevPage',  '‹',    currentPage === 1));
+    if (start > 1) pg.append(`<li class="page-item disabled"><span class="page-link">…</span></li>`);
+
+    for (let i = start; i <= end; i++) {
+        pg.append(`<li class="page-item ${i === currentPage ? 'active' : ''}">
+            <a class="page-link page-number" data-page="${i}" style="cursor:pointer;">${i}</a>
+        </li>`);
+    }
+
+    if (end < totalPages) pg.append(`<li class="page-item disabled"><span class="page-link">…</span></li>`);
+    pg.append(li('nextPage', '›',    currentPage === totalPages));
+    pg.append(li('lastPage', 'Last', currentPage === totalPages));
+}
+
+function updateInfo(total, limit) {
+    if (!total) { $('#tableInfo').text('Showing 0 entries'); return; }
+    const start = (currentPage - 1) * limit + 1;
+    const end   = Math.min(start + parseInt(limit) - 1, total);
+    $('#tableInfo').text(`Showing ${start}–${end} of ${total} entries`);
+}
+
+/* ──────────────────────────────────────────────────
+   DOM Ready — events
+────────────────────────────────────────────────── */
+$(document).ready(function () {
+
+    /* Pagination clicks */
+    $(document).on('click', '#firstPage',   () => { if (currentPage !== 1)          { currentPage = 1;          fetchTableData(); } });
+    $(document).on('click', '#lastPage',    () => { if (currentPage !== totalPages) { currentPage = totalPages; fetchTableData(); } });
+    $(document).on('click', '#prevPage',    () => { if (currentPage > 1)            { currentPage--;            fetchTableData(); } });
+    $(document).on('click', '#nextPage',    () => { if (currentPage < totalPages)   { currentPage++;            fetchTableData(); } });
+    $(document).on('click', '.page-number', function () { currentPage = +$(this).data('page'); fetchTableData(); });
+
+    /* Filter / search */
+    $('#entriesSelect').change(() => { currentPage = 1; fetchTableData(); });
+
+    let searchTimer;
+    $('#tableSearch').keyup(function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => { currentPage = 1; fetchTableData(); }, 300);
+    });
+
+    $('input[name="option"], #id_filter_org').change(() => { currentPage = 1; fetchTableData(); });
+
+    /* Initial load */
+    fetchTableData();
+});
+
+/* ──────────────────────────────────────────────────
+   Modal launchers
+────────────────────────────────────────────────── */
+$(document).ready(function () {
+
+    $(document).on('click', '#addregistration', function () {
+        lineloaderstart();
+        modal_xl("Add New Registration", "{% url 'add_registration_modal' %}");
+        lineloaderstop();
+    });
+
+    $(document).on('click', '.editregistration', function () {
+        lineloaderstart();
+        modal_xl("Edit Registration", "{% url 'edit_registration_modal' %}?reg_id=" + $(this).data('id'));
+        lineloaderstop();
+    });
+
+    $(document).on('click', '.activeReg', function () {
+        lineloaderstart();
+        modal_md("Activate Registration", "{% url 'active_registration' %}?reg_id=" + $(this).data('id'));
+        lineloaderstop();
+    });
+
+    $(document).on('click', '.inactiveReg', function () {
+        lineloaderstart();
+        modal_md("Deactivate Registration", "{% url 'inactive_registration' %}?reg_id=" + $(this).data('id'));
+        lineloaderstop();
+    });
+
+    /* Reports */
+    $(document).on('click', '.regReportPrint', function (e) {
+        e.preventDefault();
+        const url = "{% url 'registrations_report' %}"
+            + "?org_id="    + encodeURIComponent($('#id_filter_org').val())
+            + "&is_active=" + encodeURIComponent($('input[name="option"]:checked').val());
+        window.open(url, '_blank');
+    });
+
+    $(document).on('click', '.summary-report', function (e) {
+        e.preventDefault();
+        window.open("{% url 'client_summary_registration_reports' 0 %}".replace('0', $(this).data('id')), '_blank');
+    });
+
+    $(document).on('click', '.details-report', function (e) {
+        e.preventDefault();
+        window.open("{% url 'client_details_registration_reports' 0 %}".replace('0', $(this).data('id')), '_blank');
+    });
+
+    $(document).on('click', '.compare-report', function (e) {
+        e.preventDefault();
+        let url = "{% url 'reg_client_comparison_report' %}"
+            + "?org_id=" + encodeURIComponent($('#id_filter_org').val() || '');
+        if ($(this).data('id')) url += "&reg_id=" + encodeURIComponent($(this).data('id'));
+        window.open(url, '_blank');
+    });
+
+    $(document).on('click', '.dues-report', function (e) {
+        e.preventDefault();
+        const url = "{% url 'reg_clients_for_rue_reports_viwer' %}"
+            + "?org_id=" + encodeURIComponent($('#id_filter_org').val())
+            + "&reg_id=" + encodeURIComponent($(this).data('id'));
+        window.open(url, '_blank');
+    });
+});
+
+/* ──────────────────────────────────────────────────
+   Image helpers
+────────────────────────────────────────────────── */
+function displaySelectedImage(input) {
+    if (!input.files || !input.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        const img = new Image();
+        img.src = e.target.result;
+        img.onload = function () {
+            const max = 300;
+            let w = img.width, h = img.height;
+            if (w > max || h > max) {
+                if (w > h) { h *= max / w; w = max; } else { w *= max / h; h = max; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            const el = document.getElementById('selected_image');
+            if (el) el.src = canvas.toDataURL('image/jpeg');
+        };
+    };
+    reader.readAsDataURL(input.files[0]);
+}
+</script>
+{% endblock %}

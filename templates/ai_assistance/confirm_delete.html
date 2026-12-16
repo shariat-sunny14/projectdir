@@ -1,0 +1,41 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<link rel="stylesheet" href="{% static 'ai_assistance/css/feature_doc.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="fd-wrapper" style="max-width:560px;margin:2rem auto;">
+  <div class="fd-card fd-danger-card">
+    <div class="card-body text-center py-4">
+      <div style="width:60px;height:60px;border-radius:50%;background:#fee2e2;color:#dc2626;
+                  display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:1.6rem;">
+        <i class='bx bx-trash'></i>
+      </div>
+      <h5 class="fw-bold mb-2">Delete this documentation?</h5>
+      <p class="text-muted mb-4">
+        You're about to permanently delete
+        <strong>"{{ doc.title|default:doc.feature_doc_id }}"</strong>.
+        This cannot be undone and the AI Trainer will no longer be able to answer questions about this feature.
+      </p>
+      <form method="post" class="d-flex justify-content-center gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-fd-cancel"><i class='bx bx-trash'></i> Yes, Delete</button>
+        <a href="{% url 'feature_doc_list' %}" class="btn btn-light border btn-fd-cancel">Cancel</a>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+$(function () {
+  {% if messages %}
+    {% for message in messages %}
+      toastr.{{ message.tags|default:"info" }}("{{ message|escapejs }}");
+    {% endfor %}
+  {% endif %}
+});
+</script>
+{% endblock %}

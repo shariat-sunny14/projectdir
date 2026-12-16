@@ -1,0 +1,338 @@
+/* =====================================================================
+   Bill receipt / delivery chalan HEADER (letterhead) designs
+   ---------------------------------------------------------------------
+   Print Settings > Select Bill Receipt > Header design, and the Header
+   button in the bill / chalan window.  Each design is .tbr-lh--<key>
+   (keys: select_bill_receipt/layouts.py HEADER_DESIGNS).  tbox and
+   compact live in tbox_receipt.css; center is refined here.
+   Same markup and same company data in every design:
+     .tbr-lh > .tbr-lh-logo | .tbr-lh-org (name, note, line=address, line=contacts)
+             | .tbr-lh-side (.tbr-lh-doc > -t title, -s sub; .tbr-lh-code)
+   and the rule under it: .tbr-lh-rule[data-hs="<key>"].
+   --tbr-accent is the header colour.  Window, Print and Save PDF use these rules.
+   ===================================================================== */
+
+/* ---------- common clean base for the designs in this file ---------- */
+.tbr-lh:is(.tbr-lh--banner, .tbr-lh--right, .tbr-lh--minimal, .tbr-lh--boxed, .tbr-lh--sidebar,
+           .tbr-lh--elegant, .tbr-lh--ribbon, .tbr-lh--bold, .tbr-lh--round, .tbr-lh--twotone,
+           .tbr-lh--corporate, .tbr-lh--title_left)::before { display: none; }
+.tbr-lh:is(.tbr-lh--banner, .tbr-lh--right, .tbr-lh--minimal, .tbr-lh--boxed, .tbr-lh--sidebar,
+           .tbr-lh--elegant, .tbr-lh--ribbon, .tbr-lh--bold, .tbr-lh--round, .tbr-lh--twotone,
+           .tbr-lh--corporate, .tbr-lh--title_left) :is(.tbr-lh-logo, .tbr-lh-org, .tbr-lh-side) { margin-top: 0; }
+.tbr-lh:is(.tbr-lh--right, .tbr-lh--minimal, .tbr-lh--elegant, .tbr-lh--ribbon, .tbr-lh--bold,
+           .tbr-lh--corporate, .tbr-lh--title_left) .tbr-lh-logo {
+    border: 0 none; box-shadow: none; background: transparent; border-radius: 0;
+}
+.tbr-lh:is(.tbr-lh--right, .tbr-lh--minimal, .tbr-lh--elegant, .tbr-lh--ribbon, .tbr-lh--bold,
+           .tbr-lh--corporate, .tbr-lh--title_left) .tbr-lh-logo img { max-width: 100%; max-height: 100%; }
+.tbr-lh:is(.tbr-lh--right, .tbr-lh--minimal, .tbr-lh--elegant, .tbr-lh--ribbon, .tbr-lh--bold,
+           .tbr-lh--corporate, .tbr-lh--title_left) .tbr-lh-ini { border-radius: 2.6mm; }
+
+/* rules under the header */
+.tbr-lh-rule:is([data-hs="minimal"], [data-hs="center"]) { height: 0; border-top: 0.25mm solid #cbd5e1; border-bottom: 0 none; }
+.tbr-lh-rule[data-hs="elegant"] { height: .8mm; border-top: 0.25mm solid var(--tbr-accent); border-bottom: 0.25mm solid var(--tbr-accent); }
+.tbr-lh-rule[data-hs="bold"] { height: 0; border-top: 1.3mm solid var(--tbr-accent); border-bottom: 0 none; }
+.tbr-lh-rule[data-hs="round"] { height: 0; border-top: 0.5mm solid var(--tbr-accent); border-bottom: 0 none; }
+/* designs that draw their own edge: no rule, just the space */
+.tbr-lh-rule:is([data-hs="banner"], [data-hs="boxed"], [data-hs="twotone"]) { height: 0; border: 0 none; margin: 0 0 3.5mm; }
+.tbr-lh-rule--top:is([data-hs="banner"], [data-hs="boxed"], [data-hs="twotone"]) { margin: 3.5mm 0 0; }
+
+/* =================== 2. Centered (refined: the bill title between two lines) =================== */
+.tbr-lh--center::before { display: none; }
+.tbr-lh--center { padding-top: 1mm; }
+.tbr-lh--center .tbr-lh-logo { border: 0 none; box-shadow: none; background: transparent; width: 17mm; height: 17mm; }
+.tbr-lh--center .tbr-lh-logo img { max-width: 17mm; max-height: 17mm; }
+.tbr-lh--center .tbr-lh-name { color: #0f172a; letter-spacing: .02em; }
+.tbr-lh--center .tbr-lh-note { color: var(--tbr-accent); }
+.tbr-lh--center .tbr-lh-side { position: static; flex-direction: row; align-items: center; justify-content: center; gap: 3mm; margin: .8mm 0 0; }
+.tbr-lh--center .tbr-lh-doc {
+    display: flex; align-items: center; gap: 2.5mm; min-width: 0;
+    border: 0 none; border-radius: 0; overflow: visible;
+}
+.tbr-lh--center .tbr-lh-doc::before,
+.tbr-lh--center .tbr-lh-doc::after { content: ""; width: 16mm; border-top: 0.3mm solid var(--tbr-accent); }
+.tbr-lh--center .tbr-lh-doc-t { background: transparent; color: var(--tbr-accent); padding: 0; font-size: 10pt; letter-spacing: .28em; }
+.tbr-lh--center .tbr-lh-doc-s { background: transparent; padding: 0; color: #64748b; letter-spacing: .28em; }
+
+/* =================== 4. Executive band (colour panel with a slanted edge) =================== */
+.tbr-lh--banner {
+    color: #fff;
+    padding: 4.5mm 5mm;
+    gap: 5mm;
+    border-radius: 2mm;
+    background: linear-gradient(110deg, var(--tbr-accent) 0, var(--tbr-accent) calc(100% - 64mm), var(--tbr-tint) calc(100% - 64mm + .3mm), var(--tbr-tint) 100%);
+    box-shadow: inset 0 -0.9mm 0 var(--tbr-accent);
+}
+.tbr-lh--banner .tbr-lh-logo {
+    flex-basis: 20mm; width: 20mm; height: 20mm; border-radius: 2.6mm;
+    border: 0 none; background: #fff; box-shadow: 0 .8mm 2.4mm rgba(0, 0, 0, .22);
+}
+.tbr-lh--banner .tbr-lh-logo img { max-width: 17mm; max-height: 17mm; }
+.tbr-lh--banner .tbr-lh-ini { background: #fff; color: var(--tbr-accent); }
+.tbr-lh--banner .tbr-lh-org { max-width: calc(100% - 92mm); }
+.tbr-lh--banner .tbr-lh-name { color: #fff; font-size: 19pt; letter-spacing: .015em; }
+.tbr-lh--banner .tbr-lh-note { color: rgba(255, 255, 255, .78); }
+.tbr-lh--banner .tbr-lh-line { color: rgba(255, 255, 255, .92); }
+.tbr-lh--banner .tbr-ico { color: rgba(255, 255, 255, .9); }
+.tbr-lh--banner .tbr-lh-side { margin-left: auto; min-width: 44mm; align-items: flex-end; }
+.tbr-lh--banner .tbr-lh-doc { border: 0 none; border-radius: 0; min-width: 0; text-align: right; }
+.tbr-lh--banner .tbr-lh-doc-t { background: transparent; color: var(--tbr-accent); font-size: 14pt; letter-spacing: .1em; padding: 0; }
+.tbr-lh--banner .tbr-lh-doc-s { background: transparent; color: #64748b; letter-spacing: .38em; padding: 1mm 0 0; }
+
+/* =================== 5. Logo right (mirror) =================== */
+.tbr-lh--right { flex-direction: row-reverse; text-align: right; gap: 5mm; padding: 2mm 0 3mm; }
+.tbr-lh--right .tbr-lh-logo { flex-basis: 20mm; width: 20mm; height: 20mm; }
+.tbr-lh--right .tbr-lh-name { color: #0f172a; font-size: 19pt; letter-spacing: .015em; }
+.tbr-lh--right .tbr-lh-note { color: var(--tbr-accent); }
+.tbr-lh--right .tbr-lh-line > span { margin-right: 0; margin-left: 3.5mm; }
+.tbr-lh--right .tbr-lh-side { align-items: flex-start; align-self: stretch; justify-content: center; }
+.tbr-lh--right .tbr-lh-doc {
+    border: 0 none; border-radius: 0; min-width: 0; text-align: left;
+    border-left: 1.3mm solid var(--tbr-accent); padding: .6mm 0 .6mm 3mm;
+}
+.tbr-lh--right .tbr-lh-doc-t { background: transparent; color: #0f172a; font-size: 13.5pt; letter-spacing: .1em; padding: 0; }
+.tbr-lh--right .tbr-lh-doc-s { background: transparent; color: var(--tbr-accent); letter-spacing: .36em; padding: .8mm 0 0; }
+
+/* =================== 6. Swiss minimal =================== */
+.tbr-lh--minimal { padding: 1mm 0 3mm; gap: 4.5mm; align-items: flex-start; }
+.tbr-lh--minimal .tbr-lh-logo { flex-basis: 16mm; width: 16mm; height: 16mm; }
+.tbr-lh--minimal .tbr-lh-name { color: #0f172a; font-size: 20pt; font-weight: 700; letter-spacing: -.005em; }
+.tbr-lh--minimal .tbr-lh-note { color: #64748b; font-weight: 500; letter-spacing: .02em; }
+.tbr-lh--minimal .tbr-lh-line { color: #475569; }
+.tbr-lh--minimal .tbr-ico { color: #94a3b8; width: 2.6mm; height: 2.6mm; }
+.tbr-lh--minimal .tbr-lh-side { align-items: flex-end; padding-top: .8mm; }
+.tbr-lh--minimal .tbr-lh-doc { border: 0 none; border-radius: 0; min-width: 0; text-align: right; overflow: visible; }
+.tbr-lh--minimal .tbr-lh-doc::before {
+    content: ""; display: block; width: 11mm; height: .9mm; margin: 0 0 2mm auto; background: var(--tbr-accent);
+}
+.tbr-lh--minimal .tbr-lh-doc-t { background: transparent; color: #0f172a; font-size: 11pt; font-weight: 700; letter-spacing: .3em; padding: 0; }
+.tbr-lh--minimal .tbr-lh-doc-s { background: transparent; color: #94a3b8; font-weight: 600; letter-spacing: .36em; padding: 1mm 0 0; }
+
+/* =================== 7. Soft card =================== */
+.tbr-lh--boxed {
+    background: var(--tbr-tint);
+    border: 0.25mm solid var(--tbr-tint2);
+    border-radius: 3.5mm;
+    padding: 4mm 5mm;
+    gap: 5mm;
+}
+.tbr-lh--boxed .tbr-lh-logo { border: 0 none; box-shadow: 0 .6mm 2mm rgba(15, 23, 42, .1); border-radius: 3mm; }
+.tbr-lh--boxed .tbr-lh-name { letter-spacing: .015em; }
+.tbr-lh--boxed .tbr-lh-doc { border-radius: 2.2mm; box-shadow: 0 .6mm 2mm rgba(15, 23, 42, .08); background: #fff; }
+.tbr-lh--boxed .tbr-lh-doc-s { background: #fff; }
+
+/* =================== 8. Accent column (logo on a slanted colour column) =================== */
+.tbr-lh--sidebar { padding: 4.5mm 0 4.5mm 6mm; gap: 0; overflow: hidden; }
+.tbr-lh--sidebar::after {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 36mm;
+    background: var(--tbr-accent);
+    -webkit-clip-path: polygon(0 0, 100% 0, 80% 100%, 0 100%);
+    clip-path: polygon(0 0, 100% 0, 80% 100%, 0 100%);
+}
+.tbr-lh--sidebar .tbr-lh-logo {
+    position: relative; z-index: 1;
+    flex-basis: 20mm; width: 20mm; height: 20mm; border-radius: 2.6mm;
+    border: 0 none; background: #fff; box-shadow: 0 .8mm 2.4mm rgba(0, 0, 0, .2);
+}
+.tbr-lh--sidebar .tbr-lh-logo img { max-width: 17mm; max-height: 17mm; }
+.tbr-lh--sidebar .tbr-lh-ini { background: #fff; color: var(--tbr-accent); }
+.tbr-lh--sidebar .tbr-lh-org { margin-left: 15mm; }
+.tbr-lh--sidebar .tbr-lh-name { color: #0f172a; letter-spacing: .015em; }
+.tbr-lh--sidebar .tbr-lh-note { color: var(--tbr-accent); }
+.tbr-lh--sidebar .tbr-lh-side { margin-left: 4mm; }
+.tbr-lh--sidebar .tbr-lh-doc { border-radius: 1.4mm; }
+
+/* =================== 9. Classic serif (centered) =================== */
+.tbr-lh--elegant { flex-direction: column; text-align: center; gap: 1mm; padding: 1mm 0 2.5mm; }
+.tbr-lh--elegant .tbr-lh-logo { flex-basis: auto; width: 16mm; height: 16mm; margin: 0 0 .6mm; }
+.tbr-lh.tbr-lh--elegant .tbr-lh-logo { margin: 0 0 .6mm; }
+.tbr-lh--elegant .tbr-lh-name {
+    font-family: Georgia, Cambria, "Times New Roman", serif;
+    color: #0f172a; font-weight: 700; font-size: 20pt; letter-spacing: .1em; text-transform: uppercase;
+}
+.tbr-lh--elegant .tbr-lh-note { font-family: Georgia, Cambria, "Times New Roman", serif; font-style: italic; font-weight: 400; letter-spacing: .02em; color: var(--tbr-accent); }
+.tbr-lh--elegant .tbr-lh-line > span { margin: 0 1.8mm; }
+.tbr-lh--elegant .tbr-lh-side { flex-direction: row; align-items: center; justify-content: center; gap: 3mm; margin-top: .6mm; }
+.tbr-lh--elegant .tbr-lh-doc { border: 0 none; border-radius: 0; min-width: 0; display: flex; align-items: center; gap: 2.5mm; overflow: visible; }
+.tbr-lh--elegant .tbr-lh-doc::before,
+.tbr-lh--elegant .tbr-lh-doc::after { content: "\25C6"; color: var(--tbr-accent); font-size: 5pt; }
+.tbr-lh--elegant .tbr-lh-doc-t {
+    background: transparent; color: var(--tbr-accent); padding: 0;
+    font-family: Georgia, Cambria, "Times New Roman", serif; font-weight: 700; font-size: 10pt; letter-spacing: .34em;
+}
+.tbr-lh--elegant .tbr-lh-doc-s { background: transparent; padding: 0; color: #64748b; letter-spacing: .3em; }
+
+/* =================== 10. Ribbon tag =================== */
+.tbr-lh--ribbon { padding: 2mm 0 3mm; gap: 5mm; }
+.tbr-lh--ribbon .tbr-lh-logo { flex-basis: 20mm; width: 20mm; height: 20mm; }
+.tbr-lh--ribbon .tbr-lh-name { color: var(--tbr-accent); font-size: 19.5pt; letter-spacing: .015em; }
+.tbr-lh--ribbon .tbr-lh-side { align-self: flex-start; }
+.tbr-lh--ribbon .tbr-lh-doc { border: 0 none; border-radius: 0; overflow: visible; text-align: right; min-width: 0; }
+.tbr-lh--ribbon .tbr-lh-doc-t {
+    font-size: 11pt; letter-spacing: .14em;
+    padding: 2.2mm 5mm 2.2mm 9mm;
+    -webkit-clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 4mm 50%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 4mm 50%);
+}
+.tbr-lh--ribbon .tbr-lh-doc-s { background: transparent; color: #64748b; padding: 1.2mm 1mm 0; letter-spacing: .34em; }
+
+/* =================== 11. Statement (bold name) =================== */
+.tbr-lh--bold { padding: 1.5mm 0 3mm; gap: 5mm; }
+.tbr-lh--bold .tbr-lh-logo { flex-basis: 22mm; width: 22mm; height: 22mm; }
+.tbr-lh--bold .tbr-lh-name {
+    color: #0f172a; font-size: 24pt; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; line-height: 1;
+}
+.tbr-lh--bold .tbr-lh-name::after {
+    content: ""; display: block; width: 20mm; height: 1.1mm; margin: 1.8mm 0 .4mm; background: var(--tbr-accent);
+}
+.tbr-lh--bold .tbr-lh-doc { border: 0 none; border-radius: 0; min-width: 40mm; }
+.tbr-lh--bold .tbr-lh-doc-t { font-size: 12pt; padding: 2.4mm 5mm 2.2mm; letter-spacing: .12em; }
+.tbr-lh--bold .tbr-lh-doc-s { background: #0f172a; color: #fff; letter-spacing: .34em; padding: 1.1mm 3mm; }
+
+/* =================== 12. Soft round =================== */
+.tbr-lh--round { padding: 2mm 0 3mm; gap: 5mm; }
+.tbr-lh.tbr-lh--round .tbr-lh-logo { margin-left: 1.4mm; }
+.tbr-lh--round .tbr-lh-logo {
+    flex-basis: 21mm; width: 21mm; height: 21mm; border-radius: 50%;
+    border: 0 none; background: #fff;
+    box-shadow: 0 0 0 .7mm #fff, 0 0 0 1.1mm var(--tbr-accent), 0 1mm 3mm rgba(15, 23, 42, .12);
+}
+.tbr-lh--round .tbr-lh-logo img { max-width: 15.5mm; max-height: 15.5mm; }
+.tbr-lh--round .tbr-lh-ini { border-radius: 50%; }
+.tbr-lh--round .tbr-lh-name { letter-spacing: .015em; }
+.tbr-lh--round .tbr-lh-doc { border-radius: 6mm; border-width: .3mm; }
+.tbr-lh--round .tbr-lh-doc-t { padding: 1.8mm 6mm 1.5mm; }
+.tbr-lh--round .tbr-lh-doc-s { padding: .9mm 3mm 1.1mm; }
+
+/* =================== 13. Two-tone (colour band + light band) =================== */
+.tbr-lh--twotone {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0;
+    padding: 0;
+    align-items: center;
+    background: var(--tbr-accent);
+    border-radius: 2.6mm;
+    overflow: hidden;
+    color: #fff;
+}
+.tbr-lh--twotone .tbr-lh-org { display: contents; }
+.tbr-lh--twotone .tbr-lh-logo {
+    grid-column: 1; grid-row: 1 / span 2; margin: 3.5mm 0 3.5mm 5mm;
+    flex-basis: auto; width: 18mm; height: 18mm; border: 0 none; border-radius: 2.4mm; background: #fff; box-shadow: none;
+}
+.tbr-lh.tbr-lh--twotone .tbr-lh-logo { margin-top: 3.5mm; }
+.tbr-lh--twotone .tbr-lh-logo img { max-width: 15.5mm; max-height: 15.5mm; }
+.tbr-lh--twotone .tbr-lh-ini { background: #fff; color: var(--tbr-accent); }
+.tbr-lh--twotone .tbr-lh-name { grid-column: 2; grid-row: 1; align-self: end; padding: 3.5mm 5mm 0; color: #fff; font-size: 19pt; letter-spacing: .015em; }
+.tbr-lh--twotone .tbr-lh-note { grid-column: 2; grid-row: 2; align-self: start; margin: 0; padding: .8mm 5mm 3.5mm; color: rgba(255, 255, 255, .8); }
+.tbr-lh--twotone:has(.tbr-lh-note[style*="none"]) .tbr-lh-name { grid-row: 1 / span 2; align-self: center; padding: 0 5mm; }
+.tbr-lh--twotone .tbr-lh-side { grid-column: 3; grid-row: 1 / span 2; margin: 0 5mm; }
+.tbr-lh--twotone .tbr-lh-doc { border-color: rgba(255, 255, 255, .7); border-radius: 1.8mm; }
+.tbr-lh--twotone .tbr-lh-doc-t { background: #fff; color: var(--tbr-accent); }
+.tbr-lh--twotone .tbr-lh-doc-s { background: transparent; color: #fff; }
+.tbr-lh--twotone .tbr-lh-code img { background: #fff; padding: .8mm; border-radius: 1mm; }
+.tbr-lh--twotone .tbr-lh-line { grid-column: 1 / -1; margin: 0; background: var(--tbr-tint); color: #334155; padding: .4mm 5mm; }
+.tbr-lh--twotone .tbr-lh-note + .tbr-lh-line { padding-top: 2.2mm; }
+.tbr-lh--twotone .tbr-lh-line:last-child { padding-bottom: 2.2mm; }
+
+/* =================== 14. Corporate (contacts in a column on the right) =================== */
+.tbr-lh--corporate {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 5mm;
+    row-gap: .6mm;
+    align-items: start;
+    padding: 2mm 0 3mm;
+}
+.tbr-lh--corporate .tbr-lh-org { display: contents; }
+.tbr-lh--corporate .tbr-lh-logo { grid-column: 1; grid-row: 1 / span 4; align-self: center; flex-basis: auto; width: 20mm; height: 20mm; }
+.tbr-lh--corporate .tbr-lh-name { grid-column: 2; grid-row: 1; align-self: end; color: var(--tbr-accent); font-size: 19pt; letter-spacing: .015em; }
+.tbr-lh--corporate .tbr-lh-note { grid-column: 2; margin-top: 0; }
+.tbr-lh--corporate .tbr-lh-line { grid-column: 2; margin-top: 0; }
+.tbr-lh--corporate .tbr-lh-line:last-child {
+    grid-column: 3; grid-row: 2 / span 3;
+    border-left: 0.6mm solid var(--tbr-accent);
+    padding: .4mm 0 .4mm 3mm; margin-top: 1.2mm;
+    line-height: 1.65;
+}
+.tbr-lh--corporate .tbr-lh-line:last-child > span { display: flex; margin-right: 0; }
+.tbr-lh--corporate .tbr-lh-side { grid-column: 3; grid-row: 1; align-items: stretch; }
+.tbr-lh--corporate .tbr-lh-doc { min-width: 0; border: 0 none; border-radius: 1.4mm; }
+.tbr-lh--corporate .tbr-lh-doc-t { padding: 1.3mm 4mm 1.2mm; font-size: 9.5pt; }
+.tbr-lh--corporate .tbr-lh-doc-s { background: transparent; color: #64748b; text-align: left; padding: .8mm 0 0 3.6mm; letter-spacing: .3em; }
+
+/* =================== 15. Invoice style (big title left) =================== */
+.tbr-lh--title_left { padding: 2mm 0 3mm; gap: 5mm; }
+.tbr-lh--title_left .tbr-lh-side {
+    order: -1; align-items: flex-start; align-self: stretch; justify-content: center;
+    border-right: 0.3mm solid #e2e8f0; padding-right: 5mm;
+}
+.tbr-lh--title_left .tbr-lh-org { text-align: right; }
+.tbr-lh--title_left .tbr-lh-logo { order: 2; flex-basis: 20mm; width: 20mm; height: 20mm; }
+.tbr-lh--title_left .tbr-lh-name { color: #0f172a; font-size: 17pt; letter-spacing: .015em; }
+.tbr-lh--title_left .tbr-lh-note { color: var(--tbr-accent); }
+.tbr-lh--title_left .tbr-lh-line > span { margin-right: 0; margin-left: 3.5mm; }
+.tbr-lh--title_left .tbr-lh-doc { border: 0 none; border-radius: 0; min-width: 0; text-align: left; }
+.tbr-lh--title_left .tbr-lh-doc-t {
+    background: transparent; color: var(--tbr-accent);
+    font-size: 20pt; font-weight: 900; letter-spacing: .03em; line-height: 1.02;
+    padding: 0; white-space: normal; max-width: 50mm;
+}
+.tbr-lh--title_left .tbr-lh-doc-s { background: transparent; color: #64748b; text-align: left; padding: 1.4mm 0 0; letter-spacing: .4em; }
+
+/* ================= Header button in the bill / chalan window (screen only) ================= */
+.tbr-hd-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border: 1px solid #cfe3df; border-radius: 999px;
+    background: #f3faf8; color: #0f766e;
+    font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    cursor: pointer; white-space: nowrap; line-height: 1.5;
+}
+.tbr-hd-btn:hover, .tbr-hd-btn.is-open { background: #e3f4f0; border-color: #9fd3c9; }
+.tbr-hd-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c, #1f2937); box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(15, 23, 42, .18); }
+.tbr-hd-pop { width: 320px; }
+.tbr-hd-colrow { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 8px; flex-wrap: wrap; }
+.tbr-hd-colrow > span { flex: 0 0 64px; font-weight: 600; color: #475569; font-size: 11.5px; padding-top: 3px; }
+.tbr-hd-swatches { flex: 1 1 0; display: grid; grid-template-columns: repeat(8, 22px); gap: 6px; }
+.tbr-hd-sw {
+    width: 22px; height: 22px; padding: 0; border-radius: 50%; cursor: pointer;
+    border: 2px solid #fff; background: var(--c); box-shadow: 0 0 0 1px rgba(15, 23, 42, .2);
+}
+.tbr-hd-sw:hover { transform: scale(1.1); }
+.tbr-hd-sw.is-on { box-shadow: 0 0 0 2px #0f172a; }
+.tbr-hd-sw--def { position: relative; }
+.tbr-hd-sw--def::after { content: "A"; position: absolute; inset: 0; color: #fff; font: 700 10px/18px Arial, sans-serif; text-align: center; }
+.tbr-hd-customwrap { margin: 0 0 0 72px; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: #475569; cursor: pointer; }
+.tbr-hd-custom { width: 30px; height: 22px; padding: 0; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; cursor: pointer; }
+
+/* ================= wider bill / chalan window + toolbar that never overlaps ================= */
+.modal-dialog:has(.tbr-root) { max-width: min(1240px, 96vw); }
+.tbr-toolbar { flex-wrap: wrap; row-gap: 8px; }
+.tbr-tpl { flex: 1 1 auto; min-width: max-content; flex-wrap: nowrap; }
+.tbr-tpl select.tbr-tpl-select { flex: 0 0 200px; width: 200px; min-width: 0; }
+.tbr-tpl .tbr-style { flex: 0 0 140px; min-width: 0; }
+.tbr-tpl .tbr-look, .tbr-tpl .tbr-hd, .tbr-tpl label.tbr-ft-switch { flex: 0 0 auto; }
+.tbr-actions { flex: 0 0 auto; margin-left: auto; }
+
+/* =====================================================================
+   HIGH-CONTRAST PRINT for every header design: the light grey tagline,
+   address / phone lines, icons, "BILL RECEIPT / DELIVERY CHALAN" sub
+   line and the thin rules faded out on paper. Now dark and solid.
+   (White text on a coloured band stays white, at full strength.)
+   ===================================================================== */
+.tbr-sheet .tbr-lh { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+.tbr-sheet .tbr-lh-note { color: #1a1a1a !important; font-weight: 700 !important; }
+.tbr-sheet .tbr-lh-line { color: #000 !important; font-weight: 600 !important; }
+.tbr-sheet .tbr-ico { color: #000 !important; }
+.tbr-sheet .tbr-lh-doc-s { color: #1a1a1a !important; font-weight: 700 !important; }
+.tbr-sheet .tbr-lh-rule { border-bottom-color: #000 !important; }
+.tbr-sheet .tbr-lh-rule:is([data-hs="minimal"], [data-hs="center"]) { border-top: 0.3mm solid #000 !important; }
+.tbr-sheet .tbr-lh--title_left .tbr-lh-side { border-right-color: #000 !important; }
+.tbr-sheet .tbr-lh-logo { box-shadow: none !important; }
+/* designs with white text on a colour band: keep the text pure white */
+.tbr-sheet .tbr-lh--banner :is(.tbr-lh-note, .tbr-lh-line, .tbr-ico) { color: #fff !important; }
+.tbr-sheet .tbr-lh--twotone .tbr-lh-note { color: #fff !important; }
+.tbr-sheet .tbr-lh--twotone :is(.tbr-lh-line, .tbr-ico) { color: #000 !important; }
+.tbr-sheet :is(.tbr-lh--bold, .tbr-lh--twotone) .tbr-lh-doc-s { color: #fff !important; }
+.tbr-sheet .tbr-lh--banner .tbr-lh-doc-s { color: #1a1a1a !important; }

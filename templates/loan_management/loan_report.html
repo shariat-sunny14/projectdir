@@ -1,0 +1,334 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<style>
+  :root{
+    --lm-primary:var(--tbc-27d6bf, #27d6bf); --lm-primary-dark:var(--tbc-32a394, #32a394);
+    --lm-bg:var(--tbc-f5fbfa, #f5fbfa); --lm-card:#ffffff; --lm-border:var(--tbc-e7f2f0, #e7f2f0);
+    --lm-text:#1f2333; --lm-muted:#8b8fa3;
+    --lm-radius:16px; --lm-radius-sm:10px;
+    --lm-shadow:0 8px 24px -12px rgba(31,35,51,.14);
+    --lm-shadow-lg:0 20px 45px -18px rgba(31,35,51,.28);
+  }
+  .lm-wrap{ background:var(--lm-bg); border-radius:20px; padding:24px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--lm-text); }
+  .lm-header{
+    display:flex; justify-content:space-between; align-items:center;
+    background:linear-gradient(135deg,var(--lm-primary) 0%,var(--tbc-23d6be, #23d6be) 100%);
+    border-radius:var(--lm-radius); padding:22px 28px; color:#fff;
+    box-shadow:var(--lm-shadow-lg); margin-bottom:22px; flex-wrap:wrap; gap:14px;
+  }
+  .lm-header h4{ margin:0; font-weight:700; }
+  .lm-header p{ margin:2px 0 0; opacity:.85; font-size:.85rem; }
+  .lm-btn{ border:none; border-radius:999px; padding:9px 18px; font-weight:600; font-size:.85rem;
+    display:inline-flex; align-items:center; gap:6px; cursor:pointer; transition:.15s; }
+  .lm-btn-light{ background:rgba(255,255,255,.16); color:#fff; }
+  .lm-btn-light:hover{ background:rgba(255,255,255,.28); color:#fff; }
+
+  .lm-card{ background:var(--lm-card); border-radius:var(--lm-radius); border:1px solid var(--lm-border);
+    box-shadow:var(--lm-shadow); padding:20px; margin-bottom:20px; }
+  .lm-label{ font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:var(--lm-muted); font-weight:700; margin-bottom:6px; display:block; }
+  .lm-input, .lm-select{ border-radius:var(--lm-radius-sm)!important; border:1.5px solid var(--lm-border)!important;
+    padding:9px 12px!important; font-size:.9rem!important; transition:.15s; }
+  .lm-input:focus, .lm-select:focus{ border-color:var(--lm-primary)!important; box-shadow:0 0 0 3px rgba(var(--tbc-rgb-27d6bf, 39, 214, 191), .14)!important; outline:none; }
+  .lm-filter-btn{ background:var(--lm-text); color:#fff; border:none; border-radius:var(--lm-radius-sm);
+    font-weight:600; font-size:.85rem; padding:9px 14px; width:100%; transition:opacity .15s; }
+  .lm-filter-btn:hover{ opacity:.85; }
+  .lm-filter-btn-outline{ background:var(--tb-card, #fff); color:var(--lm-text); border:1.5px solid var(--lm-border); border-radius:var(--lm-radius-sm);
+    font-weight:600; font-size:.85rem; padding:9px 14px; width:100%; transition:.15s; }
+  .lm-filter-btn-outline:hover{ background:var(--tbc-f7fcfb, #f7fcfb); }
+
+  table.lm-table{ width:100%; border-collapse:separate; border-spacing:0; }
+  table.lm-table thead th{ background:#fbfefe; color:var(--lm-muted); font-size:.72rem; text-transform:uppercase;
+    letter-spacing:.05em; font-weight:700; border-bottom:1.5px solid var(--lm-border); padding:12px 14px; white-space:nowrap; }
+  table.lm-table tbody td{ padding:13px 14px; font-size:.87rem; border-bottom:1px solid var(--tbc-f0f7f6, #f0f7f6); vertical-align:middle; }
+  table.lm-table tbody tr:hover{ background:#fbfefe; }
+
+  .lm-pill{ display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:999px; font-size:.72rem; font-weight:700; }
+  .lm-pill-success{ background:#e4f9f0; color:#047857; }
+  .lm-pill-warning{ background:#fef6e7; color:#b45309; }
+  .lm-pill-primary{ background:var(--tbc-f2fbfa, #f2fbfa); color:var(--lm-primary-dark); }
+  .lm-pill-info{ background:var(--tbc-eaf9f7, #eaf9f7); color:var(--tbc-178d7d, #178d7d); }
+  .lm-pill-secondary{ background:#f0f1f5; color:#5b5f73; }
+
+  .lm-expand-btn{ border:1.5px solid var(--lm-border); background:var(--tb-card, #fff); border-radius:8px; width:28px; height:28px;
+    font-weight:700; color:var(--lm-primary-dark); transition:.15s; }
+  .lm-expand-btn:hover{ background:var(--lm-primary); color:#fff; border-color:var(--lm-primary); }
+
+  .lm-detail-panel{ background:#fbfefe; border-radius:var(--lm-radius-sm); border:1px solid var(--lm-border); padding:14px; }
+  .lm-empty{ text-align:center; padding:46px 10px; color:var(--lm-muted); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="lm-wrap">
+
+  <div class="lm-header">
+    <div>
+      <h4>Loan Report — Employee Wise</h4>
+      <p>প্রতিটি Employee এর মোট Loan, পরিশোধ এবং বকেয়া এক নজরে</p>
+    </div>
+    <a href="{% url 'loan:loan_list' %}" class="lm-btn lm-btn-light">
+      ← Back to Loan List
+    </a>
+  </div>
+
+  <div class="lm-card">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="lm-label">Organization</label>
+        <select id="filterOrg" class="form-select lm-select">
+          <option value="">-- সব Organization --</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="lm-label">Branch</label>
+        <select id="filterBranch" class="form-select lm-select" disabled>
+          <option value="">-- আগে Organization নির্বাচন করুন --</option>
+        </select>
+      </div>
+      <div class="col-md-4 position-relative">
+        <label class="lm-label">Employee (ঐচ্ছিক)</label>
+        <input type="text" id="filterEmployeeText" class="form-control lm-input" placeholder="Employee নাম / code লিখুন..." autocomplete="off">
+        <input type="hidden" id="filterEmployeeId">
+        <div id="filterEmployeeDropdown" class="list-group position-absolute w-100 shadow-sm" style="z-index:1000; display:none; max-height:220px; overflow-y:auto;"></div>
+      </div>
+      <div class="col-md-1">
+        <button type="button" class="lm-filter-btn" id="btnApplyFilter">Filter</button>
+      </div>
+      <div class="col-md-1">
+        <button type="button" class="lm-filter-btn-outline" id="btnClearFilter">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="lm-card p-0">
+    <table class="lm-table mb-0">
+      <thead>
+        <tr>
+          <th style="width: 40px;"></th>
+          <th>Employee</th>
+          <th class="text-end"># Loans</th>
+          <th class="text-end">Total Loan</th>
+          <th class="text-end">Total Repaid</th>
+          <th class="text-end">Outstanding</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="reportTableBody">
+        <tr><td colspan="7" class="lm-empty">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const URLS = {
+  reportData: "{% url 'loan:loan_report_data' %}",
+  employeeSearch: "{% url 'loan:employee_search' %}",
+  employeeDetail: (empId) => `{% url 'loan:loan_employee_detail' 0 %}`.replace('0', empId),
+  branchesByOrg: (orgId) => `{% url 'loan:branches_by_org' 0 %}`.replace('0', orgId),
+  organizations: "{% url 'loan:organizations_list' %}",
+};
+
+function apiFetch(url, options = {}) {
+  return fetch(url, options).then(async (res) => {
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  });
+}
+
+function fmtMoney(v) {
+  if (v === null || v === undefined || v === '') return '-';
+  return parseFloat(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function setupEmployeePicker(textInput, hiddenInput, dropdown) {
+  let timer = null;
+  textInput.addEventListener('input', () => {
+    hiddenInput.value = '';
+    const q = textInput.value.trim();
+    clearTimeout(timer);
+    if (!q) { dropdown.style.display = 'none'; return; }
+    timer = setTimeout(() => {
+      apiFetch(`${URLS.employeeSearch}?q=${encodeURIComponent(q)}`).then(({ data }) => {
+        const results = (data && data.results) || [];
+        if (!results.length) { dropdown.style.display = 'none'; return; }
+        dropdown.innerHTML = results.map(r =>
+          `<button type="button" class="list-group-item list-group-item-action" data-id="${r.id}" data-text="${r.text}">${r.text}</button>`
+        ).join('');
+        dropdown.style.display = 'block';
+      });
+    }, 250);
+  });
+
+  dropdown.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-id]');
+    if (!btn) return;
+    hiddenInput.value = btn.dataset.id;
+    textInput.value = btn.dataset.text;
+    dropdown.style.display = 'none';
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!dropdown.contains(e.target) && e.target !== textInput) dropdown.style.display = 'none';
+  });
+}
+
+const filterOrg = document.getElementById('filterOrg');
+const filterBranch = document.getElementById('filterBranch');
+
+// Org dropdown প্রথমে খালি রেন্ডার করা হয়েছে; JS দিয়ে load করা হচ্ছে
+// যাতে view.py তে আলাদা করে organizations_list URL বানাতে হয়।
+const MY_ORG = "{{ request.user.org_id|default_if_none:'' }}", MY_BRANCH = "{{ request.user.branch_id|default_if_none:'' }}";
+apiFetch(URLS.organizations).then(({ data }) => {
+  const orgs = (data && data.data) || [];
+  filterOrg.innerHTML = '<option value="">-- সব Organization --</option>' +
+    orgs.map(o => `<option value="${o.id}">${o.text}</option>`).join('');
+  // the logged in user's Organization / Branch selected first (they can still pick All or another one)
+  if (!MY_ORG || !orgs.some(o => String(o.id) === MY_ORG)) { loadReport(); return; }
+  filterOrg.value = MY_ORG;
+  filterBranch.innerHTML = '<option value="">Loading...</option>';
+  apiFetch(URLS.branchesByOrg(MY_ORG)).then(({ data }) => {
+    const branches = (data && data.data) || [];
+    filterBranch.innerHTML = '<option value="">-- সব Branch --</option>' +
+      branches.map(b => `<option value="${b.id}" ${String(b.id) === MY_BRANCH ? 'selected' : ''}>${b.text}</option>`).join('');
+    filterBranch.disabled = false;
+    loadReport();
+  }).catch(() => loadReport());
+}).catch(() => loadReport());
+
+filterOrg.addEventListener('change', () => {
+  const orgId = filterOrg.value;
+  filterBranch.innerHTML = '<option value="">-- আগে Organization নির্বাচন করুন --</option>';
+  filterBranch.disabled = true;
+  if (!orgId) return;
+  filterBranch.innerHTML = '<option value="">Loading...</option>';
+  apiFetch(URLS.branchesByOrg(orgId)).then(({ data }) => {
+    const branches = (data && data.data) || [];
+    filterBranch.innerHTML = '<option value="">-- সব Branch --</option>' +
+      branches.map(b => `<option value="${b.id}">${b.text}</option>`).join('');
+    filterBranch.disabled = false;
+  });
+});
+
+setupEmployeePicker(
+  document.getElementById('filterEmployeeText'),
+  document.getElementById('filterEmployeeId'),
+  document.getElementById('filterEmployeeDropdown')
+);
+
+document.getElementById('btnApplyFilter').addEventListener('click', loadReport);
+document.getElementById('btnClearFilter').addEventListener('click', () => {
+  document.getElementById('filterEmployeeText').value = '';
+  document.getElementById('filterEmployeeId').value = '';
+  filterOrg.value = '';
+  filterBranch.innerHTML = '<option value="">-- আগে Organization নির্বাচন করুন --</option>';
+  filterBranch.disabled = true;
+  loadReport();
+});
+
+function loadReport() {
+  const empId = document.getElementById('filterEmployeeId').value;
+  const orgId = filterOrg.value;
+  const branchId = filterBranch.value;
+  const params = new URLSearchParams();
+  if (empId) params.set('employee_id', empId);
+  if (orgId) params.set('org_id', orgId);
+  if (branchId) params.set('branch_id', branchId);
+
+  const tbody = document.getElementById('reportTableBody');
+  tbody.innerHTML = '<tr><td colspan="7" class="lm-empty">Loading...</td></tr>';
+
+  apiFetch(`${URLS.reportData}?${params.toString()}`).then(({ data }) => {
+    const rows = (data && data.data) || [];
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="lm-empty">কোনো Loan data পাওয়া যায়নি।</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(renderReportRow).join('');
+  });
+}
+
+function renderReportRow(row) {
+  const statusBadge = row.is_fully_repaid
+    ? '<span class="lm-pill lm-pill-success">Fully Repaid</span>'
+    : '<span class="lm-pill lm-pill-warning">Outstanding</span>';
+
+  return `
+    <tr>
+      <td>
+        <button class="lm-expand-btn btnExpand" data-emp="${row.employee_id}" title="Details দেখুন">+</button>
+      </td>
+      <td>${row.employee_name}</td>
+      <td class="text-end">${row.loan_count}</td>
+      <td class="text-end">${fmtMoney(row.total_loan)}</td>
+      <td class="text-end">${fmtMoney(row.total_repaid)}</td>
+      <td class="text-end fw-semibold">${fmtMoney(row.outstanding)}</td>
+      <td>${statusBadge}</td>
+    </tr>
+    <tr class="detail-row d-none" data-emp-row="${row.employee_id}">
+      <td colspan="7">
+        <div class="lm-detail-panel" id="detail-${row.employee_id}">
+          <span class="text-muted">Loading details...</span>
+        </div>
+      </td>
+    </tr>`;
+}
+
+document.getElementById('reportTableBody').addEventListener('click', (e) => {
+  const btn = e.target.closest('.btnExpand');
+  if (!btn) return;
+  const empId = btn.dataset.emp;
+  const detailRow = document.querySelector(`tr.detail-row[data-emp-row="${empId}"]`);
+  const isHidden = detailRow.classList.contains('d-none');
+
+  if (isHidden) {
+    detailRow.classList.remove('d-none');
+    btn.textContent = '−';
+    loadEmployeeDetail(empId);
+  } else {
+    detailRow.classList.add('d-none');
+    btn.textContent = '+';
+  }
+});
+
+function loadEmployeeDetail(empId) {
+  const container = document.getElementById(`detail-${empId}`);
+  apiFetch(URLS.employeeDetail(empId)).then(({ data }) => {
+    if (!data.success) {
+      container.innerHTML = '<span class="text-danger">Detail load করা যায়নি।</span>';
+      return;
+    }
+    const rows = data.data || [];
+    if (!rows.length) {
+      container.innerHTML = '<span class="text-muted">কোনো transaction নেই।</span>';
+      return;
+    }
+    const typeBadge = (row) => {
+      const map = { 1: 'lm-pill-primary', 2: 'lm-pill-success', 3: 'lm-pill-info' };
+      return `<span class="lm-pill ${map[row.loan_type] || 'lm-pill-secondary'}">${row.loan_type_display}</span>`;
+    };
+    let html = `<table class="table table-sm mb-0"><thead><tr>
+        <th>ID</th><th>Org/Branch</th><th>Type</th><th>Amount</th><th>Date</th><th>Ref</th><th>Remarks</th>
+      </tr></thead><tbody>`;
+    rows.forEach(r => {
+      html += `<tr>
+        <td>${r.id}</td>
+        <td class="small text-muted">${r.org_name || '-'}<br>${r.branch_name || '-'}</td>
+        <td>${typeBadge(r)}</td>
+        <td>${fmtMoney(r.amount)}</td>
+        <td>${r.transaction_date}</td>
+        <td>${r.reference_no || '-'}</td>
+        <td>${r.remarks || '-'}</td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    container.innerHTML = html;
+  });
+}
+
+// first load: after the Organization list (see MY_ORG above), so the user's Organization / Branch are applied
+</script>
+{% endblock %}

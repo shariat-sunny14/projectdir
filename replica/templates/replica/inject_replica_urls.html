@@ -1,0 +1,87 @@
+<style>
+/* bell notification panel billing form er search/ carrier field (z-index 30-33) er niche chole jacchilo */
+#notificationPanel.notification-panel { z-index: 1040; }
+</style>
+<script>
+/* replica: shob link/AJAX URL er age {{ prefix }} */
+(function () {
+    if (window.__replicaUrls) return;
+    window.__replicaUrls = true;
+    var P = '{{ prefix }}';
+    var SKIP = [P + '/', '/accounts/rep/v2/', '/accounts/login/', '/user/logout/', '/logout-all/',
+                '/admin/', '/favicon', '/static/', '/media/'];
+
+    function fix(u) {
+        if (typeof u !== 'string' || !u || u.charAt(0) === '#' || /^(javascript|mailto|tel|data|blob):/i.test(u)) return u;
+        var a;
+        try { a = new URL(u, window.location.href); } catch (e) { return u; }
+        if (a.origin !== window.location.origin) return u;
+        var p = a.pathname;
+        if (p === P) return u;
+        for (var i = 0; i < SKIP.length; i++) { if (p.indexOf(SKIP[i]) === 0) return u; }
+        return P + p + a.search + a.hash;
+    }
+    window.__replicaFixUrl = fix;
+
+    // AJAX (jQuery o XHR diye chole)
+    var xo = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (m, u) {
+        var args = Array.prototype.slice.call(arguments);
+        args[1] = fix(u);
+        return xo.apply(this, args);
+    };
+    if (window.fetch) {
+        var of = window.fetch;
+        window.fetch = function (input, init) {
+            if (typeof input === 'string') { input = fix(input); }
+            else if (input && input.url) { var n = fix(input.url); if (n !== input.url) input = new Request(n, input); }
+            return of.call(this, input, init);
+        };
+    }
+    var wo = window.open;
+    window.open = function (u) {
+        var args = Array.prototype.slice.call(arguments);
+        if (typeof u === 'string') args[0] = fix(u);
+        return wo.apply(window, args);
+    };
+
+    // link ar form
+    function fixEl(el) {
+        if (!el || el.nodeType !== 1) return;
+        var list = [];
+        if (el.matches && el.matches('a[href],form[action]')) list.push(el);
+        if (el.querySelectorAll) list = list.concat(Array.prototype.slice.call(el.querySelectorAll('a[href],form[action]')));
+        list.forEach(function (n) {
+            var attr = n.tagName === 'FORM' ? 'action' : 'href';
+            var v = n.getAttribute(attr);
+            if (v && v.charAt(0) === '/') { var f = fix(v); if (f !== v) n.setAttribute(attr, f); }
+        });
+    }
+    document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (a) fixEl(a);
+    }, true);
+    document.addEventListener('submit', function (e) { fixEl(e.target); }, true);
+    // bell notification: Replica Access e nai emon section lukano
+    var HIDE = {{ hidden_tables|default:"[]"|safe }};
+    function hideSections() {
+        HIDE.forEach(function (id) {
+            var t = document.getElementById(id);
+            var sec = t && (t.closest('.section') || t.parentNode);
+            if (sec) sec.style.display = 'none';
+        });
+    }
+    function start() {
+        hideSections();
+        fixEl(document.documentElement);
+        if (window.MutationObserver) {
+            new MutationObserver(function (muts) {
+                muts.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, fixEl); });
+            }).observe(document.documentElement, { childList: true, subtree: true });
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+{# replica POS bill: DB te na, localStorage e (receipt/ delivery chalan oikhan theke) #}
+{% include 'replica/local_bills.html' %}

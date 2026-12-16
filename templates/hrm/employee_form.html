@@ -1,0 +1,537 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<style>
+  /* ── Root Variables ─────────────────────────────────── */
+  :root {
+    --primary:        var(--tbc-20c2ad, #20c2ad);
+    --primary-light:  var(--tbc-f3fbfa, #f3fbfa);
+    --primary-dark:   var(--tbc-1ea997, #1ea997);
+    --accent:         var(--tbc-1cad99, #1cad99);
+    --success:        #10b981;
+    --danger:         #ef4444;
+    --surface:        #ffffff;
+    --surface-2:      var(--tbc-f8fcfb, #f8fcfb);
+    --border:         var(--tbc-e3efee, #e3efee);
+    --border-focus:   var(--tbc-a1efe5, #a1efe5);
+    --text-1:         var(--tbc-102926, #102926);
+    --text-2:         #475569;
+    --text-3:         #94a3b8;
+    --shadow-sm:      0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-md:      0 4px 16px rgba(var(--tbc-rgb-102926, 16, 41, 38), .08);
+    --shadow-lg:      0 10px 40px rgba(var(--tbc-rgb-102926, 16, 41, 38), .12);
+    --radius:         14px;
+    --radius-sm:      8px;
+    --transition:     all .22s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ── Page wrapper ───────────────────────────────────── */
+  .emp-page {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 0 60px;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: var(--text-1);
+  }
+
+  /* ── Hero header ────────────────────────────────────── */
+  .emp-hero {
+    background: linear-gradient(135deg, var(--tbc-228678, #228678) 0%, var(--tbc-20c2ad, #20c2ad) 55%, var(--tbc-1cad99, #1cad99) 100%);
+    border-radius: var(--radius);
+    padding: 32px 36px 28px;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    animation: heroIn .5s ease both;
+  }
+  .emp-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+  .emp-hero-left { display: flex; align-items: center; gap: 18px; position: relative; }
+  .emp-hero-icon {
+    width: 58px; height: 58px;
+    background: rgba(255,255,255,.15);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 16px;
+    display: grid; place-items: center;
+    font-size: 26px; color: #fff;
+  }
+  .emp-hero-title { color: #fff; font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
+  .emp-hero-sub   { color: rgba(255,255,255,.72); font-size: 13px; margin-top: 3px; }
+  .emp-back-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(255,255,255,.14);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,255,255,.25);
+    color: #fff;
+    padding: 9px 18px;
+    border-radius: 50px;
+    font-size: 13.5px; font-weight: 500;
+    text-decoration: none;
+    transition: var(--transition);
+    position: relative;
+  }
+  .emp-back-btn:hover {
+    background: rgba(255,255,255,.25);
+    color: #fff;
+    transform: translateX(-3px);
+  }
+
+  /* ── Section cards ──────────────────────────────────── */
+  .emp-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    animation: cardIn .45s ease both;
+  }
+  .emp-card:nth-child(2) { animation-delay: .06s; }
+  .emp-card:nth-child(3) { animation-delay: .12s; }
+  .emp-card:nth-child(4) { animation-delay: .18s; }
+  .emp-card:nth-child(5) { animation-delay: .24s; }
+
+  .emp-card-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .emp-card-icon {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    display: grid; place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .icon-blue   { background: var(--tbc-f3fbfa, #f3fbfa); color: var(--tbc-20c2ad, #20c2ad); }
+  .icon-purple { background: var(--tbc-f6fcfb, #f6fcfb); color: var(--tbc-23d6be, #23d6be); }
+  .icon-teal   { background: var(--tbc-f0fdfa, #f0fdfa); color: var(--tbc-0d9488, #0d9488); }
+  .icon-orange { background: #fff7ed; color: #ea580c; }
+
+  .emp-card-title { font-size: 15px; font-weight: 600; color: var(--text-1); }
+  .emp-card-body  { padding: 24px; }
+
+  /* ── Form controls ──────────────────────────────────── */
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  .field-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+  .field-label .req { color: var(--danger); margin-left: 2px; }
+
+  .emp-page input.form-control,
+  .emp-page select.form-select,
+  .emp-page textarea.form-control {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 13px;
+    font-size: 14px;
+    color: var(--text-1);
+    background: var(--surface);
+    transition: var(--transition);
+    width: 100%;
+    outline: none;
+    box-shadow: none;
+  }
+  .emp-page input.form-control:focus,
+  .emp-page select.form-select:focus,
+  .emp-page textarea.form-control:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .12);
+    background: var(--surface);
+  }
+  .emp-page input.form-control::placeholder { color: var(--text-3); }
+  .emp-page select.form-select { cursor: pointer; }
+  .emp-page textarea.form-control { resize: vertical; min-height: 72px; }
+
+  /* file input */
+  .emp-page input[type="file"].form-control {
+    padding: 7px 10px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  /* photo preview */
+  .photo-preview {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: var(--surface-2);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 12.5px; color: var(--text-2);
+  }
+  .photo-preview img {
+    height: 36px; width: 36px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 2px solid var(--border);
+  }
+
+  /* ── Grid helpers ───────────────────────────────────── */
+  .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .g2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .g1 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+
+  @media (max-width: 900px) { .g4 { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 700px) {
+    .g4,.g3,.g2 { grid-template-columns: 1fr; }
+    .emp-hero { flex-direction: column; align-items: flex-start; }
+  }
+
+  /* ── Active toggle ──────────────────────────────────── */
+  .active-toggle-wrap {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px;
+    background: #f0fdf4;
+    border: 1.5px solid #bbf7d0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: var(--transition);
+    width: fit-content;
+  }
+  .active-toggle-wrap:hover { background: #dcfce7; }
+  .active-toggle-wrap input[type="checkbox"] {
+    width: 18px; height: 18px;
+    accent-color: var(--success);
+    cursor: pointer;
+  }
+  .active-toggle-label {
+    font-size: 14px; font-weight: 600;
+    color: #166534;
+  }
+  .active-toggle-sub { font-size: 12px; color: #4ade80; }
+
+  /* ── Footer actions ─────────────────────────────────── */
+  .emp-footer {
+    display: flex; align-items: center; gap: 12px;
+    padding: 24px 28px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-top: 8px;
+    box-shadow: var(--shadow-sm);
+    justify-content: flex-end;
+  }
+  .btn-submit {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, var(--tbc-20c2ad, #20c2ad), var(--tbc-1ea997, #1ea997));
+    color: #fff;
+    border: none;
+    padding: 11px 28px;
+    border-radius: 50px;
+    font-size: 14.5px; font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: 0 4px 14px rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .35);
+    letter-spacing: .2px;
+  }
+  .btn-submit:hover {
+    background: linear-gradient(135deg, var(--tbc-1ea997, #1ea997), var(--tbc-1c8376, #1c8376));
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .45);
+  }
+  .btn-submit:active { transform: translateY(0); }
+  .btn-cancel {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--surface);
+    color: var(--text-2);
+    border: 1.5px solid var(--border);
+    padding: 11px 22px;
+    border-radius: 50px;
+    font-size: 14px; font-weight: 500;
+    text-decoration: none;
+    transition: var(--transition);
+  }
+  .btn-cancel:hover { background: var(--surface-2); color: var(--text-1); border-color: #94a3b8; }
+
+  /* ── Divider ────────────────────────────────────────── */
+  .field-divider {
+    grid-column: 1 / -1;
+    height: 1px;
+    background: var(--border);
+    margin: 4px 0;
+  }
+
+  /* ── Animations ─────────────────────────────────────── */
+  @keyframes heroIn {
+    from { opacity:0; transform: translateY(-18px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+  @keyframes cardIn {
+    from { opacity:0; transform: translateY(16px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="emp-page" style="margin-top: 1rem;">
+
+  <!-- ── Hero Header ─────────────────────────────── -->
+  <div class="emp-hero">
+    <div class="emp-hero-left">
+      <div class="emp-hero-icon"><i class='bx bx-user-plus'></i></div>
+      <div>
+        <div class="emp-hero-title">{{ action }} Employee</div>
+        <div class="emp-hero-sub">Fill in the details to {{ action|lower }} employee record</div>
+      </div>
+    </div>
+    <a href="{% url 'hrm:employee_list' %}" class="emp-back-btn">
+      <i class='bx bx-arrow-back'></i> Back to List
+    </a>
+  </div>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <!-- ── Personal Information ─────────────────── -->
+    <div class="emp-card">
+      <div class="emp-card-header">
+        <div class="emp-card-icon icon-blue"><i class='bx bx-user-circle'></i></div>
+        <div>
+          <div class="emp-card-title">Personal Information</div>
+        </div>
+      </div>
+      <div class="emp-card-body">
+
+        <div class="g4" style="margin-bottom:18px;">
+          <div class="field-group">
+            <label class="field-label">Employee Code <span class="req">*</span></label>
+            {{ form.emp_code }}
+            {% if form.emp_code.errors %}
+              <div class="text-danger small mt-1">
+                {{ form.emp_code.errors|join:", " }}
+              </div>
+            {% endif %}
+          </div>
+          <div class="field-group">
+            <label class="field-label">First Name</label>
+            {{ form.first_name }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">Last Name</label>
+            {{ form.last_name }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">Date of Birth</label>
+            {{ form.date_of_birth }}
+          </div>
+        </div>
+
+        <div class="g4" style="margin-bottom:18px;">
+          <div class="field-group">
+            <label class="field-label">Gender</label>
+            {{ form.gender }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">Blood Group</label>
+            {{ form.blood_group }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">Marital Status</label>
+            {{ form.marital_status }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">NID Number</label>
+            {{ form.nid_no }}
+          </div>
+        </div>
+
+        <div class="g4">
+          <div class="field-group">
+            <label class="field-label">Passport Number</label>
+            {{ form.passport_no }}
+          </div>
+          <div class="field-group" style="grid-column: span 3;">
+            <label class="field-label">Photo</label>
+            {{ form.photo }}
+            {% if employee.photo %}
+            <div class="photo-preview">
+              <img src="{{ employee.photo.url }}" alt="Current photo">
+              <span>Current photo on file</span>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Organization & Branch ────────────────── -->
+    <div class="emp-card">
+      <div class="emp-card-header">
+        <div class="emp-card-icon icon-purple"><i class='bx bx-buildings'></i></div>
+        <div>
+          <div class="emp-card-title">Organization &amp; Branch</div>
+        </div>
+      </div>
+      <div class="emp-card-body">
+        <div class="g3">
+          <div class="field-group">
+            <label class="field-label">Organization</label>
+            {{ form.org_id }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">Branch</label>
+            {{ form.branch_id }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Contact Information ──────────────────── -->
+    <div class="emp-card">
+      <div class="emp-card-header">
+        <div class="emp-card-icon icon-teal"><i class='bx bx-phone-call'></i></div>
+        <div>
+          <div class="emp-card-title">Contact Information</div>
+        </div>
+      </div>
+      <div class="emp-card-body">
+
+        <div class="g4" style="margin-bottom:18px;">
+          <div class="field-group">
+            <label class="field-label">Personal Email</label>
+            {{ form.personal_email }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">Official Email</label>
+            {{ form.official_email }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">Phone</label>
+            {{ form.phone }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">Emergency Phone</label>
+            {{ form.emergency_phone }}
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="field-group">
+            <label class="field-label">Present Address</label>
+            {{ form.present_address }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">Permanent Address</label>
+            {{ form.permanent_address }}
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Job Information ──────────────────────── -->
+    <div class="emp-card">
+      <div class="emp-card-header">
+        <div class="emp-card-icon icon-orange"><i class='bx bx-briefcase-alt-2'></i></div>
+        <div>
+          <div class="emp-card-title">Job Information</div>
+        </div>
+      </div>
+      <div class="emp-card-body">
+
+        <div class="g4" style="margin-bottom:18px;">
+          <div class="field-group">
+            <label class="field-label">Designation</label>
+            {{ form.designation }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">Department</label>
+            {{ form.department }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">Joining Date</label>
+            {{ form.joining_date }}
+          </div>
+          <div class="field-group">
+            <label class="field-label">Basic Salary (৳)</label>
+            {{ form.basic_salary }}
+            {% if form.basic_salary.errors %}
+                <div class="text-danger small mt-1">
+                    {{ form.basic_salary.errors|join:", " }}
+                </div>
+                <!-- error হলে field এ focus ও select করো -->
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const field = document.getElementById('id_basic_salary');
+                        if (field) {
+                            field.focus();
+                            field.select();  // ← value select হবে
+                        }
+                    });
+                </script>
+            {% endif %}
+          </div>
+        </div>
+
+        <div>
+          <label class="active-toggle-wrap" for="{{ form.is_active.id_for_label }}">
+            {{ form.is_active }}
+            <div>
+              <div class="active-toggle-label"><i class='bx bx-check-shield' style="vertical-align:middle;margin-right:5px;"></i>Active Employee</div>
+              <div class="active-toggle-sub">Employee has system access when active</div>
+            </div>
+          </label>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── Footer ───────────────────────────────── -->
+    <script>
+    /* Branch list follows the Organization (the Organization can be changed when it is not locked to the user's) */
+    document.addEventListener('DOMContentLoaded', function () {
+      var org = document.getElementById('org_id'), br = document.getElementById('branch_id');
+      if (!org || !br) return;
+      function loadBranches() {
+        br.innerHTML = '';
+        if (!org.value) return;
+        fetch("{% url 'hrm:ajax_branches' %}?org_id=" + encodeURIComponent(org.value))
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            (d.branches || []).forEach(function (b) {
+              var o = document.createElement('option');
+              o.value = b.branch_id; o.text = b.branch_name || b.branch_id;
+              if (String(b.branch_id) === "{{ request.user.branch_id|default_if_none:'' }}") o.selected = true;
+              br.appendChild(o);
+            });
+          }).catch(function () {});
+      }
+      org.addEventListener('change', loadBranches);
+      if (org.value && !br.options.length) loadBranches();   // list empty on open: fill it from the selected Organization
+    });
+    </script>
+
+    <div class="emp-footer">
+      <button type="submit" class="btn-submit">
+        <i class='bx bx-check-circle'></i>
+        {{ action }} Employee
+      </button>
+      <a href="{% url 'hrm:employee_list' %}" class="btn-cancel">
+        <i class='bx bx-x'></i> Cancel
+      </a>
+    </div>
+
+  </form>
+</div>
+{% endblock %}

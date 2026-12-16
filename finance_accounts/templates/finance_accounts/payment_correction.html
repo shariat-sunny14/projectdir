@@ -1,0 +1,173 @@
+{% extends 'finance_accounts/base.html' %}
+{% load humanize fa_tags %}
+{% block fa_scope_extra %}{% endblock %}
+{% block fa_body %}
+{% if not sc.branch_id %}
+<div class="fa-alert error">Choose a branch first.</div>
+{% else %}
+{% if day_msg %}<div class="fa-alert info"><i class="bx bx-info-circle"></i> {{ day_msg }}</div>{% endif %}
+
+<div class="fa-card fa-dt" data-none="No payment found">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+    <div><h3>Payments of {% if pay_date == today %}today ({{ today|date:"d M Y" }}){% else %}{{ pay_date|date:"d M Y" }}{% endif %}</h3>
+      <p class="sub">Collections and due collections of {{ sc.branch_name }}. Click <b>Change</b> on a row to fix pay mode / amount, or <b>Delete</b> to remove a payment taken by mistake. Write why and save.
+        Ledger, Day Close, Cash on Hand and reports follow the change at once.{% if day_msg %} The day's Day Close figures are put right with it.{% endif %}</p></div>
+    <div class="d-flex gap-2 align-items-end">
+      <form method="get" class="no-print"><input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}">
+        <label class="fa-lbl">Payment date</label><input type="date" name="pay_date" value="{{ pay_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></form>
+      <span class="fa-tag {% if open_n %}ok{% else %}muted{% endif %}">{{ open_n }} can be changed</span>
+    </div>
+  </div>
+  {% with ph='Search bill no., customer, TrxID or user' %}{% include 'finance_accounts/_dtbar.html' %}{% endwith %}
+  <div class="table-responsive"><table class="fa-table">
+    <thead><tr><th>Time</th><th>Bill</th><th>Customer</th><th>Type</th><th>Paid by</th><th>TrxID / mobile / card</th><th>Taken by</th><th class="num">Amount</th><th class="no-print" style="width:1%"></th></tr></thead>
+    <tbody data-rows>
+    {% for r in rows %}
+      <tr class="r">
+        <td>{{ r.ss_created_on|date:"d M h:i A" }}</td>
+        <td><b>{{ r.inv_id__inv_no|default:r.inv_id }}</b></td>
+        <td>{{ r.inv_id__customer_name|default:'-' }}</td>
+        <td>{{ r.cm_name }}</td>
+        <td><span class="fa-tag">{{ r.mode_name }}</span>{% if r.times %} <span class="fa-tag warn" title="Changed before">changed {{ r.times }}x</span>{% endif %}</td>
+        <td>{{ r.ref|default:'-' }}</td>
+        <td>{{ r.ss_creator__username|default:'-' }}</td>
+        <td class="num"><b>{{ r.amount|tk }}</b>{% if r.charge %}<div class="fa-muted">+ charge {{ r.charge|tk }}</div>{% endif %}</td>
+        <td class="no-print">{% if r.lock %}<span class="fa-tag muted" title="{{ r.lock }}"><i class="bx bx-lock-alt"></i> Locked</span>{% else %}<span style="display:inline-flex;gap:.35rem;white-space:nowrap"
+          data-pay="{{ r.pay_id }}" data-bill="{{ r.inv_id__inv_no|default:r.inv_id }}" data-cust="{{ r.inv_id__customer_name|default:'-' }}" data-mode="{{ r.mode }}" data-mode-name="{{ r.mode_name }}"
+          data-amt="{{ r.amount|stringformat:'.2f' }}" data-amt-txt="{{ r.amount|tk }}" data-charge="{{ r.charge|stringformat:'.2f' }}" data-mob="{{ r.pay_mob_number|default:'' }}"
+          data-ref="{{ r.pay_reference|default:'' }}" data-card="{{ r.card_info|default:'' }}" data-bank="{{ r.bank_name|default:'' }}"><a href="#" class="fa-btn ghost pc-chg-open" style="padding:.35rem .7rem"><i class="bx bx-edit"></i> Change</a><a href="#" class="fa-btn ghost pc-del-open" style="padding:.35rem .7rem;color:#dc2626;border-color:#fca5a5"><i class="bx bx-trash"></i> Delete</a></span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    <tr class="none"><td colspan="9" class="empty">No collection or due collection on {{ pay_date|date:"d M Y" }} in this branch.</td></tr>
+    </tbody></table></div>
+  {% include 'finance_accounts/_dtfoot.html' %}
+</div>
+
+<!-- Change payment modal -->
+<div class="fa-modal-bg pc-mbg" id="pcChgModal" style="display:none">
+  <div class="fa-modal pc-modal" role="dialog" aria-modal="true" aria-labelledby="pcChgTitle">
+    <form method="post" class="pc-form" data-confirm-title="Change this payment?" data-confirm-ok="Yes, change it" data-confirm-icon="bx-transfer-alt" data-confirm="Change this payment?">
+      {% csrf_token %}
+      <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="pay_id" value=""><input type="hidden" name="pay_date" value="{{ pay_date|date:'Y-m-d' }}">
+      <div class="mh"><div class="mi"><i class="bx bx-edit"></i></div>
+        <div style="flex:1"><h4 id="pcChgTitle">Change payment</h4><p class="pc-info"></p></div>
+        <button type="button" class="pc-x" data-pc-close aria-label="Close"><i class="bx bx-x"></i></button></div>
+      <div class="row g-2 mt-1">
+        <div class="col-sm-6"><label class="fa-lbl">Pay mode (now: <span class="pc-now-mode"></span>)</label>
+          <select name="pay_mode" class="form-select pc-mode">{% for k, v in modes %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+        <div class="col-sm-6"><label class="fa-lbl">Amount (now: <span class="pc-now-amt"></span>)</label>
+          <input type="number" step="0.01" min="0.01" name="pay_amt" class="form-control pc-amt" required></div>
+        <div class="col-sm-6 pc-mfs"><label class="fa-lbl">Cash out charge</label>
+          <input type="number" step="0.01" min="0" name="cashout_charge" class="form-control"></div>
+        <div class="col-sm-6 pc-ref"><label class="fa-lbl">Mobile no.</label><input name="pay_mob_number" maxlength="50" class="form-control"></div>
+        <div class="col-sm-6 pc-ref"><label class="fa-lbl">TrxID / reference</label><input name="pay_reference" maxlength="50" class="form-control"></div>
+        <div class="col-sm-6 pc-ref"><label class="fa-lbl">Card info</label><input name="card_info" maxlength="50" class="form-control"></div>
+        <div class="col-sm-6 pc-ref"><label class="fa-lbl">Bank name</label><input name="bank_name" maxlength="50" class="form-control"></div>
+        <div class="col-12"><label class="fa-lbl">Why is it changed? <span class="text-danger">*</span></label>
+          <textarea name="reason" minlength="5" maxlength="250" required class="form-control" rows="2" placeholder="e.g. customer paid by bKash, cash was selected by mistake"></textarea></div>
+      </div>
+      <div class="mf"><button type="button" class="fa-btn ghost" data-pc-close>Cancel</button><button type="submit" class="fa-btn pri"><i class="bx bx-save"></i> Save change</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete payment modal -->
+<div class="fa-modal-bg pc-mbg" id="pcDelModal" style="display:none">
+  <div class="fa-modal pc-modal" role="dialog" aria-modal="true" aria-labelledby="pcDelTitle">
+    <form method="post" class="pc-del-form" data-confirm-title="Delete this payment?" data-confirm-ok="Yes, delete it" data-confirm-icon="bx-trash" data-confirm-danger data-confirm="Delete this payment?">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="delete">
+      <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="pay_id" value=""><input type="hidden" name="pay_date" value="{{ pay_date|date:'Y-m-d' }}">
+      <div class="mh"><div class="mi danger"><i class="bx bx-trash"></i></div>
+        <div style="flex:1"><h4 id="pcDelTitle">Delete payment</h4><p class="pc-info"></p>
+          <p class="mt-1" style="color:#b42318">The bill's due goes up by this amount. It is saved in the change log with your name.</p></div>
+        <button type="button" class="pc-x" data-pc-close aria-label="Close"><i class="bx bx-x"></i></button></div>
+      <div class="mt-2"><label class="fa-lbl" style="color:#b91c1c">Why delete it (taken by mistake)? <span class="text-danger">*</span></label>
+        <textarea name="reason" minlength="5" maxlength="250" required class="form-control" rows="2" placeholder="e.g. payment entered twice / wrong bill"></textarea></div>
+      <div class="mf"><button type="button" class="fa-btn ghost" data-pc-close>Cancel</button><button type="submit" class="fa-btn danger-solid"><i class="bx bx-trash"></i> Delete payment</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="fa-card">
+  <div class="d-flex justify-content-between align-items-end flex-wrap gap-2">
+    <div><h3>Change log</h3><p class="sub">Every payment change or delete: who changed it, when, old and new values and why.</p></div>
+    <form method="get" class="d-flex gap-2 align-items-end">
+      <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}">
+      <div><label class="fa-lbl">Date</label><input type="date" name="log_date" value="{{ log_date|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></div>
+    </form>
+  </div>
+  <div class="table-responsive mt-2"><table class="fa-table">
+    <thead><tr><th>When</th><th>Changed by</th><th>Bill</th><th>Old</th><th>New</th><th class="num">Cash (book)</th><th>Why</th></tr></thead>
+    <tbody>
+    {% for g in logs %}
+      <tr>
+        <td>{{ g.changed_on|date:"d M Y h:i A" }}</td>
+        <td>{{ g.who|default:'-' }}</td>
+        <td><b>{{ g.inv_no|default:g.inv_id }}</b><div class="fa-muted">payment {{ g.pay_id }}</div></td>
+        <td>{{ g.old_mode_name }} <b>Tk {{ g.old_pay_amt|tk }}</b>{% if g.old_cashout_charge %}<div class="fa-muted">charge {{ g.old_cashout_charge|tk }}</div>{% endif %}</td>
+        <td>{% if g.new_pay_mode == 'DEL' %}<span class="fa-tag" style="background:#fee2e2;color:#b91c1c"><i class="bx bx-trash"></i> Deleted</span>{% else %}{{ g.new_mode_name }} <b>Tk {{ g.new_pay_amt|tk }}</b>{% endif %}{% if g.new_cashout_charge %}<div class="fa-muted">charge {{ g.new_cashout_charge|tk }}</div>{% endif %}</td>
+        <td class="num">{% if g.cash_change %}{% if g.cash_change > 0 %}+{% endif %}{{ g.cash_change|tk }}{% else %}-{% endif %}</td>
+        <td>{{ g.reason }}{% if g.new_detail.day_close %}{% with dc=g.new_detail.day_close %}<div class="fa-muted">Day Close {{ dc.date }} put right: book {{ dc.old_expected|tk }} &rarr; {{ dc.new_expected|tk }}, short/over {{ dc.old_difference|tk }} &rarr; {{ dc.new_difference|tk }} (counted {{ dc.counted|tk }})</div>{% endwith %}{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7" class="empty">No payment was changed on {{ log_date|date:"d M Y" }}.</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</div>
+{% endif %}
+{% endblock %}
+{% block fa_script %}
+<style>
+.pc-mbg{z-index:1990}
+.fa-modal.pc-modal{max-width:620px;max-height:calc(100vh - 32px);overflow:auto;text-align:left}
+.pc-modal .pc-x{margin-left:auto;border:0;background:none;font-size:1.5rem;line-height:1;color:#6b7686;padding:0 .2rem;cursor:pointer}
+.pc-modal .pc-x:hover{color:#1f2a37}
+.pc-modal .pc-info b{color:#1f2a37}
+</style>
+<script>
+(function(){
+  var MFS=['5','6','7','8'], open=null;
+  var chg=document.getElementById('pcChgModal'), del=document.getElementById('pcDelModal');
+  if(!chg||!del)return;
+  function show(m){open=m;m.style.display='flex';requestAnimationFrame(function(){m.classList.add('show')});
+    setTimeout(function(){var f=m.querySelector('textarea[name=reason]');if(m===chg)f=m.querySelector('.pc-mode')||f;if(f)f.focus()},60);}
+  function hide(m){m=m||open;if(!m)return;m.classList.remove('show');setTimeout(function(){m.style.display='none'},150);open=null;}
+  [chg,del].forEach(function(m){
+    m.addEventListener('click',function(e){if(e.target===m||e.target.closest('[data-pc-close]'))hide(m)});});
+  document.addEventListener('keydown',function(e){
+    /* the yes/no confirm box sits above our modal; let it take Escape first */
+    if(e.key==='Escape'&&open&&!document.querySelector('.fa-modal-bg:not(.pc-mbg)'))hide(open);});
+  function info(d){return 'Bill <b></b> &middot; <span></span> &middot; '+'<span></span> Tk <b></b>';}
+  function fillInfo(m,d){var p=m.querySelector('.pc-info');p.innerHTML=info(d);
+    var b=p.querySelectorAll('b'),s=p.querySelectorAll('span');b[0].textContent=d.bill;s[0].textContent=d.cust;s[1].textContent=d.modeName;b[1].textContent=d.amtTxt;}
+
+  var cf=chg.querySelector('form'), sel=cf.querySelector('.pc-mode'), amt=cf.querySelector('.pc-amt');
+  function upd(){var m=sel.value;
+    cf.querySelectorAll('.pc-mfs').forEach(function(e){e.style.display=MFS.indexOf(m)>-1?'':'none'});
+    cf.querySelectorAll('.pc-ref').forEach(function(e){e.style.display=m==='1'?'none':''});
+    /* the confirm box shows old -> new */
+    cf.dataset.confirm='Old: '+cf.dataset.old+'   New: '+sel.options[sel.selectedIndex].text+' Tk '+(parseFloat(amt.value||0)||0).toFixed(2)+'. It is saved in the change log with your name.';}
+  sel.addEventListener('change',upd);amt.addEventListener('input',upd);
+
+  document.addEventListener('click',function(e){
+    var a=e.target.closest('.pc-chg-open, .pc-del-open');if(!a)return;e.preventDefault();
+    var d=a.parentElement.dataset;
+    if(a.classList.contains('pc-chg-open')){
+      cf.reset();delete cf.dataset.confirmed;
+      cf.pay_id.value=d.pay;cf.dataset.old=d.modeName+' Tk '+d.amtTxt;
+      sel.value=d.mode;if(sel.value!==d.mode)sel.selectedIndex=0;
+      amt.value=d.amt;cf.cashout_charge.value=d.charge;
+      cf.pay_mob_number.value=d.mob;cf.pay_reference.value=d.ref;cf.card_info.value=d.card;cf.bank_name.value=d.bank;
+      chg.querySelector('.pc-now-mode').textContent=d.modeName;chg.querySelector('.pc-now-amt').textContent=d.amtTxt;
+      fillInfo(chg,d);upd();show(chg);
+    }else{
+      var df=del.querySelector('form');df.reset();delete df.dataset.confirmed;
+      df.pay_id.value=d.pay;
+      df.dataset.confirm='Payment '+d.modeName+' Tk '+d.amtTxt+' of bill '+d.bill+' will be deleted and the bill\'s due goes up by this amount. It is saved in the change log with your name.';
+      fillInfo(del,d);show(del);
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,294 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'G_R_N_style/css/G_R_N_with_without.css' %}">
+<style>
+    /* ===== Without GRN summary report: premium look, items shown as a small table ===== */
+    .grnd-stats { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0.5rem 0.9rem; }
+    .grnd-stat { flex: 1 1 180px; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #fff; border: 1px solid #e1ece9; border-radius: 14px; box-shadow: 0 6px 18px -12px rgba(12, 52, 47, .35); }
+    .grnd-stat__ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; color: #fff; background: linear-gradient(135deg, #0b5f57, #14998b); }
+    .grnd-stat__ico.is-amber { background: linear-gradient(135deg, #d97706, #f5a524); }
+    .grnd-stat__ico.is-blue { background: linear-gradient(135deg, #1d4ed8, #3b82f6); }
+    .grnd-stat small { display: block; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; color: #6b7c78; font-weight: 600; }
+    .grnd-stat b { display: block; font-size: 19px; color: #0f2e2b; font-weight: 700; line-height: 1.2; }
+
+    .grnd-wrap { margin: 0 0.5rem 1rem; background: #fff; border: 1px solid #e1ece9; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 28px -20px rgba(12, 52, 47, .45); }
+    .grnd-tb { width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; font-size: 13px; color: #1f3a36; }
+    .grnd-tb > thead th { position: sticky; top: 0; z-index: 2; padding: 12px 10px; background: linear-gradient(180deg, #0f7a70, #0b5f57); color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; text-align: center; border: 0; white-space: nowrap; }
+    .grnd-tb > tbody > tr > td { padding: 14px 10px; vertical-align: top; text-align: center; border-bottom: 1px solid #e8f0ee; background: #fff; }
+    .grnd-tb > tbody > tr:nth-child(even) > td { background: #f8fbfa; }
+    .grnd-tb > tbody > tr:hover > td { background: #f0f8f6; }
+    .grnd-sl { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 8px; background: #e8f5f2; color: #0f7a70; font-weight: 700; font-size: 12px; }
+    .grnd-date { font-weight: 600; white-space: nowrap; }
+    .grnd-no { display: inline-block; padding: 4px 9px; border-radius: 8px; background: #f1f5f9; color: #0f2e2b; font-weight: 700; font-size: 12px; letter-spacing: .02em; white-space: nowrap; }
+    .grnd-supp { font-weight: 700; color: #0f2e2b; }
+    .grnd-branch { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; padding: 3px 10px; border-radius: 999px; background: #e8f5f2; color: #0f7a70; font-size: 11.5px; font-weight: 700; }
+    .grnd-total { display: inline-block; padding: 6px 12px; border-radius: 10px; background: linear-gradient(135deg, #fff7e6, #ffedc2); color: #8a5300; font-weight: 800; font-size: 14px; white-space: nowrap; }
+
+    /* inner item table */
+    .grnd-items { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #dfe9e7; border-radius: 10px; overflow: hidden; background: #fff; font-size: 12.5px; }
+    .grnd-items th { padding: 7px 8px; background: #eef6f4; color: #0f5a53; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid #dfe9e7; text-align: right; white-space: nowrap; }
+    .grnd-items td { padding: 6px 8px; border-bottom: 1px solid #eef3f2; text-align: right; white-space: nowrap; background: transparent !important; }
+    .grnd-items tbody tr:nth-child(even) td { background: #fafcfc !important; }
+    .grnd-items tbody tr:last-child td { border-bottom: 0; }
+    .grnd-items th.l, .grnd-items td.l { text-align: left; white-space: normal; }
+    .grnd-items th.c, .grnd-items td.c { text-align: center; }
+    .grnd-items td.i { width: 30px; color: #7f9894; font-weight: 600; }
+    .grnd-items td.q { font-weight: 700; color: #0f7a70; }
+    .grnd-items .u { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: #f1f5f9; color: #475569; font-size: 10.5px; font-weight: 600; }
+    .grnd-items td.a { font-weight: 700; color: #0f2e2b; }
+    .grnd-items tfoot td { padding: 7px 8px; background: #f7fbfa !important; border-top: 1px solid #dfe9e7; font-weight: 800; color: #0f2e2b; text-align: right; }
+    .grnd-empty { padding: 42px 12px !important; color: #7f9894; font-size: 14px; }
+    .grnd-empty i { display: block; font-size: 34px; margin-bottom: 6px; color: #b6cbc7; }
+    @media print {
+        .grnd-tb > thead th { position: static; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .grnd-wrap, .grnd-stat { box-shadow: none; }
+    }
+</style>
+<style>
+    .grnd-tb > tbody > tr > td.grnd-mid { vertical-align: middle; }
+    .grnd-items.is-sum { width: 100%; }
+    .grnd-items.is-sum td.q { width: 120px; }
+    .grnd-items.is-sum td.s, .grnd-items.is-sum th.s { width: 34%; text-align: left; }
+    .grnd-bar { display: flex; align-items: center; gap: 8px; }
+    .grnd-bar__track { flex: 1 1 auto; height: 8px; border-radius: 999px; background: #eef3f2; overflow: hidden; }
+    .grnd-bar__fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #14998b, #5cc8b8); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .grnd-bar__pct { flex: none; width: 44px; text-align: right; font-size: 11.5px; font-weight: 700; color: #4f7f78; }
+    .grnd-day { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 12px; border-radius: 12px; background: #e8f5f2; color: #0f5a53; font-weight: 800; white-space: nowrap; }
+    .grnd-day small { font-size: 10.5px; font-weight: 600; color: #4f7f78; text-transform: uppercase; letter-spacing: .04em; }
+</style>
+<!--========== from js file ==========-->
+<script src="{% static 'G_R_N_style/js/G_R_N_with_without.js' %}"></script>
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<main>
+    <section class="container-fluid" style="margin-top: 0.5rem; margin-bottom:0.5rem;">
+        <section class="tb-page-shell">
+            <div class="tb-page-head">
+                <!-- Main Heading -->
+                <div class="row">
+                    <div class="col col-md-4 col-md-6 dashboar-head tb-head" style="display:flex; align-items: center;">
+                        <div class="d-sm-flex align-items-center mb-2" style="height: 1.5rem; width: 100%; margin-left: 1rem;">
+                            <i class='bx bx-archive text-white req-head-icon'></i>
+                            <h1 class="h3 text-white req-head"><span class="tb-eyebrow">Goods receiving</span>Without Good Receive Note (GRN) Summary Reports<span class="tb-page-sub">Totals of receive notes for the selected period</span></h1>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!--  -->
+            <section>
+                <div class="card grnwo_card" style="margin-left: 0.5rem; margin-right: 0.5rem; margin-bottom: 1rem; background: whitesmoke;">
+                    <div class="card-body">
+                        <div class="report-filter">
+                            <!-- Date Range Filter -->
+                            <div class="date-range">
+                                <div class="row date_range-body" style="display:flex; font-size: 0.8rem;">
+                                    <div class="date_range-element" style="display:flex">
+                                        <!--  -->
+                                        <div class="row store_row col-sm-2" style="display: flex; justify-content: right;">
+                                            <label for="op_start" class="col-auto col-form-label">
+                                                From :
+                                            </label>
+                                            <div class="col-sm-8">
+                                                <input type="text" class="form-control item_inputbox datepicker" id="op_start"
+                                                    name="op_start" autocomplete="off">
+                                            </div>
+                                        </div>
+                                        <div class="row store_row col-sm-2" style="display: flex; justify-content: right;">
+                                            <label for="op_end" class="col-auto col-form-label">
+                                                To :
+                                            </label>
+                                            <div class="col-sm-8">
+                                                <input type="text" class="form-control item_inputbox datepicker" id="op_end"
+                                                    name="op_end" autocomplete="off">
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                        <div class="row store_row col-sm-2" style="flex-grow: 1; display: flex; justify-content: right;">
+                                            <label for="id_org_id" class="col-auto col-form-label">
+                                                Org:
+                                            </label>
+                                            <div class="col-sm-4">
+                                                <select id="id_org_id" name="filter_org"
+                                                    class="form-select store_Selectbox"
+                                                    aria-label="Default select example">
+                                                    {% for org in org_list %}
+                                                    <option id="{{org.org_id}}" value="{{org.org_id}}">
+                                                        {{org.org_name}}
+                                                    </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!--  -->
+            <!-- summary -->
+            <section class="grnd-stats">
+                <div class="grnd-stat"><span class="grnd-stat__ico"><i class='bx bx-calendar'></i></span><div><small>Days</small><b id="grnd_days">0</b></div></div>
+                <div class="grnd-stat"><span class="grnd-stat__ico is-blue"><i class='bx bx-package'></i></span><div><small>Item lines</small><b id="grnd_lines">0</b></div></div>
+                <div class="grnd-stat"><span class="grnd-stat__ico is-amber"><i class='bx bx-layer'></i></span><div><small>Total qty</small><b id="grnd_qty">0</b></div></div>
+            </section>
+            <section class="grnd-wrap">
+                <div class="module-table" style="overflow-x: auto;">
+                    <table id="LPReport_tb" class="grnd-tb">
+                        <thead>
+                            <tr>
+                                <th style="width: 5%;">SL</th>
+                                <th style="width: 13%;">Trans Date</th>
+                                <th style="width: 82%; text-align: left;">Without GRN Items Summary (total qty per item)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="LPReport_Tbody">
+                            <!--  -->
+                        </tbody>
+                    </table>
+                    <!-- loader start -->
+                    <div class="loader"></div>
+                    <!-- loader end -->
+                </div>
+            </section>
+        </section>
+    </section>
+</main>
+<!-- present date show scriptStart  -->
+<script>
+    $(document).ready(function () {
+        var orgID = $('#id_org_id').val();
+        var opStart = $('#op_start').val();
+        var opEnd = $('#op_end').val();
+
+        fetchAndDisplayClientsDetailsTrns(orgID, opStart, opEnd);
+
+        // Event listeners for date / org changes
+        $('#op_start, #op_end, #id_org_id').on('change', function () {
+            orgID = $('#id_org_id').val();
+            opStart = $('#op_start').val();
+            opEnd = $('#op_end').val();
+            fetchAndDisplayClientsDetailsTrns(orgID, opStart, opEnd);
+        });
+
+        function esc(v) {
+            return (v === null || v === undefined) ? '' : String(v).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+        function qtyFmt(n) {
+            return (parseFloat(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
+        }
+
+        function fetchAndDisplayClientsDetailsTrns(orgID, opStart, opEnd) {
+            if (!orgID) { return; }
+            var $tb = $('#LPReport_Tbody');
+            $tb.html('<tr><td colspan="3" class="grnd-empty"><i class="bx bx-loader-alt bx-spin"></i>Loading...</td></tr>');
+            $.ajax({
+                url: "{% url 'get_grn_app_summary_reports_data' %}",
+                type: 'GET',
+                data: { 'org_id': orgID, 'op_start': opStart, 'op_end': opEnd },
+                dataType: 'json',
+                success: function (response) {
+                    var list = Array.isArray(response) ? response : [];
+                    var lines = 0, allQty = 0, html = '';
+
+                    list.forEach(function (t, index) {
+                        var details = Array.isArray(t.details_data) ? t.details_data : [];
+                        var rows = '', dayQty = 0, maxQty = 0;
+                        details.forEach(function (d) {
+                            var q = parseFloat(d.total_qty) || 0;
+                            dayQty += q;
+                            if (q > maxQty) { maxQty = q; }
+                        });
+                        details.forEach(function (d, idx) {
+                            var q = parseFloat(d.total_qty) || 0;
+                            var pct = dayQty > 0 ? (q / dayQty * 100) : 0;
+                            var w = maxQty > 0 ? (q / maxQty * 100) : 0;
+                            rows += '<tr>' +
+                                '<td class="c i">' + (idx + 1) + '</td>' +
+                                '<td class="l">' + esc(d.item_name) + '</td>' +
+                                '<td class="q">' + qtyFmt(q) + (d.uom ? '<span class="u">' + esc(d.uom) + '</span>' : '') + '</td>' +
+                                '<td class="s"><div class="grnd-bar"><span class="grnd-bar__track"><span class="grnd-bar__fill" style="width:' + w.toFixed(1) + '%"></span></span><span class="grnd-bar__pct">' + pct.toFixed(1) + '%</span></div></td>' +
+                                '</tr>';
+                        });
+                        lines += details.length;
+                        allQty += dayQty;
+
+                        var items = details.length
+                            ? '<table class="grnd-items is-sum"><thead><tr><th class="c">#</th><th class="l">Item</th><th>Total Qty</th><th class="s">Share of the day</th></tr></thead>' +
+                              '<tbody>' + rows + '</tbody>' +
+                              '<tfoot><tr><td colspan="2" style="text-align:left;">' + details.length + ' item(s)</td><td>' + qtyFmt(dayQty) + '</td><td class="s" style="text-align:left;">100%</td></tr></tfoot></table>'
+                            : '<span style="color:#7f9894;">No items</span>';
+
+                        html += '<tr>' +
+                            '<td><span class="grnd-sl">' + (index + 1) + '</span></td>' +
+                            '<td><span class="grnd-day">' + esc(t.trans_date) + '<small>' + details.length + ' items</small></span></td>' +
+                            '<td style="text-align:left;">' + items + '</td>' +
+                            '</tr>';
+                    });
+
+                    if (!list.length) {
+                        html = '<tr><td colspan="3" class="grnd-empty"><i class="bx bx-folder-open"></i>No approved Without GRN found for these dates.</td></tr>';
+                    }
+                    $tb.html(html);
+                    $('#grnd_days').text(list.length);
+                    $('#grnd_lines').text(lines);
+                    $('#grnd_qty').text(qtyFmt(allQty));
+                },
+                error: function (xhr, status, error) {
+                    console.error('AJAX request failed:', error);
+                    $tb.html('<tr><td colspan="3" class="grnd-empty"><i class="bx bx-error-circle"></i>Report load failed. Please try again.</td></tr>');
+                }
+            });
+        }
+    });
+    //
+    window.addEventListener("DOMContentLoaded", function() {
+        // Get today's date
+        var today = new Date();
+        
+        // Format today’s date as YYYY-MM-DD
+        var formattedDate = today.getFullYear() + '-' +
+                            (today.getMonth() + 1).toString().padStart(2, '0') + '-' +
+                            today.getDate().toString().padStart(2, '0');
+        
+        // Set both op_start and op_end to today’s date
+        document.getElementById('op_start').value = formattedDate;
+        document.getElementById('op_end').value = formattedDate;
+    });
+
+    //
+    window.addEventListener("load", () => {
+        const loader = document.querySelector(".loader");
+
+        loader.classList.add("loader-hidden");
+
+        loader.addEventListener("transitionend", () => {
+            // document.body.removeChild("loader");
+        });
+    });
+
+    // loader start
+    function startLoader() {
+        const loader = document.querySelector(".loader");
+        loader.classList.remove("loader-hidden");
+    }
+    
+    function endLoader() {
+        const loader = document.querySelector(".loader");
+        loader.classList.remove("loader-hidden");
+        setTimeout(() => {
+            loader.classList.add("loader-hidden");
+        }, 500);
+    }
+    //loader end
+</script>
+
+{% endblock %}

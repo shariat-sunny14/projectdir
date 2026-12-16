@@ -1,0 +1,234 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+
+{% block extra_link %}
+<link rel="stylesheet" href="{% static 'statistics_style/css/statistics_dashboard.css' %}?v=1">
+{% endblock %}
+
+{% block body %}
+<main class="sd" id="sdRoot"
+      data-url="{% url 'statistics_dashboard:get_dashboard_data' %}"
+      data-branch-url="{% url 'get_branch_options' %}"
+      data-staff="{% if request.user.is_staff %}1{% else %}0{% endif %}">
+
+    <!-- ═════════════ HERO ═════════════ -->
+    <header class="sd-hero">
+        <div class="sd-hero-main">
+            <div class="sd-hero-icon"><i class='bx bx-line-chart'></i></div>
+            <div>
+                <h1 class="sd-hero-title">Business Pulse</h1>
+                <p class="sd-hero-sub" id="sdRangeText">Sales, collection, due, stock &amp; cash, at one glance</p>
+            </div>
+        </div>
+        <div class="sd-hero-side">
+            <div class="sd-hero-stat">
+                <span>Closing due</span>
+                <strong id="heroDue">–</strong>
+            </div>
+            <div class="sd-hero-stat">
+                <span>Collection rate</span>
+                <strong id="heroRate">–</strong>
+            </div>
+            <button type="button" class="sd-icon-btn" id="sdRefresh" title="Refresh"><i class='bx bx-refresh'></i></button>
+            <button type="button" class="sd-icon-btn" id="sdPrint" title="Print"><i class='bx bx-printer'></i></button>
+        </div>
+    </header>
+
+    <!-- ═════════════ FILTERS ═════════════ -->
+    <section class="sd-filters">
+        <div class="sd-field">
+            <label for="id_filter_org"><i class='bx bx-buildings'></i> Organization</label>
+            <select id="id_filter_org" class="sd-select">
+                {% for org in org_list %}
+                <option value="{{ org.org_id }}">{{ org.org_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="sd-field">
+            <label for="id_filter_branch"><i class='bx bx-git-branch'></i> Branch</label>
+            <select id="id_filter_branch" class="sd-select"></select>
+        </div>
+        <div class="sd-field sd-field-grow">
+            <label>Period</label>
+            <div class="sd-chips" id="sdChips">
+                <button type="button" data-r="today" class="is-on">Today</button>
+                <button type="button" data-r="7d">7 days</button>
+                <button type="button" data-r="30d">30 days</button>
+                <button type="button" data-r="month">This month</button>
+                <button type="button" data-r="lmonth">Last month</button>
+                <button type="button" data-r="year">This year</button>
+            </div>
+        </div>
+        <div class="sd-field sd-field-dates">
+            <label for="static_start">From – To</label>
+            <div class="sd-dates">
+                <input type="text" id="static_start" class="sd-input" autocomplete="off">
+                <span>→</span>
+                <input type="text" id="static_end" class="sd-input" autocomplete="off">
+            </div>
+        </div>
+    </section>
+
+    <div class="sd-error" id="sdError" hidden></div>
+
+    <!-- ═════════════ KPI TILES ═════════════ -->
+    <section class="sd-kpis">
+        <article class="sd-kpi sd-kpi-hero">
+            <div class="sd-kpi-top"><span class="sd-kpi-label">Sales</span><span class="sd-delta" id="dSales"></span></div>
+            <div class="sd-kpi-value" id="kSales">–</div>
+            <div class="sd-kpi-sub" id="kSalesSub">&nbsp;</div>
+            <canvas class="sd-spark" id="spSales"></canvas>
+        </article>
+        <article class="sd-kpi">
+            <div class="sd-kpi-top"><span class="sd-kpi-label">Net collection</span><span class="sd-delta" id="dColl"></span></div>
+            <div class="sd-kpi-value" id="kColl">–</div>
+            <div class="sd-kpi-sub" id="kCollSub">&nbsp;</div>
+            <canvas class="sd-spark" id="spColl"></canvas>
+        </article>
+        <article class="sd-kpi">
+            <div class="sd-kpi-top"><span class="sd-kpi-label">Bills</span><span class="sd-delta" id="dBills"></span></div>
+            <div class="sd-kpi-value" id="kBills">–</div>
+            <div class="sd-kpi-sub" id="kBillsSub">&nbsp;</div>
+            <canvas class="sd-spark" id="spBills"></canvas>
+        </article>
+        <article class="sd-kpi">
+            <div class="sd-kpi-top"><span class="sd-kpi-label">Due (end date)</span><span class="sd-delta" id="dDue"></span></div>
+            <div class="sd-kpi-value" id="kDue">–</div>
+            <div class="sd-kpi-sub" id="kDueSub">&nbsp;</div>
+            <canvas class="sd-spark" id="spDue"></canvas>
+        </article>
+        <article class="sd-kpi">
+            <div class="sd-kpi-top"><span class="sd-kpi-label">Est. gross profit</span></div>
+            <div class="sd-kpi-value" id="kProfit">–</div>
+            <div class="sd-kpi-sub" id="kProfitSub">&nbsp;</div>
+            <div class="sd-meter"><span id="mProfit"></span></div>
+        </article>
+        <article class="sd-kpi">
+            <div class="sd-kpi-top"><span class="sd-kpi-label">Stock value</span></div>
+            <div class="sd-kpi-value" id="kStock">–</div>
+            <div class="sd-kpi-sub" id="kStockSub">&nbsp;</div>
+            <div class="sd-pills" id="kStockPills"></div>
+        </article>
+    </section>
+
+    <!-- ═════════════ ROW 1: trend + collection mix ═════════════ -->
+    <section class="sd-grid sd-grid-2-1">
+        <article class="sd-card">
+            <header class="sd-card-head">
+                <div><h3>Sales vs net collection</h3><p id="trendSub">Daily trend for the selected period</p></div>
+                <div class="sd-seg" id="trendSeg">
+                    <button type="button" data-v="money" class="is-on">Amount</button>
+                    <button type="button" data-v="bills">Bills</button>
+                </div>
+            </header>
+            <div class="sd-chart sd-chart-lg"><canvas id="cTrend"></canvas></div>
+            <footer class="sd-card-foot" id="trendFoot"></footer>
+        </article>
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Where collection came from</h3><p>Net of refund, this period</p></div></header>
+            <div class="sd-chart sd-chart-donut"><canvas id="cMix"></canvas><div class="sd-donut-center" id="mixCenter"></div></div>
+            <div class="sd-split" id="payKind"></div>
+        </article>
+    </section>
+
+    <!-- ═════════════ ROW 2: due ═════════════ -->
+    <section class="sd-grid sd-grid-3">
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Due movement</h3><p>Customer due at the end of each day</p></div></header>
+            <div class="sd-chart"><canvas id="cDue"></canvas></div>
+            <div class="sd-bridge" id="dueBridge"></div>
+        </article>
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Due aging</h3><p id="agingSub">How old the unpaid bills are</p></div></header>
+            <div class="sd-chart"><canvas id="cAging"></canvas></div>
+        </article>
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Top due customers</h3><p>Unpaid on the end date</p></div></header>
+            <ol class="sd-list" id="topDue"></ol>
+        </article>
+    </section>
+
+    <!-- ═════════════ ROW 3: items / category / busy hours ═════════════ -->
+    <section class="sd-grid sd-grid-3">
+        <article class="sd-card">
+            <header class="sd-card-head">
+                <div><h3>Top selling items</h3><p>Net of discount &amp; cancel, excl. VAT</p></div>
+                <div class="sd-seg" id="itemSeg">
+                    <button type="button" data-v="amount" class="is-on">Amount</button>
+                    <button type="button" data-v="qty">Qty</button>
+                </div>
+            </header>
+            <div class="sd-chart sd-chart-lg"><canvas id="cItems"></canvas></div>
+        </article>
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Sales by category</h3><p>Share of item sales</p></div></header>
+            <div class="sd-chart sd-chart-donut"><canvas id="cCat"></canvas><div class="sd-donut-center" id="catCenter"></div></div>
+            <ul class="sd-legend" id="catLegend"></ul>
+        </article>
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Busy hours</h3><p>Bills by weekday &amp; hour</p></div></header>
+            <div class="sd-heat" id="heat"></div>
+            <div class="sd-heat-scale"><span>Fewer</span><i></i><span>More</span></div>
+            <p class="sd-note" id="heatNote"></p>
+        </article>
+    </section>
+
+    <!-- ═════════════ ROW 4: purchase / expense / cash ═════════════ -->
+    <section class="sd-grid sd-grid-2-1">
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Sales, purchase &amp; expense</h3><p>Purchase = approved GRN + Local purchase</p></div></header>
+            <div class="sd-chart sd-chart-lg"><canvas id="cFlow"></canvas></div>
+            <div class="sd-mini-stats" id="flowStats"></div>
+        </article>
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Money in &amp; out</h3><p>Recorded receipts and payments</p></div></header>
+            <div class="sd-cash" id="cashFlow"></div>
+        </article>
+    </section>
+
+    <!-- ═════════════ ROW 5: stock / expense heads / branches ═════════════ -->
+    <section class="sd-grid sd-grid-3">
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Stock alerts</h3><p>Out of stock &amp; below re-order level</p></div></header>
+            <ul class="sd-alerts" id="stockAlerts"></ul>
+        </article>
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Store-wise stock value</h3><p>At purchase price, current stock</p></div></header>
+            <div class="sd-chart"><canvas id="cStores"></canvas></div>
+        </article>
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Expense heads</h3><p id="expSub">Other expenses this period</p></div></header>
+            <div class="sd-chart"><canvas id="cExp"></canvas></div>
+        </article>
+    </section>
+
+    <section class="sd-grid sd-grid-1" id="branchRow" hidden>
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Branch comparison</h3><p>Sales, net collection and due on the end date</p></div></header>
+            <div class="sd-chart sd-chart-lg"><canvas id="cBranch"></canvas></div>
+        </article>
+    </section>
+
+    <!-- ═════════════ ROW 6: customers table ═════════════ -->
+    <section class="sd-grid sd-grid-1">
+        <article class="sd-card">
+            <header class="sd-card-head"><div><h3>Top customers</h3><p>By net bill of this period</p></div></header>
+            <div class="sd-table-wrap">
+                <table class="sd-table">
+                    <thead><tr><th>#</th><th>Customer</th><th>Mobile</th><th class="r">Bills</th><th class="r">Net bill</th><th class="r">Paid</th><th class="r">Due now</th><th>Paid share</th></tr></thead>
+                    <tbody id="topCust"></tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+
+    <p class="sd-footnote">
+        Sales, collection, refund and due use the same calculation as the <b>Sales · Due · Collection</b> report, so the numbers match it for the same dates and branch.
+        Gross profit is estimated from the purchase rate saved on each bill line.
+    </p>
+
+    <div class="sd-loading" id="sdLoading"><div class="sd-spinner"></div></div>
+</main>
+
+<script src="{% static 'statistics_style/js/statistics_dashboard.js' %}?v=1"></script>
+{% endblock %}

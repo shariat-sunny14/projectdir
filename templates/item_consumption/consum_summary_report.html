@@ -1,0 +1,303 @@
+<main>
+    <section>
+        <div class="container-fluid">
+            <!-- Main Heading -->
+            <div class="row">
+                <div class="col col-md-4 col-md-6 dashboar-head tb-head">
+                    <div class="d-sm-flex align-items-center mb-2">
+                        <i class='bx bx-objects-vertical-bottom text-success req-head-icon'></i>
+                        <h1 class="h3 text-success req-head"><span class="tb-eyebrow">Inventory</span>Summary Consumptions Report<span class="tb-page-sub">Totals of internal consumption</span></h1>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--  -->
+    <section>
+        <div class="card" style="margin-bottom: 0.5rem;">
+            <div class="card-body">
+                <div class="report-filter">
+                    <!-- Date Range Filter -->
+                    <div class="date-range">
+                        <div class="row date_range-body" style="display:flex; font-size: 0.8rem;">
+                            <div class="date_range-element" style="display:flex">
+                                <div class="row store_row" style="flex-grow: 1;">
+                                    <label for="summary_store" class="col-auto col-form-label">
+                                        Store Name:
+                                    </label>
+                                    <div class="col-sm-8">
+                                        <select id="summary_store" name="summary_store" class="form-select store_Selectbox"
+                                            aria-label="Default select example" required>
+                                            <!--  -->
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <!--  -->
+                                <div class="row store_row" style="flex-grow: 0;">
+                                    <div class="date_range-element" style="display:flex">
+                                        <!-- expire date from -->
+                                        <div class="row g-3 align-items-center">
+                                            <div class="col-auto">
+                                                <label for="summary_start" class="col-form-label">From :</label>
+                                            </div>
+                                            <div class="col-auto">
+                                                <input type="text" class="form-control item_inputbox datepicker"
+                                                    id="summary_start" name="summary_start" autocomplete="off" required>
+                                            </div>
+                                        </div>
+                                        <!-- expire date end -->
+                                        <div class="row g-3 align-items-center" style="margin-left: 15px;">
+                                            <div class="col-auto">
+                                                <label for="summary_end" class="col-form-label">To :</label>
+                                            </div>
+                                            <div class="col-auto">
+                                                <input type="text" class="form-control item_inputbox datepicker"
+                                                    id="summary_end" name="summary_end" autocomplete="off" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!--  -->
+                                <div class="row g-3 align-items-center" style="flex-grow: 0;">
+                                    <div class="col-auto" style="margin-left: 1rem;">
+                                        <button id="generateSummaryConsPDF" class="btn btn-warning invBtn btn-xs text-white"
+                                            style="margin-right: 0.5rem;">
+                                            PDF Report
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--  -->
+    <!-- containt start -->
+    <section>
+        <div class="card">
+            <div class="card-body" style="padding: 0.2rem 0.2rem;">
+                <div class="col-xl-12">
+                    <div class="summaryCons-TB" style="border: 1px solid var(--tbc-3da9b8, #3da9b8);">
+                        <table id="summaryConsTable" class="table table-striped" style="width: 100%;">
+                            <thead class="text-center table-header">
+                                <tr style="border-style: hidden!important;">
+                                    <th style="text-align:center; width: 5%;">
+                                        Sl
+                                    </th>
+                                    <th style="text-align:center; width: 10%;">
+                                        Item No
+                                    </th>
+                                    <th style="text-align:center; width: 35%;">
+                                        Item Name
+                                    </th>
+                                    <th style="text-align:center; width: 20%;">
+                                        Store Name
+                                    </th>
+                                    <th style="text-align:center; width: 10%;">
+                                        Sales Qty
+                                    </th>
+                                    <th style="text-align:center; width: 10%;">
+                                        Cancel Qty
+                                    </th>
+                                    <th style="text-align:center; width: 10%;">
+                                        Tot Consump Qty
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="summaryConsTBody" class="table-body-row">
+                                <!--  -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+<script>
+    //
+    $(document).ready(function () {
+        $.ajax({
+            url: "{% url 'get_user_stores' %}",
+            type: 'GET',
+            dataType: 'json',
+            success: function (response) {
+                if (response.stores) {
+                    var select = $('#summary_store');
+                    select.empty();
+                    $('#summary_store').append('<option value="1" selected>All Store</option>');
+                    $.each(response.stores, function (index, store) {
+                        select.append($('<option>', {
+                            value: store.store_id,
+                            id: store.store_id,
+                            text: store.store_name
+                        }));
+                    });
+
+                    // After populating user stores, trigger the change event for cash_point
+                    $('#summary_store').trigger('change');
+                } else {
+                    console.error('Error fetching user stores');
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Error:', error);
+            }
+        });
+    });
+    //
+    $(document).ready(function () {
+        // Function to get today's date in YYYY-MM-DD format
+        function getsummaryTodayDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Automatically set the initial values for details_start and details_end
+        $('#summary_start').val(getsummaryTodayDate());
+        $('#summary_end').val(getsummaryTodayDate());
+
+        
+        function updateTable(data) {
+            var tableBody = $('#summaryConsTBody');
+            tableBody.empty(); // Clear existing table content
+    
+            var grandTotal = 0;
+    
+            $.each(data, function (index, item) {
+                if ('grand_total' in item) {
+                    grandTotal = item['grand_total'];
+                } else {
+                    var row = '<tr>' +
+                        '<td style="text-align:center;">' + (index + 1) + '</td>' +
+                        '<td style="text-align:center;">' + item.item_no + '</td>' +
+                        '<td style="text-align:left;">' + item.item_name + '</td>' +
+                        '<td style="text-align:center;">' + item.store_name + '</td>' +
+                        '<td style="text-align:center;">' + item.sales_qty + '</td>' +
+                        '<td style="text-align:center;">' + item.cancel_qty + '</td>' +
+                        '<td style="text-align:center;">' + item.total_cons + '</td>' +
+                        '</tr>';
+                    tableBody.append(row); // Append row to the table body
+                }
+            });
+    
+            // Append the grand total as the last row
+            var grandTotalRow = '<tr>' +
+                '<td colspan="6" style="text-align:right; font-weight:bold;">Grand Total Consumption Qty:</td>' +
+                '<td style="text-align:center; font-weight:bold;">' + grandTotal + '</td>' +
+                '</tr>';
+            tableBody.append(grandTotalRow);
+        }
+    
+        function fetchDataAndUpdateTable(summaryStoreId, start, end) {
+            // Start the loader
+
+            $.ajax({
+                url: '/get_item_consumption_summary/',
+                type: 'GET',
+                data: {
+                    store_id: summaryStoreId || 1,
+                    summary_start: start,
+                    summary_end: end
+                },
+                error: err => {
+                    console.log(err);
+                    // Handle errors and stop the main loader
+                },
+                success: function (response) {
+                    var data = response.data;
+                    updateTable(data); // Update table with retrieved data
+
+                    // Stop the main loader after the transactional process
+                },
+                error: function (error) {
+                    console.log('Error:', error);
+                }
+            });
+        }
+    
+        // Event handler for changes in store and batch selection
+        $('#summary_store, #summary_start, #summary_end').change(function () {
+            const summaryStoreId = $('#summary_store').val(); // Get the selected store_id
+            const summaryStart = $('#summary_start').val(); // Get the value of details_start
+            const summaryEnd = $('#summary_end').val();
+            fetchDataAndUpdateTable(summaryStoreId, summaryStart, summaryEnd);
+        });
+
+        // Initial load with today's date and no specific store or batch selected
+        const summaryStoreId = null;
+        const summaryStart = $('#summary_start').val();
+        const summaryEnd = $('#summary_end').val();
+        fetchDataAndUpdateTable(summaryStoreId, summaryStart, summaryEnd);
+    });
+
+    //<!-- currect date -->
+    $(function () {
+        // Get present date
+        const currentSummaryDate = new Date();
+
+        // Set today's date in the input fields
+        $('#summary_start, #summary_end').datepicker({
+            dateFormat: 'yy-mm-dd',
+            changeMonth: true,
+            changeYear: true,
+            maxDate: currentSummaryDate,
+        });
+
+        // Set the present date in the input fields
+        $('#summary_start').datepicker('setDate', currentSummaryDate);
+        $('#summary_end').datepicker('setDate', currentSummaryDate);
+    });
+
+
+    $(document).ready(function () {
+        let companyInfo;
+        // Make Ajax request to get user information
+        $.ajax({
+            type: 'GET',
+            url: '/get_user_org_informations/',  // URL mapped in your Django urlpatterns
+            success: function (response) {
+                companyInfo = response;
+            },
+            error: function (error) {
+                console.error('Error fetching user information:', error);
+            }
+        });
+
+
+        //======================================  XX  Report  XX    ==================================
+        //<!-- report js code -->
+        // Event listener for the Generate PDF button
+        $('#generateSummaryConsPDF').on('click', function () {
+            // TBOX shared report layout: static/report_print/js/tbox_report.js
+            const doc = new jsPDF('landscape');
+            const start_from = $('#summary_start').val();
+            const end_from = $('#summary_end').val();
+            TboxPdf.report(doc, companyInfo, {
+                title: 'Summary Consumptions Report',
+                sub: 'From ' + start_from + ' To ' + end_from,
+                bar: [['Period', start_from + ' to ' + end_from]],
+                table: {
+                    html: document.getElementById('summaryConsTable'),
+                    styles: { fontSize: 7.5 },
+                    columnStyles: {
+                        0: { cellWidth: 10, fontStyle: 'bold', halign: 'right' }, // Set the width of the first column
+                        1: { cellWidth: 30, halign: 'center' },
+                        2: { cellWidth: 100, halign: 'left' },
+                        3: { cellWidth: 49, halign: 'center' },
+                        4: { cellWidth: 25, halign: 'center' },
+                        5: { cellWidth: 25, halign: 'center' },
+                        6: { cellWidth: 30, fontStyle: 'bold', halign: 'center' },
+                    }
+                }
+            });
+        });
+    });
+</script>

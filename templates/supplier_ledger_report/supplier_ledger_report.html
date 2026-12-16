@@ -1,0 +1,375 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'opening_stock/css/opening_stock_style.css' %}">
+<!--========== from js file ==========-->
+<script src="{% static 'opening_stock/js/opening_stock.js' %}"></script>
+<style>
+  /* ── Suppliers Ledger Report Lists (premium layout, all names prefixed slr-) ── */
+  .slr {
+    --slr-brand: var(--tbc-0f766e, #0f766e);
+    --slr-brand-2: var(--tbc-14a394, #14a394);
+    --slr-brand-soft: #e7f5f2;
+    --slr-ink: #1d2b28;
+    --slr-muted: #64748b;
+    --slr-line: #e3eeeb;
+    --slr-card: #ffffff;
+    --slr-bg: #f4f9f8;
+    --slr-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 10px 28px -14px rgba(11, 90, 84, .28);
+    padding: 14px 16px 24px;
+    font-family: 'Plus Jakarta Sans', 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--slr-ink);
+  }
+  .slr * { box-sizing: border-box; }
+
+  /* Hero */
+  .slr-hero {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+    padding: 22px 26px; border-radius: 20px; color: #fff;
+    background: linear-gradient(135deg, var(--tbc-17a596, #17a596) 0%, var(--slr-brand) 55%, var(--tbc-0b5a54, #0b5a54) 100%);
+    box-shadow: 0 18px 36px -20px rgba(11, 90, 84, .8);
+  }
+  .slr-hero::before, .slr-hero::after {
+    content: ""; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .07); pointer-events: none;
+  }
+  .slr-hero::before { width: 260px; height: 260px; right: -60px; top: -120px; }
+  .slr-hero::after { width: 160px; height: 160px; right: 180px; bottom: -110px; }
+  .slr-hero-left { display: flex; align-items: center; gap: 16px; position: relative; z-index: 1; }
+  .slr-hero-icon {
+    width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-size: 28px;
+    background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .28); backdrop-filter: blur(4px);
+  }
+  .slr-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; opacity: .8; }
+  .slr-title { margin: 2px 0 2px; font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: #fff; }
+  .slr-sub { font-size: 13px; opacity: .85; }
+  .slr-hero-right { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; }
+  .slr-chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+    background: rgba(255, 255, 255, .15); border: 1px solid rgba(255, 255, 255, .28); font-size: 12.5px; font-weight: 600;
+  }
+
+  /* KPI tiles */
+  .slr-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+  .slr-kpi {
+    position: relative; display: flex; align-items: center; gap: 14px; padding: 16px 18px;
+    background: var(--slr-card); border: 1px solid var(--slr-line); border-radius: 16px; box-shadow: var(--slr-shadow);
+    overflow: hidden;
+  }
+  .slr-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--k, var(--slr-brand)); }
+  .slr-kpi-ic {
+    width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 22px;
+    color: var(--k, var(--slr-brand)); background: var(--kb, var(--slr-brand-soft));
+  }
+  .slr-kpi-label { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--slr-muted); }
+  .slr-kpi-val { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+
+  /* Card */
+  .slr-card { background: var(--slr-card); border: 1px solid var(--slr-line); border-radius: 18px; box-shadow: var(--slr-shadow); }
+  .slr-toolbar {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    padding: 16px 20px; border-bottom: 1px solid var(--slr-line);
+  }
+  .slr-field { display: flex; flex-direction: column; gap: 6px; min-width: 260px; }
+  .slr-field label { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--slr-muted); margin: 0; }
+  .slr-select, .slr-search input {
+    height: 42px; border-radius: 12px; border: 1.5px solid var(--slr-line); background: #fbfdfd;
+    font-size: 14px; color: var(--slr-ink); padding: 0 14px; outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  .slr-select:focus, .slr-search input:focus { border-color: var(--slr-brand-2); box-shadow: 0 0 0 4px rgba(20, 163, 148, .14); background: #fff; }
+  .slr-search { position: relative; min-width: 280px; }
+  .slr-search i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--slr-muted); font-size: 18px; }
+  .slr-search input { width: 100%; padding-left: 40px; }
+  .slr-table-wrap { padding: 6px 12px 14px; overflow-x: auto; }
+
+  /* Table */
+  .slr table#suppl_table { width: 100% !important; border-collapse: separate !important; border-spacing: 0; border: none !important; margin: 0 !important; }
+  .slr #suppl_table thead th {
+    background: #f3f8f7 !important; color: #3f5753 !important; border: none !important; border-bottom: 1px solid var(--slr-line) !important;
+    font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 13px 12px !important; white-space: nowrap;
+  }
+  .slr #suppl_table thead th:first-child { border-top-left-radius: 12px; }
+  .slr #suppl_table thead th:last-child { border-top-right-radius: 12px; }
+  .slr #suppl_table tbody td {
+    padding: 12px !important; border: none !important; border-bottom: 1px solid #eef4f2 !important;
+    font-size: 13.5px; vertical-align: middle; background: transparent !important; box-shadow: none !important;
+  }
+  .slr #suppl_table tbody tr { transition: background .15s; }
+  .slr #suppl_table tbody tr:hover td { background: #f6fbfa !important; }
+  .slr #suppl_table tbody tr.selected-row td { background: #e9f6f3 !important; }
+  .slr #suppl_table tbody tr.selected-row td:first-child { box-shadow: inset 3px 0 0 var(--slr-brand) !important; }
+  .slr-sl { color: var(--slr-muted); font-weight: 600; font-size: 12.5px; }
+  .slr-no { display: inline-block; padding: 3px 9px; border-radius: 8px; background: #f1f5f9; color: #334155; font-weight: 700; font-size: 12px; font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; }
+  .slr-name { display: flex; align-items: center; gap: 11px; text-align: left; }
+  .slr-avatar {
+    flex: 0 0 auto; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
+    font-weight: 800; font-size: 14px; color: #fff; background: linear-gradient(145deg, var(--slr-brand-2), var(--tbc-0b5a54, #0b5a54));
+  }
+  .slr-name b { display: block; font-weight: 700; color: var(--slr-ink); line-height: 1.25; }
+  .slr-name small { display: block; color: var(--slr-muted); font-size: 12px; }
+  .slr-phone { display: inline-flex; align-items: center; gap: 6px; color: #334155; white-space: nowrap; }
+  .slr-phone i { color: var(--slr-brand-2); }
+  .slr-muted { color: var(--slr-muted); }
+  .slr-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .slr-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .slr-pill.on { color: #15803d; background: #dcfce7; }
+  .slr-pill.off { color: #b91c1c; background: #fee2e2; }
+  .slr-btn {
+    display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border: none; border-radius: 10px; cursor: pointer;
+    font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap;
+    background: linear-gradient(135deg, var(--slr-brand-2), var(--slr-brand));
+    box-shadow: 0 6px 14px -8px rgba(15, 118, 110, .9); transition: transform .15s, box-shadow .15s, filter .15s;
+  }
+  .slr-btn:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 10px 18px -8px rgba(15, 118, 110, .9); }
+  .slr-btn i { font-size: 16px; color: #fff; }
+  .slr-empty { padding: 46px 10px !important; text-align: center; color: var(--slr-muted); }
+  .slr-empty i { display: block; font-size: 38px; color: #b7d3cd; margin-bottom: 8px; }
+
+  /* DataTables controls inside the card */
+  .slr .dataTables_wrapper .dataTables_filter { display: none; }   /* the toolbar search box is used instead */
+  .slr .dataTables_wrapper .dataTables_length { padding: 10px 4px; font-size: 13px; color: var(--slr-muted); }
+  .slr .dataTables_wrapper .dataTables_length select { border-radius: 8px; border: 1.5px solid var(--slr-line); padding: 3px 8px; margin: 0 4px; }
+  .slr .dataTables_wrapper .dataTables_info { padding: 14px 4px 0; font-size: 12.5px; color: var(--slr-muted); }
+  .slr .dataTables_wrapper .dataTables_paginate { padding-top: 10px; }
+  .slr .dataTables_wrapper .dataTables_paginate .paginate_button {
+    border-radius: 9px !important; border: 1px solid var(--slr-line) !important; background: #fff !important;
+    margin: 0 2px; padding: 5px 11px !important; color: var(--slr-ink) !important; font-size: 12.5px;
+  }
+  .slr .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+  .slr .dataTables_wrapper .dataTables_paginate .paginate_button:hover:not(.disabled) {
+    background: var(--slr-brand) !important; border-color: var(--slr-brand) !important; color: #fff !important;
+  }
+  .slr .page-item.active .page-link { background: var(--slr-brand); border-color: var(--slr-brand); }
+  .slr .page-link { color: var(--slr-brand); border-radius: 9px; margin: 0 2px; }
+
+  @media (max-width: 768px) {
+    .slr-kpis { grid-template-columns: 1fr; }
+    .slr-title { font-size: 20px; }
+    .slr-field, .slr-search { min-width: 100%; }
+  }
+</style>
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<main class="slr">
+    <!-- Header -->
+    <section class="slr-hero">
+        <div class="slr-hero-left">
+            <div class="slr-hero-icon"><i class='bx bx-book-content'></i></div>
+            <div>
+                <div class="slr-eyebrow">Suppliers</div>
+                <h1 class="slr-title">Suppliers Ledger Report</h1>
+                <div class="slr-sub">Purchases, payments and balance of each supplier</div>
+            </div>
+        </div>
+        <div class="slr-hero-right">
+            <span class="slr-chip"><i class='bx bx-buildings'></i><span id="slrOrgName">—</span></span>
+        </div>
+    </section>
+
+    <!-- KPI tiles -->
+    <section class="slr-kpis">
+        <div class="slr-kpi">
+            <div class="slr-kpi-ic"><i class='bx bx-group'></i></div>
+            <div><div class="slr-kpi-label">Total Suppliers</div><div class="slr-kpi-val" id="slrTotal">0</div></div>
+        </div>
+        <div class="slr-kpi" style="--k:#16a34a; --kb:#dcfce7;">
+            <div class="slr-kpi-ic"><i class='bx bx-check-shield'></i></div>
+            <div><div class="slr-kpi-label">Active</div><div class="slr-kpi-val" id="slrActive">0</div></div>
+        </div>
+        <div class="slr-kpi" style="--k:#dc2626; --kb:#fee2e2;">
+            <div class="slr-kpi-ic"><i class='bx bx-block'></i></div>
+            <div><div class="slr-kpi-label">Inactive</div><div class="slr-kpi-val" id="slrInactive">0</div></div>
+        </div>
+    </section>
+
+    <!-- Filter + table -->
+    <section class="slr-card">
+        <div class="slr-toolbar">
+            <div class="slr-field">
+                <label for="id_filter_org">Organization</label>
+                <select id="id_filter_org" name="filter_org" class="slr-select" aria-label="Organization">
+                    {% for org in org_list %}
+                    <option id="{{org.org_id}}" value="{{org.org_id}}" {% if org.org_id == request.user.org_id %}selected{% endif %}>{{org.org_name}}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="slr-field">
+                <label for="slrSearch">Search</label>
+                <div class="slr-search">
+                    <i class='bx bx-search'></i>
+                    <input type="text" id="slrSearch" placeholder="Supplier name, no, phone, company…" autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        <div class="slr-table-wrap module-table">
+            <table id="suppl_table" class="table" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th style="text-align:center; width: 5%;">Sl</th>
+                        <th style="text-align:center; width: 10%;">Supplier No</th>
+                        <th style="text-align:left; width: 24%;">Supplier Name</th>
+                        <th style="text-align:left; width: 12%;">Phone</th>
+                        <th style="text-align:left; width: 15%;">Company Name</th>
+                        <th style="text-align:left; width: 14%;">Org Name</th>
+                        <th style="text-align:center; width: 9%;">Status</th>
+                        <th style="text-align:center; width: 11%;">Option</th>
+                    </tr>
+                </thead>
+                <tbody id="suppl_TBody">
+                </tbody>
+            </table>
+            <!-- loader (shows the TBOX loader) -->
+            <div class="loader loader-hidden"></div>
+        </div>
+    </section>
+</main>
+
+<script>
+    $(document).ready(function () {
+        handlePORowSelection();
+
+        function setOrgName() {
+            $('#slrOrgName').text($('#id_filter_org option:selected').text().trim() || '—');
+        }
+        setOrgName();
+
+        $('#id_filter_org').change(() => {
+            setOrgName();
+            loadPOlist();
+        });
+
+        // toolbar search box drives the DataTable search
+        $('#slrSearch').on('input', function () {
+            if ($.fn.DataTable.isDataTable('#suppl_table')) {
+                $('#suppl_table').DataTable().search(this.value).draw();
+            }
+        });
+
+        function loadPOlist() {
+            var orgFilterValue = $('#id_filter_org').val();
+            if (orgFilterValue) {
+                startLoader();
+                $.ajax({
+                    type: 'GET',
+                    url: '/get_supplier_ledger_report_lists/',
+                    data: { 'filter_org': orgFilterValue },
+                    success: function (data) {
+                        if ($.fn.DataTable.isDataTable('#suppl_table')) {
+                            $('#suppl_table').DataTable().destroy();
+                        }
+                        updatePOTable(data);
+                        var rows = (data && data.data) || [];
+                        if (rows.length) {
+                            var dt = $('#suppl_table').DataTable({
+                                ordering: false,
+                                pageLength: 25,
+                                lengthMenu: [10, 25, 50, 100],
+                                language: { lengthMenu: 'Show _MENU_ suppliers', info: 'Showing _START_–_END_ of _TOTAL_ suppliers', infoEmpty: 'No suppliers', zeroRecords: 'No supplier matches your search' }
+                            });
+                            var q = $('#slrSearch').val();
+                            if (q) dt.search(q).draw();
+                        }
+                        highlightSelectedRowOnInit();
+                        endLoader();
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Ajax Error:', xhr.responseText, status, error);
+                        $('#suppl_TBody').html('<tr><td colspan="8" class="slr-empty"><i class="bx bx-error-circle"></i>Could not load the suppliers. Please try again.</td></tr>');
+                        endLoader();
+                    }
+                });
+            }
+        }
+
+        function esc(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+
+        function updatePOTable(data) {
+            var tableBody = $('#suppl_TBody');
+            tableBody.empty();
+            var rows = (data && data.data) || [];
+            var active = rows.filter(function (r) { return r.is_active; }).length;
+            $('#slrTotal').text(rows.length);
+            $('#slrActive').text(active);
+            $('#slrInactive').text(rows.length - active);
+
+            if (!rows.length) {
+                tableBody.html('<tr><td colspan="8" class="slr-empty"><i class="bx bx-user-x"></i>No supplier found for this organization.</td></tr>');
+                return;
+            }
+            $.each(rows, function (index, s) {
+                var name = s.supplier_name || '';
+                var initial = (name.trim().charAt(0) || '?').toUpperCase();
+                var pill = s.is_active ? '<span class="slr-pill on">Active</span>' : '<span class="slr-pill off">Inactive</span>';
+                var phone = s.phone ? `<span class="slr-phone"><i class='bx bx-phone'></i>${esc(s.phone)}</span>` : '<span class="slr-muted">—</span>';
+                var rowHtml = `<tr class="wogrnr-row" data-id="${esc(s.supplier_id)}">
+                        <td style="text-align:center;"><span class="slr-sl">${index + 1}</span></td>
+                        <td style="text-align:center;">${s.supplier_no ? `<span class="slr-no">${esc(s.supplier_no)}</span>` : '<span class="slr-muted">—</span>'}</td>
+                        <td><div class="slr-name"><span class="slr-avatar">${esc(initial)}</span><div><b>${esc(name)}</b>${s.company_name ? `<small>${esc(s.company_name)}</small>` : ''}</div></div></td>
+                        <td>${phone}</td>
+                        <td>${s.company_name ? esc(s.company_name) : '<span class="slr-muted">—</span>'}</td>
+                        <td>${esc(s.org_name)}</td>
+                        <td style="text-align:center;">${pill}</td>
+                        <td style="text-align:center;">
+                            <button type="button" class="slr-btn ledger_report" data-id="${esc(s.supplier_id)}">
+                                <i class='bx bx-printer'></i><span>Ledger Report</span>
+                            </button>
+                        </td>
+                    </tr>`;
+                tableBody.append(rowHtml);
+            });
+        }
+
+        loadPOlist();
+    });
+
+    function handlePORowSelection() {
+        $(document).on("click", ".wogrnr-row", function () {
+            var clickedWOGRNRId = $(this).data("id");
+            $(".wogrnr-row").removeClass("selected-row");
+            $(this).addClass("selected-row");
+            localStorage.setItem("selectedWOGRNRID", clickedWOGRNRId);
+        });
+    }
+
+    function highlightSelectedRowOnInit() {
+        var selectedWOGRNRID = localStorage.getItem("selectedWOGRNRID");
+        if (selectedWOGRNRID) {
+            $(".wogrnr-row").each(function () {
+                if (String($(this).data("id")) === selectedWOGRNRID) {
+                    $(this).addClass("selected-row");
+                    return false;
+                }
+            });
+        }
+    }
+
+    // loader (the TBOX loader follows this element's loader-hidden class)
+    function startLoader() {
+        const loader = document.querySelector(".loader");
+        if (loader) loader.classList.remove("loader-hidden");
+    }
+
+    function endLoader() {
+        const loader = document.querySelector(".loader");
+        if (!loader) return;
+        setTimeout(() => { loader.classList.add("loader-hidden"); }, 300);
+    }
+
+    $(document).on('click', '.ledger_report', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var supplierID = $(this).attr('data-id');
+        var supplierLedgerReportUrl = "{% url 'supplier_clients_details_reports' 0 %}".replace('0', supplierID);
+        window.open(supplierLedgerReportUrl, '_blank');
+    });
+</script>
+
+{% endblock %}

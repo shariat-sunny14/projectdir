@@ -1,0 +1,392 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:var(--tbc-132a27, #132a27); --bg:var(--tbc-f5fbfa, #f5fbfa); --surface:#FFFFFF;
+    --border:var(--tbc-e4f0ee, #e4f0ee); --border-soft:var(--tbc-eef6f5, #eef6f5);
+    --muted:#6B7280; --muted-2:#9198A6;
+    --accent:var(--tbc-0e8f76, #0e8f76); --accent-deep:var(--tbc-0a6f5a, #0a6f5a); --accent-soft:var(--tbc-e3f4ef, #e3f4ef);
+    --gold:#B9924A; --gold-soft:#F8F0DE;
+    --danger:#C1443B;
+    --radius-lg:16px; --radius-md:12px; --radius-sm:8px;
+    --shadow-card:0 1px 2px rgba(var(--tbc-rgb-132a27, 19, 42, 39), .04), 0 10px 26px -14px rgba(var(--tbc-rgb-132a27, 19, 42, 39), .14);
+    --font-display:'Fraunces', Georgia, serif;
+    --font-body:'Inter', -apple-system, sans-serif;
+    --font-mono:'IBM Plex Mono', ui-monospace, monospace;
+  }
+
+  .pkg-shell{ background:var(--bg); padding:28px 24px 60px; font-family:var(--font-body); color:var(--ink); }
+
+  .pkg-header{ margin-bottom:22px; }
+  .pkg-eyebrow{ display:inline-block; font-family:var(--font-mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-deep); background:var(--accent-soft); padding:4px 10px; border-radius:999px; margin-bottom:10px; }
+  .pkg-title{ font-family:var(--font-display); font-weight:600; font-size:26px; margin:0; color:var(--ink); }
+
+  .pkg-alert{ border:1px solid var(--border); border-left:4px solid var(--accent); background:var(--surface); border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:14px; font-size:14px; }
+  .pkg-alert.alert-error, .pkg-alert.alert-danger{ border-left-color:var(--danger); }
+  .pkg-alert.alert-success{ border-left-color:var(--accent); }
+
+  .pkg-grid{ display:grid; grid-template-columns:340px 1fr; gap:22px; align-items:start; }
+  @media (max-width:991px){ .pkg-grid{ grid-template-columns:1fr; } }
+
+  .pkg-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); overflow:hidden; }
+  .pkg-card-head{ padding:16px 20px; border-bottom:1px solid var(--border-soft); font-family:var(--font-display); font-weight:600; font-size:15px; letter-spacing:.01em; }
+  .pkg-card-body{ padding:20px; }
+
+  .pkg-field{ margin-bottom:18px; }
+  .pkg-field:last-child{ margin-bottom:0; }
+  .pkg-label{ display:block; font-size:12.5px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:7px; }
+  .pkg-label .req{ color:var(--danger); font-weight:700; margin-left:2px; }
+
+  .pkg-field input[type="text"], .pkg-field input[type="number"],
+  .pkg-field textarea, .pkg-field select, .pkg-field input:not([type]) {
+    width:100%; border:1px solid var(--border); border-radius:var(--radius-sm);
+    padding:10px 12px; font-family:var(--font-body); font-size:14px; color:var(--ink);
+    background:#fcfefe; transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .pkg-field input:focus, .pkg-field textarea:focus, .pkg-field select:focus{
+    outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); background:var(--tb-card, #fff);
+  }
+  .pkg-field textarea{ min-height:88px; resize:vertical; }
+
+  .pkg-toggle-row{ display:flex; align-items:center; gap:10px; padding:10px 12px; background:#fcfefe; border:1px solid var(--border); border-radius:var(--radius-sm); }
+  .pkg-toggle-row input{ width:16px; height:16px; accent-color:var(--accent); }
+  .pkg-toggle-row label{ font-size:13.5px; font-weight:500; color:var(--ink); margin:0; }
+
+  /* Feature panel */
+  .pkg-card--features .pkg-card-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .pkg-features-title{ font-family:var(--font-display); font-weight:600; font-size:16px; margin-top:2px; }
+  .pkg-actions{ display:flex; gap:8px; }
+  .pkg-btn-ghost{ font-family:var(--font-body); font-size:12.5px; font-weight:600; padding:7px 12px; border-radius:999px; border:1px solid var(--border); background:var(--tb-card, #fff); color:var(--ink); cursor:pointer; transition:all .15s ease; }
+  .pkg-btn-ghost:hover{ border-color:var(--accent); color:var(--accent-deep); background:var(--accent-soft); }
+  .pkg-btn-ghost.is-clear:hover{ border-color:var(--danger); color:var(--danger); background:var(--danger-soft, #FBEAE8); }
+
+  .pkg-counter-bar{ padding:14px 20px; border-bottom:1px solid var(--border-soft); background:linear-gradient(180deg,#fbfefe, var(--tbc-f7fcfb, #f7fcfb)); }
+  .pkg-counter-track{ height:6px; border-radius:999px; background:var(--border); overflow:hidden; }
+  .pkg-counter-fill{ height:100%; width:0%; background:linear-gradient(90deg, var(--accent-deep), var(--accent)); border-radius:999px; transition:width .25s ease; }
+  .pkg-counter-label{ margin-top:8px; font-family:var(--font-mono); font-size:12px; color:var(--muted); }
+  .pkg-counter-label b{ color:var(--ink); font-weight:600; }
+
+  .pkg-scroll{ max-height:480px; overflow-y:auto; padding:12px; }
+  .pkg-scroll::-webkit-scrollbar{ width:8px; }
+  .pkg-scroll::-webkit-scrollbar-thumb{ background:var(--border); border-radius:8px; }
+
+  .pkg-module{ border:1px solid var(--border-soft); border-radius:var(--radius-md); margin-bottom:10px; overflow:hidden; background:var(--tb-card, #fff); }
+  .pkg-module:last-child{ margin-bottom:0; }
+
+  .pkg-module-btn{ width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fafdfd; border:none; padding:13px 16px; cursor:pointer; text-align:left; font-family:var(--font-body); font-weight:600; font-size:14px; color:var(--ink); }
+  .pkg-module-btn:hover{ background:var(--accent-soft); }
+  .pkg-module-btn::after{ content:'\25BE'; color:var(--muted-2); transition:transform .2s ease; font-size:11px; }
+  .pkg-module-btn[aria-expanded="true"]::after{ transform:rotate(180deg); }
+  .pkg-mod-badge{ font-family:var(--font-mono); font-size:11.5px; font-weight:600; color:var(--accent-deep); background:var(--accent-soft); padding:2px 9px; border-radius:999px; margin-left:auto; margin-right:10px; }
+
+  .pkg-type-toggle-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+  .pkg-module-body{ padding:14px 16px 16px; border-top:1px solid var(--border-soft); }
+  .pkg-type-group{ margin-bottom:14px; }
+  .pkg-type-group:last-child{ margin-bottom:0; }
+  .pkg-type-label{ font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--gold); font-weight:600; margin-bottom:8px; display:block; }
+
+  .pkg-feature-row{ display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:var(--radius-sm); transition:background .12s ease; }
+  .pkg-feature-row:hover{ background:var(--tbc-f6fbfa, #f6fbfa); }
+  .pkg-feature-row input{ width:16px; height:16px; accent-color:var(--accent); flex-shrink:0; }
+  .pkg-feature-row label{ margin:0; font-size:13.5px; color:var(--ink); cursor:pointer; }
+
+  .pkg-empty{ text-align:center; color:var(--muted); font-size:13.5px; padding:30px 10px; }
+
+  .pkg-submit-bar{ display:flex; gap:10px; margin-top:3rem; justify-content: flex-end; }
+  .pkg-btn-primary{ font-family:var(--font-body); font-weight:600; font-size:14px; padding:11px 22px; border-radius:999px; border:none; background:var(--ink); color:#fff; cursor:pointer; transition:background .15s ease; }
+  .pkg-btn-primary:hover{ background:var(--accent-deep); }
+  .pkg-btn-secondary{ font-family:var(--font-body); font-weight:600; font-size:14px; padding:11px 22px; border-radius:999px; border:1px solid var(--border); background:var(--tb-card, #fff); color:var(--ink); text-decoration:none; display:inline-flex; align-items:center; }
+  .pkg-btn-secondary:hover{ border-color:var(--ink); }
+</style>
+<!--========== from js file ==========-->
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<div class="pkg-shell">
+    <div class="pkg-header">
+        <span class="pkg-eyebrow">Package Setup</span>
+        <h4 class="pkg-title">{{ title }}</h4>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="pkg-alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="pkg-grid">
+            <!-- Left: package basic info -->
+            <div class="pkg-col-info">
+                <div class="pkg-card">
+                    <div class="pkg-card-head">Package Info</div>
+                    <div class="pkg-card-body">
+                        <div class="pkg-field">
+                            <label class="pkg-label">Package No</label>
+                            {{ form.package_no }}
+                        </div>
+                        <div class="pkg-field">
+                            <label class="pkg-label">Package Name<span class="req">*</span></label>
+                            {{ form.package_name }}
+                        </div>
+                        <div class="pkg-field">
+                            <label class="pkg-label">Package Code</label>
+                            {{ form.package_code }}
+                        </div>
+                        <div class="pkg-field">
+                            <label class="pkg-label">Description</label>
+                            {{ form.package_description }}
+                        </div>
+                        <div class="pkg-field">
+                            <label class="pkg-label">Package Image</label>
+                            {% if package.package_img %}
+                                <div style="margin-bottom:8px;">
+                                    <img src="{{ package.package_img.url }}" alt="{{ package.package_name }}" style="width:80px; height:80px; object-fit:cover; border-radius:var(--radius-sm); border:1px solid var(--border);">
+                                </div>
+                            {% endif %}
+                            {{ form.package_img }}
+                        </div>
+                        <div class="pkg-field">
+                            <label class="pkg-label">Installation Fee</label>
+                            {{ form.installation_fee }}
+                        </div>
+                        <div class="pkg-field" style="display:flex; gap:10px;">
+                            <div style="flex:1;">
+                                <label class="pkg-label">Installation Discount</label>
+                                {{ form.installation_discount }}
+                            </div>
+                            <div style="flex:1;">
+                                <label class="pkg-label">Discount %</label>
+                                {{ form.installation_discount_percentage }}
+                            </div>
+                        </div>
+                        <div class="pkg-field">
+                            <span class="pkg-label">Net Installation Fee</span>
+                            <span class="pkg-meta-value is-mono" id="net_installation_fee">0.00</span>
+                        </div>
+
+                        <div class="pkg-field">
+                            <label class="pkg-label">Service Fee</label>
+                            {{ form.service_fee }}
+                        </div>
+                        <div class="pkg-field" style="display:flex; gap:10px;">
+                            <div style="flex:1;">
+                                <label class="pkg-label">Service Discount</label>
+                                {{ form.service_discount }}
+                            </div>
+                            <div style="flex:1;">
+                                <label class="pkg-label">Discount %</label>
+                                {{ form.service_discount_percentage }}
+                            </div>
+                        </div>
+                        <div class="pkg-field">
+                            <span class="pkg-label">Net Service Fee</span>
+                            <span class="pkg-meta-value is-mono" id="net_service_fee">0.00</span>
+                        </div>
+                        <div class="pkg-field">
+                            <label class="pkg-label">Package Type</label>
+                            <div class="pkg-type-toggle-grid">
+                                <div class="pkg-toggle-row">
+                                    {{ form.is_board }}
+                                    <label for="{{ form.is_board.id_for_label }}">Board</label>
+                                </div>
+                                <div class="pkg-toggle-row">
+                                    {{ form.is_pharmacy }}
+                                    <label for="{{ form.is_pharmacy.id_for_label }}">Pharmacy</label>
+                                </div>
+                                <div class="pkg-toggle-row">
+                                    {{ form.is_grocery }}
+                                    <label for="{{ form.is_grocery.id_for_label }}">Grocery</label>
+                                </div>
+                                <div class="pkg-toggle-row">
+                                    {{ form.is_sanitary }}
+                                    <label for="{{ form.is_sanitary.id_for_label }}">Sanitary</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pkg-field">
+                            <div class="pkg-toggle-row">
+                                {{ form.is_active }}
+                                <label>Active</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: feature selection, grouped by module -> type -->
+            <div class="pkg-col-features">
+                <div class="pkg-card pkg-card--features">
+                    <div class="pkg-card-head">
+                        <div>
+                            <span class="pkg-eyebrow">Permissions</span>
+                            <div class="pkg-features-title">ফিচার সিলেক্ট করুন (Select Features)</div>
+                        </div>
+                        <div class="pkg-actions">
+                            <button type="button" class="pkg-btn-ghost" id="selectAllBtn">Select All</button>
+                            <button type="button" class="pkg-btn-ghost is-clear" id="clearAllBtn">Clear All</button>
+                        </div>
+                    </div>
+
+                    <div class="pkg-counter-bar">
+                        <div class="pkg-counter-track"><div class="pkg-counter-fill" id="counterFill"></div></div>
+                        <div class="pkg-counter-label"><b id="selectedCount">0</b> / <span id="totalCount">0</span> features selected</div>
+                    </div>
+
+                    <div class="pkg-card-body pkg-scroll">
+                        {% for group in grouped_features %}
+                        <div class="pkg-module">
+                            <button type="button" class="pkg-module-btn"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#collapse{{ group.module.module_id }}"
+                                    aria-expanded="false">
+                                <span>{{ group.module.module_name }}</span>
+                                <span class="pkg-mod-badge" id="modcount-{{ group.module.module_id }}">0/0</span>
+                            </button>
+                            <div id="collapse{{ group.module.module_id }}" class="collapse">
+                                <div class="pkg-module-body">
+                                    {% for type_group in group.types %}
+                                    <div class="pkg-type-group">
+                                        <span class="pkg-type-label">{{ type_group.type.type_name }}</span>
+                                        {% for feature in type_group.features %}
+                                        <div class="pkg-feature-row">
+                                            <input class="feature-checkbox" type="checkbox"
+                                                   name="feature_ids" value="{{ feature.feature_id }}"
+                                                   id="feature{{ feature.feature_id }}"
+                                                   data-module="{{ group.module.module_id }}"
+                                                   {% if feature.feature_id in selected_feature_ids %}checked{% endif %}>
+                                            <label for="feature{{ feature.feature_id }}">
+                                                {{ feature.feature_name }}
+                                            </label>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="pkg-empty">কোনো একটিভ ফিচার পাওয়া যায়নি। প্রথমে Module Setup থেকে ফিচার যোগ করুন।</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pkg-submit-bar">
+            <a href="{% url 'package_setup:package_list' %}" class="pkg-btn-secondary">Cancel</a>
+            <button type="submit" class="pkg-btn-primary">Save Package</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function setupFeeCalculation(feeId, discountId, percentId, netId) {
+        var feeEl = document.getElementById(feeId);
+        var discountEl = document.getElementById(discountId);
+        var percentEl = document.getElementById(percentId);
+        var netEl = document.getElementById(netId);
+
+        if (!feeEl || !discountEl || !percentEl) return;
+
+        function getFee() { return parseFloat(feeEl.value) || 0; }
+
+        function updateNet() {
+            var fee = getFee();
+            var discount = parseFloat(discountEl.value) || 0;
+            if (netEl) netEl.textContent = (fee - discount).toFixed(2);
+        }
+
+        // percentage change -> calculate discount amount
+        percentEl.addEventListener('input', function () {
+            var fee = getFee();
+            var pct = parseFloat(percentEl.value) || 0;
+            if (fee > 0) {
+                discountEl.value = ((fee * pct) / 100).toFixed(2);
+            }
+            updateNet();
+        });
+
+        // discount amount change -> calculate percentage
+        discountEl.addEventListener('input', function () {
+            var fee = getFee();
+            var amt = parseFloat(discountEl.value) || 0;
+            if (fee > 0) {
+                percentEl.value = ((amt / fee) * 100).toFixed(2);
+            }
+            updateNet();
+        });
+
+        // fee change -> recalc discount from existing percentage, keep percentage fixed
+        feeEl.addEventListener('input', function () {
+            var fee = getFee();
+            var pct = parseFloat(percentEl.value) || 0;
+            if (fee > 0 && pct > 0) {
+                discountEl.value = ((fee * pct) / 100).toFixed(2);
+            }
+            updateNet();
+        });
+
+        updateNet();
+    }
+
+    setupFeeCalculation('id_installation_fee', 'id_installation_discount', 'id_installation_discount_percentage', 'net_installation_fee');
+    setupFeeCalculation('id_service_fee', 'id_service_discount', 'id_service_discount_percentage', 'net_service_fee');
+    
+    (function () {
+        function updateCounters() {
+            var all = document.querySelectorAll('.feature-checkbox');
+            var checked = document.querySelectorAll('.feature-checkbox:checked');
+            document.getElementById('selectedCount').textContent = checked.length;
+            document.getElementById('totalCount').textContent = all.length;
+
+            var pct = all.length ? (checked.length / all.length) * 100 : 0;
+            document.getElementById('counterFill').style.width = pct + '%';
+
+            var modules = {};
+            all.forEach(function (cb) {
+                var m = cb.dataset.module;
+                modules[m] = modules[m] || { total: 0, checked: 0 };
+                modules[m].total++;
+                if (cb.checked) modules[m].checked++;
+            });
+            Object.keys(modules).forEach(function (m) {
+                var badge = document.getElementById('modcount-' + m);
+                if (badge) badge.textContent = modules[m].checked + '/' + modules[m].total;
+            });
+        }
+
+        document.querySelectorAll('.feature-checkbox').forEach(function (cb) {
+            cb.addEventListener('change', updateCounters);
+        });
+
+        document.getElementById('selectAllBtn').addEventListener('click', function () {
+            document.querySelectorAll('.feature-checkbox').forEach(function (cb) { cb.checked = true; });
+            updateCounters();
+        });
+        document.getElementById('clearAllBtn').addEventListener('click', function () {
+            document.querySelectorAll('.feature-checkbox').forEach(function (cb) { cb.checked = false; });
+            updateCounters();
+        });
+
+        document.querySelectorAll('.pkg-module-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var expanded = btn.getAttribute('aria-expanded') === 'true';
+                btn.setAttribute('aria-expanded', String(!expanded));
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', updateCounters);
+        updateCounters();
+    })();
+</script>
+{% endblock %}

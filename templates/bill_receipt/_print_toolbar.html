@@ -1,0 +1,108 @@
+{% load static tbr_prefs %}
+{% comment %}
+    Under the bill: template, bill design (Old / New + 10 more), Footer, font + signature
+    position, Save PDF / Print / Close.  Every choice here is saved for the
+    signed-in user (select_bill_receipt in_receipt_print_prefs) and used the
+    next time this user opens a bill / chalan, until they change it.
+    Must stay inside the .tbr-root wrapper (it also carries the template data).
+{% endcomment %}
+{# newest print css (the bill templates load an older ?v=; this one wins: it comes later) #}
+<link rel="stylesheet" href="{% static 'bill_receipt/css/tbox_receipt.css' %}?v=26">
+{# header (letterhead) designs: Print Settings > Select Bill Receipt > Header design #}
+<link rel="stylesheet" href="{% static 'bill_receipt/css/tbr_headers.css' %}?v=4">
+{# bill designs: Minimal, Boxed Grid, Bold Band ... (Old / New are in tbox_receipt.css) #}
+<link rel="stylesheet" href="{% static 'bill_receipt/css/tbr_styles.css' %}?v=1">
+<script type="application/json" class="tbr-layout-data">{{ tbr_layout_json|default:"null" }}</script>
+<script type="application/json" class="tbr-choices-data">{{ tbr_choices_json|default:"[]" }}</script>
+<script type="application/json" class="tbr-prefs-data">{% tbr_user_prefs %}</script>
+<div class="tbr-toolbar">
+    <div class="tbr-tpl">
+        <label>Template</label>
+        <select class="form-select form-select-sm tbr-tpl-select" title="Your template: saved for you and used every time until you change it."></select>
+        <span class="tbr-style">
+            <select class="form-select form-select-sm tbr-style-select" title="Receipt design: saved for you and used every time until you change it.">
+                {# tbox_receipt.js fills the full list (DESIGNS) with Receipt / Chalan names #}
+                <option value="old">Old Receipt</option>
+                <option value="new">New Receipt</option>
+                <option value="minimal">Minimal Receipt</option>
+                <option value="boxed">Boxed Grid Receipt</option>
+                <option value="band">Bold Band Receipt</option>
+                <option value="thermal">Thermal Receipt</option>
+                <option value="card">Modern Card Receipt</option>
+                <option value="ledger">Ledger Receipt</option>
+                <option value="twocol">Two Column Receipt</option>
+                <option value="stripe">Zebra Stripe Receipt</option>
+                <option value="elegant">Elegant Receipt</option>
+                <option value="corporate">Corporate Receipt</option>
+            </select>
+        </span>
+        <label class="tbr-ft-switch" title="Print / Save PDF with or without your footer (saved for you)">
+            <input type="checkbox" class="form-check-input tbr-ft-toggle"> Footer
+        </label>
+        <span class="tbr-look tbr-hd">
+            <button type="button" class="tbr-hd-btn" title="Header design and colour (saved for you)" aria-expanded="false">
+                <span class="tbr-hd-dot"></span>Header
+            </button>
+            <div class="tbr-look-pop tbr-hd-pop" hidden>
+                <div class="tbr-look-h">Header <small>saved for you</small></div>
+                <div class="tbr-look-row">
+                    <span>Design</span>
+                    <select class="form-select form-select-sm tbr-hd-select"></select>
+                </div>
+                <div class="tbr-hd-colrow">
+                    <span>Colour</span>
+                    <div class="tbr-hd-swatches"></div>
+                    <label class="tbr-hd-customwrap" title="Any other colour"><input type="color" class="tbr-hd-custom"> Custom</label>
+                </div>
+                <div class="tbr-look-foot">
+                    <button type="button" class="tbr-look-reset tbr-hd-reset">Back to company header</button>
+                </div>
+            </div>
+        </span>
+        <span class="tbr-look">
+            <button type="button" class="tbr-look-btn" title="Style: font, text size and signature position (saved for you)" aria-expanded="false">
+                <span class="tbr-look-aa">Aa</span><span class="tbr-look-txt"> Style</span>
+            </button>
+            <div class="tbr-look-pop" hidden>
+                <div class="tbr-look-h">Your print style <small>saved for you</small></div>
+                <div class="tbr-look-row">
+                    <span>Font</span>
+                    <select class="form-select form-select-sm tbr-font-family"></select>
+                </div>
+                <div class="tbr-look-row">
+                    <span>Text size</span>
+                    <div class="tbr-step">
+                        <button type="button" class="tbr-step-btn tbr-fs-down" title="Smaller">A&minus;</button>
+                        <select class="form-select form-select-sm tbr-font-size"></select>
+                        <button type="button" class="tbr-step-btn tbr-fs-up" title="Bigger">A+</button>
+                    </div>
+                </div>
+                <div class="tbr-look-row">
+                    <span>Signature</span>
+                    <div class="tbr-step">
+                        <button type="button" class="tbr-step-btn tbr-sign-up" title="Move the signature up (5 mm)">&#9650; Up</button>
+                        <span class="tbr-sign-val">Bottom</span>
+                        <button type="button" class="tbr-step-btn tbr-sign-down" title="Move the signature down (5 mm)">&#9660; Down</button>
+                    </div>
+                </div>
+                <div class="tbr-look-foot">
+                    <button type="button" class="tbr-look-reset">Reset to default</button>
+                </div>
+            </div>
+        </span>
+    </div>
+    <div class="tbr-actions">
+        <button class="btn btn-light bg-gradient border rounded-0 btn-sm me-1" type="button" id="pdf_receipt">
+            <i class='bx bxs-file-pdf'></i>
+            Save PDF
+        </button>
+        <button class="btn btn-light bg-gradient border rounded-0 btn-sm me-1" type="button" id="receipt_print">
+            <i class='bx bxs-printer'></i>
+            Print
+        </button>
+        <button class="btn btn-secondary bg-gradient border rounded-0 btn-sm" type="button" data-bs-dismiss="modal">
+            <i class='bx bx-window-close'></i>
+            Close
+        </button>
+    </div>
+</div>

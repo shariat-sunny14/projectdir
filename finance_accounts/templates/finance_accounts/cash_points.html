@@ -1,0 +1,325 @@
+{% extends 'finance_accounts/base.html' %}
+{% load fa_tags %}
+{% block fa_head %}
+<style>
+/* ---------- Cash Points (organization-wide) ---------- */
+.cpx{--r:16px}
+.cpx-org{display:flex;flex-direction:column;align-items:flex-end;gap:.25rem}
+.cpx-org label{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0}
+.cpx-org .form-select{min-width:240px;font-weight:600}
+.cpx-org .chip{display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .9rem;border-radius:12px;background:var(--pri-soft);border:1px solid var(--pri-line);font-weight:700;color:var(--ink)}
+.cpx-org .chip i{color:var(--pri);font-size:1.1rem}
+
+.cpx-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin-bottom:1rem}
+.cpx-stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.9rem 1rem;display:flex;gap:.8rem;align-items:center;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.cpx-stat .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;flex:none}
+.cpx-stat b{display:block;font-size:1.35rem;line-height:1.1;font-weight:800}
+.cpx-stat span{font-size:.78rem;color:var(--mut)}
+.ic.t1{background:var(--pri-soft);color:var(--pri)}.ic.t2{background:var(--ok-soft);color:var(--ok)}.ic.t3{background:var(--info-soft);color:var(--info)}.ic.t4{background:var(--warn-soft);color:var(--warn)}
+
+.cpx-how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:linear-gradient(135deg,var(--pri-soft),#fff 70%);border:1px solid var(--pri-line);border-radius:var(--r);margin-bottom:1rem;overflow:hidden}
+.cpx-how div{padding:.8rem 1rem;position:relative;font-size:.8rem;color:var(--mut);line-height:1.4}
+.cpx-how div+div{border-left:1px dashed var(--pri-line)}
+.cpx-how b{display:flex;align-items:center;gap:.4rem;color:var(--ink);font-size:.86rem;margin-bottom:.15rem}
+.cpx-how b em{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:.72rem}
+
+.cpx-bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:.6rem .7rem;margin-bottom:1rem;position:sticky;top:.5rem;z-index:5;box-shadow:0 4px 14px rgba(16,24,40,.05)}
+.cpx-tabs{display:flex;flex-wrap:wrap;gap:.35rem}
+.cpx-tab{display:inline-flex;align-items:center;gap:.4rem;padding:.42rem .8rem;border-radius:10px;font-size:.84rem;font-weight:600;color:var(--ink)!important;text-decoration:none;border:1px solid transparent}
+.cpx-tab:hover{background:var(--bg2)}
+.cpx-tab.on{background:var(--pri);color:#fff!important}
+.cpx-tab .n{font-size:.72rem;font-weight:700;padding:.05rem .45rem;border-radius:999px;background:rgba(0,0,0,.07)}
+.cpx-tab.on .n{background:rgba(255,255,255,.25)}
+.cpx-tools{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.cpx-search{position:relative}
+.cpx-search i{position:absolute;left:.65rem;top:50%;transform:translateY(-50%);color:var(--mut)}
+.cpx-search input{padding-left:2rem;min-width:200px}
+.cpx-tools .form-select{min-width:170px}
+
+.cpx-group{margin-bottom:1.4rem}
+.cpx-gh{display:flex;align-items:center;gap:.6rem;margin:0 .2rem .7rem}
+.cpx-gh h4{font-size:.95rem;font-weight:800;margin:0;display:flex;align-items:center;gap:.4rem}
+.cpx-gh h4 i{color:var(--pri)}
+.cpx-gh span{font-size:.78rem;color:var(--mut)}
+.cpx-gh hr{flex:1;margin:0;border-color:var(--line);opacity:1}
+.cpx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:.9rem}
+
+.cpx-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(16,24,40,.04);transition:box-shadow .15s,transform .15s,border-color .15s;overflow:hidden}
+.cpx-card:hover{box-shadow:0 10px 28px rgba(16,24,40,.08);transform:translateY(-1px);border-color:var(--pri-line)}
+.cpx-card.off{opacity:.72;background:repeating-linear-gradient(135deg,#fff,#fff 10px,#fafbfc 10px,#fafbfc 20px)}
+.cpx-top{display:flex;gap:.75rem;align-items:flex-start;padding:1rem 1rem .6rem}
+.cpx-top .av{width:44px;height:44px;border-radius:12px;background:var(--pri-soft);color:var(--pri);display:grid;place-items:center;font-size:1.35rem;flex:none}
+.cpx-top h5{font-size:1rem;font-weight:800;margin:0;line-height:1.25}
+.cpx-top h5 small{font-weight:500;color:var(--mut);font-size:.78rem;margin-left:.25rem}
+.cpx-top .where{font-size:.76rem;color:var(--mut);margin-top:.15rem;display:flex;align-items:center;gap:.3rem}
+.cpx-st{margin-left:auto;font-size:.72rem;font-weight:700;padding:.22rem .6rem;border-radius:999px;white-space:nowrap;display:inline-flex;align-items:center;gap:.3rem}
+.cpx-st:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.cpx-st.on{background:var(--ok-soft);color:var(--ok)}.cpx-st.off{background:var(--bad-soft);color:var(--bad)}
+.cpx-body{padding:0 1rem .8rem;display:flex;flex-direction:column;gap:.6rem;flex:1}
+.cpx-row{display:flex;gap:.6rem;align-items:flex-start}
+.cpx-row>label{flex:none;width:58px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:.25rem 0 0}
+.cpx-chips{display:flex;flex-wrap:wrap;gap:.3rem}
+.cpx-chip{display:inline-flex;align-items:center;gap:.25rem;font-size:.76rem;font-weight:600;padding:.2rem .55rem;border-radius:8px;background:var(--bg2);border:1px solid var(--line);color:var(--ink)}
+.cpx-chip.store{background:#fff}
+.cpx-chip.def{border-color:var(--pri-line);background:var(--pri-soft)}
+.cpx-chip.def i{color:#d97706}
+.cpx-chip.all{background:var(--info-soft);border-color:transparent;color:var(--info)}
+.cpx-chip.warn{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+.cpx-users{display:flex;align-items:center;gap:.5rem}
+.cpx-ava{display:flex}
+.cpx-ava span{width:26px;height:26px;border-radius:50%;background:var(--pri);color:#fff;font-size:.64rem;font-weight:700;display:grid;place-items:center;border:2px solid #fff;margin-left:-7px}
+.cpx-ava span:first-child{margin-left:0}
+.cpx-ava span:nth-child(2){background:#1d5fbf}.cpx-ava span:nth-child(3){background:#9333ea}.cpx-ava span:nth-child(4){background:#d97706}
+.cpx-users small{font-size:.78rem;color:var(--mut)}
+.cpx-foot{display:flex;gap:.4rem;padding:.65rem 1rem;border-top:1px solid var(--line);background:#fbfcfd}
+.cpx-foot .fa-btn{padding:.4rem .75rem;font-size:.8rem}
+.cpx-foot form{margin-left:auto}
+
+.cpx-empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:2.2rem 1rem;text-align:center;color:var(--mut)}
+.cpx-empty i{font-size:2.2rem;color:var(--pri);display:block;margin-bottom:.4rem}
+
+/* dialogs */
+.cpx-dlg{border:0;padding:0;border-radius:20px;width:min(760px,96vw);max-height:92vh;box-shadow:0 30px 80px rgba(16,24,40,.28);color:var(--ink)}
+.cpx-dlg::backdrop{background:rgba(15,23,42,.45);backdrop-filter:blur(2px)}
+.cpx-dlg form{display:flex;flex-direction:column;max-height:92vh}
+.cpx-dh{display:flex;gap:.8rem;align-items:center;padding:1.1rem 1.3rem;border-bottom:1px solid var(--line)}
+.cpx-dh h3{font-size:1.1rem;font-weight:800;margin:0}
+.cpx-dh p{margin:0;font-size:.8rem;color:var(--mut)}
+.cpx-dh .x{margin-left:auto;border:0;background:var(--bg2);width:34px;height:34px;border-radius:10px;font-size:1.2rem;display:grid;place-items:center;cursor:pointer}
+.cpx-db{padding:1.1rem 1.3rem;overflow:auto}
+.cpx-df{display:flex;gap:.5rem;justify-content:flex-end;padding:.9rem 1.3rem;border-top:1px solid var(--line);background:#fbfcfd;border-radius:0 0 20px 20px}
+.cpx-step{margin-bottom:1.15rem}
+.cpx-step>h6{display:flex;align-items:center;gap:.5rem;font-size:.86rem;font-weight:800;margin:0 0 .2rem}
+.cpx-step>h6 em{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:.72rem}
+.cpx-step>p{font-size:.78rem;color:var(--mut);margin:0 0 .6rem 1.9rem}
+.cpx-step>.inner{margin-left:1.9rem}
+.cpx-dlg .form-control,.cpx-dlg .form-select{width:100%}
+.cpx-f3{display:grid;grid-template-columns:5fr 3fr 4fr;gap:.6rem}
+@media (max-width:600px){.cpx-f3{grid-template-columns:1fr}}
+.cpx-pick{display:flex;flex-wrap:wrap;gap:.45rem}
+.cpx-opt{position:relative;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:11px;background:#fff;font-size:.83rem;transition:.12s}
+.cpx-opt>label{display:flex;align-items:center;gap:.45rem;padding:.48rem .75rem;margin:0;cursor:pointer;font-weight:600}
+.cpx-opt input[type=checkbox]{accent-color:var(--pri);width:15px;height:15px;margin:0}
+.cpx-opt.on{border-color:var(--pri);background:var(--pri-soft);box-shadow:0 0 0 2px var(--pri-soft)}
+.cpx-star{display:flex;align-items:center;gap:.25rem;padding:.48rem .6rem;border-left:1px solid var(--line);margin:0;cursor:pointer;font-size:.74rem;color:var(--mut);font-weight:600}
+.cpx-star input{position:absolute;opacity:0;pointer-events:none}
+.cpx-star i{font-size:1rem}
+.cpx-opt:not(.on) .cpx-star{display:none}
+.cpx-star .bxs-star{display:none}
+.cpx-star:has(input:checked){color:#b45309}
+.cpx-star:has(input:checked) .bx-star{display:none}.cpx-star:has(input:checked) .bxs-star{display:inline-block}
+.cpx-hint{font-size:.76rem;margin-top:.45rem;color:var(--mut);display:flex;gap:.35rem;align-items:center}
+.cpx-hint.good{color:var(--info)}
+.cpx-ro{display:inline-flex;align-items:center;gap:.4rem;padding:.48rem .8rem;border-radius:10px;background:var(--bg2);font-weight:700;font-size:.85rem}
+.cpx-ut{width:100%;border-collapse:separate;border-spacing:0}
+.cpx-ut th{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:700;padding:.45rem .6rem;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+.cpx-ut td{padding:.5rem .6rem;border-bottom:1px solid #f0f3f6;font-size:.85rem;vertical-align:middle}
+.cpx-ut tr.has td{background:#f6fbfa}
+.cpx-ut tr.other td{color:var(--mut)}
+.cpx-ut input{accent-color:var(--pri);width:16px;height:16px}
+.cpx-ub{font-size:.72rem;padding:.12rem .45rem;border-radius:6px;background:var(--bg2);color:var(--mut);font-weight:600}
+.cpx-ub.warn{background:var(--warn-soft);color:var(--warn)}
+.cpx-utools{display:flex;gap:.6rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:.6rem}
+.cpx-utools .form-check{font-size:.8rem;margin:0}
+@media (max-width:900px){.cpx-stats,.cpx-how{grid-template-columns:repeat(2,minmax(0,1fr))}.cpx-how div:nth-child(3){border-left:0}.cpx-bar{position:static}}
+@media (max-width:520px){.cpx-stats,.cpx-how{grid-template-columns:1fr}.cpx-how div+div{border-left:0;border-top:1px dashed var(--pri-line)}.cpx-grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+
+{% block fa_scope %}
+<form method="get" class="cpx-org no-print">
+  <label><i class="bx bx-buildings"></i> Organization</label>
+  {% if sc.orgs|length > 1 %}
+    <select name="org" class="form-select" onchange="this.form.submit()">{% for o in sc.orgs %}<option value="{{ o.org_id }}" {% if o.org_id == sc.org_id %}selected{% endif %}>{{ o.org_name }}</option>{% endfor %}</select>
+  {% else %}
+    <span class="chip"><i class="bx bx-buildings"></i> {{ org_name|default:"Your organization" }}</span>
+  {% endif %}
+</form>
+{% endblock %}
+
+{% block fa_body %}
+<div class="cpx">
+
+  <div class="cpx-stats">
+    <div class="cpx-stat"><div class="ic t1"><i class="bx bx-store-alt"></i></div><div><b>{{ stats.total }}</b><span>Cash points</span></div></div>
+    <div class="cpx-stat"><div class="ic t2"><i class="bx bx-check-circle"></i></div><div><b>{{ stats.active }}</b><span>Active now</span></div></div>
+    <div class="cpx-stat"><div class="ic t3"><i class="bx bx-group"></i></div><div><b>{{ stats.users }}</b><span>Users with access</span></div></div>
+    <div class="cpx-stat"><div class="ic t4"><i class="bx bx-package"></i></div><div><b>{{ stats.stores }}</b><span>Stores in use{% if stats.no_store %} · <span style="color:var(--bad)">{{ stats.no_store }} without store</span>{% endif %}</span></div></div>
+  </div>
+
+  <div class="cpx-how">
+    <div><b><em>1</em> Branch</b>The counter's cash is counted in this branch's Day Close.</div>
+    <div><b><em>2</em> Stores</b>Any store of the organization. Stock is cut from the store billing picks.</div>
+    <div><b><em>3</em> Forms</b>Which screens offer this counter. None ticked means every screen.</div>
+    <div><b><em>4</em> Users</b>Users of the same branch. Staff can be given counters of several branches.</div>
+  </div>
+
+  <div class="cpx-bar no-print">
+    <div class="cpx-tabs">
+      <a class="cpx-tab {% if not bf %}on{% endif %}" href="?org={{ sc.org_id }}{% if sfilter %}&store={{ sfilter }}{% endif %}"><i class="bx bx-grid-alt"></i> All branches <span class="n">{{ stats.total }}</span></a>
+      {% for t in tabs %}<a class="cpx-tab {% if bf == t.id %}on{% endif %}" href="?org={{ sc.org_id }}&b={{ t.id }}{% if sfilter %}&store={{ sfilter }}{% endif %}">{{ t.name }} <span class="n">{{ t.n }}</span></a>{% endfor %}
+    </div>
+    <div class="cpx-tools">
+      <form method="get" class="m-0"><input type="hidden" name="org" value="{{ sc.org_id }}">{% if bf %}<input type="hidden" name="b" value="{{ bf }}">{% endif %}
+        <select name="store" class="form-select" onchange="this.form.submit()" title="Show cash points that sell from this store">
+          <option value="">Any store</option>
+          {% for s in stores %}<option value="{{ s.store_id }}" {% if sfilter == s.store_id|stringformat:'s' %}selected{% endif %}>{{ s.store_name }}</option>{% endfor %}
+          <option value="none" {% if sfilter == 'none' %}selected{% endif %}>No store yet</option>
+        </select></form>
+      <div class="cpx-search"><i class="bx bx-search"></i><input type="search" class="form-control" id="cpxQ" placeholder="Search cash point, store, user"></div>
+      <button type="button" class="fa-btn pri" data-open="cpxNew"><i class="bx bx-plus"></i> New cash point</button>
+    </div>
+  </div>
+
+  {% for g in groups %}
+  <section class="cpx-group">
+    <div class="cpx-gh"><h4><i class="bx bx-git-branch"></i> {{ g.name }}</h4><span>{{ g.points|length }} cash point{{ g.points|length|pluralize }} · {{ g.active }} active</span><hr></div>
+    {% if g.points %}
+    <div class="cpx-grid">
+      {% for cp in g.points %}
+      <article class="cpx-card {% if not cp.is_active %}off{% endif %}" data-q="{{ cp.name|lower }} {{ cp.code|lower }} {{ cp.branch_name|lower }} {% for s in cp.store_list %}{{ s.name|lower }} {% endfor %}{% for n in cp.user_names %}{{ n|lower }} {% endfor %}">
+        <div class="cpx-top">
+          <div class="av"><i class="bx bx-store-alt"></i></div>
+          <div class="min-w-0">
+            <h5>{{ cp.name }}{% if cp.code %}<small>#{{ cp.code }}</small>{% endif %}</h5>
+            <div class="where"><i class="bx bx-wallet"></i> Cash kept in <b>{{ cp.branch_name }}</b></div>
+          </div>
+          <span class="cpx-st {% if cp.is_active %}on{% else %}off{% endif %}">{% if cp.is_active %}Active{% else %}Off{% endif %}</span>
+        </div>
+        <div class="cpx-body">
+          <div class="cpx-row"><label>Stores</label><div class="cpx-chips">
+            {% for s in cp.store_list %}<span class="cpx-chip store {% if s.default %}def{% endif %}" {% if s.default %}title="Billing selects this store first"{% endif %}>{% if s.default %}<i class="bx bxs-star"></i>{% else %}<i class="bx bx-package"></i>{% endif %} {{ s.name }}</span>
+            {% empty %}<span class="cpx-chip warn"><i class="bx bx-error-circle"></i> No store: billing can't use it yet</span>{% endfor %}</div></div>
+          <div class="cpx-row"><label>Forms</label><div class="cpx-chips">
+            {% for n in cp.form_names %}<span class="cpx-chip">{{ n }}</span>{% empty %}<span class="cpx-chip all"><i class="bx bx-check-double"></i> Every form</span>{% endfor %}</div></div>
+          <div class="cpx-row"><label>Users</label><div class="cpx-users">
+            {% if cp.users_n %}<div class="cpx-ava">{% for i in cp.user_initials %}<span>{{ i }}</span>{% endfor %}</div><small>{{ cp.users_n }} user{{ cp.users_n|pluralize }}{% if cp.user_names %}: {{ cp.user_names|slice:":2"|join:", " }}{% if cp.users_n > 2 %} +{{ cp.users_n|add:"-2" }}{% endif %}{% endif %}</small>
+            {% else %}<span class="cpx-chip warn"><i class="bx bx-user-x"></i> Nobody yet</span>{% endif %}
+            {% if cp.wrong_rows %}<span class="cpx-chip warn" title="Open Users and save to remove them"><i class="bx bx-error"></i> {{ cp.wrong_rows|length }} from another branch</span>{% endif %}</div></div>
+        </div>
+        <div class="cpx-foot no-print">
+          <button type="button" class="fa-btn ghost" data-open="u{{ cp.pk }}"><i class="bx bx-user-check"></i> Users</button>
+          <button type="button" class="fa-btn ghost" data-open="e{{ cp.pk }}"><i class="bx bx-edit-alt"></i> Edit</button>
+          <form method="post" data-confirm-title="{% if cp.is_active %}Switch off {{ cp.name }}?{% else %}Switch on {{ cp.name }}?{% endif %}" data-confirm="{% if cp.is_active %}Nobody can bill from it until you switch it on again.{% else %}Users with access can bill from it again.{% endif %}" data-confirm-ok="Yes">{% csrf_token %}
+            <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="cp" value="{{ cp.pk }}">
+            <input type="hidden" name="keep_b" value="{{ bf|default:'' }}"><input type="hidden" name="keep_store" value="{{ sfilter }}">
+            <button class="fa-btn {% if cp.is_active %}danger{% else %}ok{% endif %}"><i class="bx bx-power-off"></i> {% if cp.is_active %}Switch off{% else %}Switch on{% endif %}</button></form>
+        </div>
+      </article>
+
+      {# ---------- edit dialog ---------- #}
+      <dialog class="cpx-dlg" id="e{{ cp.pk }}">
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="action" value="edit"><input type="hidden" name="cp" value="{{ cp.pk }}">
+          <input type="hidden" name="keep_b" value="{{ bf|default:'' }}"><input type="hidden" name="keep_store" value="{{ sfilter }}">
+          <div class="cpx-dh"><div class="fa-ico sm"><i class="bx bx-edit-alt"></i></div><div><h3>Edit {{ cp.name }}</h3><p>Cash kept in {{ cp.branch_name }}</p></div><button type="button" class="x" data-close><i class="bx bx-x"></i></button></div>
+          <div class="cpx-db">
+            <div class="cpx-step"><h6><em>1</em> Name and branch</h6><p>The branch can't be changed later: the counter's past days and sessions are in that branch's Day Close.</p>
+              <div class="inner cpx-f3"><div><label class="fa-lbl">Name</label><input name="name" value="{{ cp.name }}" class="form-control" required></div>
+                <div><label class="fa-lbl">Code</label><input name="code" value="{{ cp.code }}" class="form-control" placeholder="optional"></div>
+                <div><label class="fa-lbl">Branch</label><div class="cpx-ro"><i class="bx bx-lock-alt"></i> {{ cp.branch_name }}</div></div></div></div>
+            <div class="cpx-step"><h6><em>2</em> Sells from store</h6><p>Tick one or more. Tap the star to choose the store billing selects first.</p>
+              <div class="inner"><div class="cpx-pick" data-stores>{% for s in stores %}<span class="cpx-opt"><label><input type="checkbox" name="store_ids" value="{{ s.store_id }}" {% if s.store_id in cp.store_ids %}checked{% endif %}> {{ s.store_name }}</label><label class="cpx-star" title="Billing selects this store first"><input type="radio" name="default_store" value="{{ s.store_id }}" {% if s.store_id == cp.default_store %}checked{% endif %}><i class="bx bx-star"></i><i class="bx bxs-star"></i> Default</label></span>{% empty %}<span class="fa-muted">No store in this organization yet.</span>{% endfor %}</div></div></div>
+            <div class="cpx-step mb-0"><h6><em>3</em> Used in forms</h6><p>Only the ticked screens offer this cash point.</p>
+              <div class="inner"><div class="cpx-pick" data-forms>{% for k, n in forms %}<span class="cpx-opt"><label><input type="checkbox" name="forms" value="{{ k }}" {% if k in cp.form_keys %}checked{% endif %}> {{ n }}</label></span>{% endfor %}</div><div class="cpx-hint" data-forms-hint></div></div></div>
+          </div>
+          <div class="cpx-df"><button type="button" class="fa-btn ghost" data-close>Cancel</button><button class="fa-btn pri"><i class="bx bx-save"></i> Save changes</button></div>
+        </form>
+      </dialog>
+
+      {# ---------- users dialog ---------- #}
+      <dialog class="cpx-dlg" id="u{{ cp.pk }}">
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="action" value="access"><input type="hidden" name="cp" value="{{ cp.pk }}">
+          <input type="hidden" name="keep_b" value="{{ bf|default:'' }}"><input type="hidden" name="keep_store" value="{{ sfilter }}">
+          <div class="cpx-dh"><div class="fa-ico sm"><i class="bx bx-user-check"></i></div><div><h3>Who can use {{ cp.name }}</h3><p>{{ cp.branch_name }} counter. Tick the users. "Default" means their billing opens on this counter first.</p></div><button type="button" class="x" data-close><i class="bx bx-x"></i></button></div>
+          <div class="cpx-db">
+            <div class="cpx-utools">
+              <div class="cpx-search"><i class="bx bx-search"></i><input type="search" class="form-control" data-usearch placeholder="Search user"></div>
+              <span class="cpx-ub"><i class="bx bx-git-branch"></i> Users of {{ cp.branch_name }}, all-branch users and staff</span>
+            </div>
+            {% if cp.wrong_rows %}<div class="fa-alert error" style="font-size:.8rem;margin-bottom:.6rem"><i class="bx bx-error"></i> These users are of another branch and had access from before: {% for r in cp.wrong_rows %}<b>{{ r.name }}</b> ({{ r.ubranch }}){% if not forloop.last %}, {% endif %}{% endfor %}. Their access is removed when you save.</div>{% endif %}
+            <table class="cpx-ut"><thead><tr><th style="width:60px">Access</th><th>User</th><th>Works in</th><th style="width:90px">Default</th></tr></thead><tbody>
+            {% for r in cp.rows %}<tr class="{% if r.has %}has{% endif %}" data-q="{{ r.name|lower }} {{ r.u.username|lower }}">
+              <td><input type="checkbox" name="users" value="{{ r.u.pk }}" {% if r.has %}checked{% endif %}></td>
+              <td><b>{{ r.name }}</b><div class="fa-muted" style="font-size:.75rem">{{ r.u.username }}</div></td>
+              <td><span class="cpx-ub">{{ r.ubranch }}</span>{% if r.staff %} <span class="cpx-ub" style="background:var(--info-soft);color:var(--info)" title="Staff can be given counters of several branches and pick the counter in billing">Staff</span>{% endif %}</td>
+              <td><input type="checkbox" name="defaults" value="{{ r.u.pk }}" {% if r.default %}checked{% endif %}></td></tr>
+            {% empty %}<tr><td colspan="4" class="empty">No user in {{ cp.branch_name }} yet</td></tr>{% endfor %}
+            </tbody></table>
+          </div>
+          <div class="cpx-df"><span class="me-auto fa-muted align-self-center" style="font-size:.8rem" data-ucount></span><button type="button" class="fa-btn ghost" data-close>Cancel</button><button class="fa-btn pri"><i class="bx bx-save"></i> Save access</button></div>
+        </form>
+      </dialog>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="cpx-empty"><i class="bx bx-store-alt"></i>No cash point in {{ g.name }} yet. <a href="#" data-open="cpxNew">Add the first one</a>.</div>
+    {% endif %}
+  </section>
+  {% empty %}
+  <div class="cpx-empty"><i class="bx bx-search-alt"></i>{% if sfilter or bf %}No cash point matches this filter. <a href="?org={{ sc.org_id }}">Show all</a>{% else %}No cash point in this organization yet. <a href="#" data-open="cpxNew">Add the first one</a>.{% endif %}</div>
+  {% endfor %}
+  <div class="cpx-empty" id="cpxNone" style="display:none"><i class="bx bx-search-alt"></i>No cash point matches your search.</div>
+
+  {# ---------- new cash point dialog ---------- #}
+  <dialog class="cpx-dlg" id="cpxNew">
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="action" value="add">
+      <input type="hidden" name="keep_b" value="{{ bf|default:'' }}"><input type="hidden" name="keep_store" value="{{ sfilter }}">
+      <div class="cpx-dh"><div class="fa-ico sm"><i class="bx bx-plus-circle"></i></div><div><h3>New cash point</h3><p>Example: Main Counter, Pharmacy Counter, Gate Counter.</p></div><button type="button" class="x" data-close><i class="bx bx-x"></i></button></div>
+      <div class="cpx-db">
+        <div class="cpx-step"><h6><em>1</em> Name and branch</h6><p>The branch is where this counter's cash is counted at Day Close. It has nothing to do with which store it sells from.</p>
+          <div class="inner cpx-f3"><div><label class="fa-lbl">Name</label><input name="name" class="form-control" required placeholder="e.g. Main Counter"></div>
+            <div><label class="fa-lbl">Code</label><input name="code" class="form-control" placeholder="optional"></div>
+            <div><label class="fa-lbl">Cash kept in branch</label><select name="cp_branch" class="form-select" required>{% for b in sc.branches %}<option value="{{ b.branch_id }}" {% if b.branch_id == def_branch %}selected{% endif %}>{{ b.branch_name }}</option>{% endfor %}</select></div></div></div>
+        <div class="cpx-step"><h6><em>2</em> Sells from store</h6><p>Any store of the organization. Tick one or more, then tap the star on the one billing selects first.</p>
+          <div class="inner"><div class="cpx-pick" data-stores>{% for s in stores %}<span class="cpx-opt"><label><input type="checkbox" name="store_ids" value="{{ s.store_id }}"> {{ s.store_name }}</label><label class="cpx-star" title="Billing selects this store first"><input type="radio" name="default_store" value="{{ s.store_id }}"><i class="bx bx-star"></i><i class="bx bxs-star"></i> Default</label></span>{% empty %}<span class="fa-muted">No store in this organization yet.</span>{% endfor %}</div></div></div>
+        <div class="cpx-step mb-0"><h6><em>3</em> Used in forms</h6><p>Only the ticked screens offer this cash point.</p>
+          <div class="inner"><div class="cpx-pick" data-forms>{% for k, n in forms %}<span class="cpx-opt"><label><input type="checkbox" name="forms" value="{{ k }}"> {{ n }}</label></span>{% endfor %}</div><div class="cpx-hint" data-forms-hint></div></div></div>
+      </div>
+      <div class="cpx-df"><span class="me-auto fa-muted align-self-center" style="font-size:.8rem"><i class="bx bx-info-circle"></i> Next you choose the users.</span><button type="button" class="fa-btn ghost" data-close>Cancel</button><button class="fa-btn pri"><i class="bx bx-check"></i> Create cash point</button></div>
+    </form>
+  </dialog>
+</div>
+
+<script>
+(function(){
+  function open(id){var d=document.getElementById(id);if(d&&d.showModal){d.showModal();var f=d.querySelector('input[name=name],input[data-usearch]');if(f)setTimeout(function(){f.focus()},30);}}
+  document.addEventListener('click',function(e){var o=e.target.closest('[data-open]');if(o){e.preventDefault();open(o.dataset.open);return;}
+    var c=e.target.closest('[data-close]');if(c){c.closest('dialog').close();}});
+  document.querySelectorAll('dialog.cpx-dlg').forEach(function(d){d.addEventListener('click',function(e){if(e.target===d)d.close();});});
+
+  // store picker: ticked look + one Default star among the ticked stores
+  document.querySelectorAll('[data-stores]').forEach(function(g){
+    function fix(){var first=null,ok=false;g.querySelectorAll('.cpx-opt').forEach(function(o){var c=o.querySelector('input[name=store_ids]'),r=o.querySelector('input[name=default_store]');
+        o.classList.toggle('on',c.checked);if(!c.checked)r.checked=false;if(c.checked&&!first)first=r;if(r.checked)ok=true;});
+      if(!ok&&first)first.checked=true;}
+    g.addEventListener('change',function(e){if(e.target.name==='default_store'){e.target.closest('.cpx-opt').querySelector('input[name=store_ids]').checked=true;}fix();});fix();});
+
+  // forms picker: ticked look + plain hint of what it means
+  document.querySelectorAll('[data-forms]').forEach(function(g){var h=g.parentNode.querySelector('[data-forms-hint]');
+    function fix(){var n=0;g.querySelectorAll('.cpx-opt').forEach(function(o){var c=o.querySelector('input');o.classList.toggle('on',c.checked);if(c.checked)n++;});
+      if(h){h.className='cpx-hint'+(n?'':' good');h.innerHTML=n?'<i class="bx bx-filter-alt"></i> Offered only in the '+n+' ticked form'+(n>1?'s':'')+'.':'<i class="bx bx-check-double"></i> None ticked: this cash point is offered in every form.';}}
+    g.addEventListener('change',fix);fix();});
+
+  // users dialog: search, other-branch toggle, counter
+  document.querySelectorAll('dialog[id^=u]').forEach(function(d){var q=d.querySelector('[data-usearch]'),cnt=d.querySelector('[data-ucount]');
+    function fix(){var t=(q&&q.value||'').toLowerCase().trim(),n=0;d.querySelectorAll('tbody tr[data-q]').forEach(function(tr){var c=tr.querySelector('input[name=users]');
+        if(c.checked)n++;tr.classList.toggle('has',c.checked);
+        var show=!t||tr.dataset.q.indexOf(t)>=0;tr.style.display=show?'':'none';});
+      if(cnt)cnt.textContent=n+' user'+(n===1?'':'s')+' ticked';}
+    d.addEventListener('change',function(e){if(e.target.name==='defaults'&&e.target.checked){e.target.closest('tr').querySelector('input[name=users]').checked=true;}
+      if(e.target.name==='users'&&!e.target.checked){e.target.closest('tr').querySelector('input[name=defaults]').checked=false;}fix();});
+    if(q)q.addEventListener('input',fix);fix();});
+
+  // page search
+  var Q=document.getElementById('cpxQ');if(Q)Q.addEventListener('input',function(){var t=Q.value.toLowerCase().trim(),any=false;
+    document.querySelectorAll('.cpx-group').forEach(function(s){var vis=0;s.querySelectorAll('.cpx-card').forEach(function(c){var ok=!t||c.dataset.q.indexOf(t)>=0;c.style.display=ok?'':'none';if(ok)vis++;});
+      s.style.display=(vis||!t)?'':'none';if(vis)any=true;});
+    document.getElementById('cpxNone').style.display=(t&&!any)?'':'none';});
+
+  {% if open_panel %}open('{{ open_panel|escapejs }}');{% endif %}
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,466 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+{% load humanize %}
+{% load pending_alerts %}
+
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'deliver_chalan/css/pending_approval.css' %}">
+
+{% include "premium_ui/tb_premium.html" %}
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<!-- loader start -->
+<div class="loader"></div>
+<!-- loader end -->
+<main>
+    <section class="container-fluid" style="margin-top: 0.5rem; margin-bottom:0.5rem;">
+        <section class="premium-shell">
+            <!-- Main Heading -->
+            <div class="premium-header">
+                <div class="row" style="display: flex; justify-content: space-between; text-align: center; align-items: center;">
+                    <div class="col col-md-4 col-md-6 dashboar-head tb-head" style="margin-left: 15px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: center;">
+                        <div class="d-sm-flex align-items-center mb-2">
+                            <i class='bx bx-clipboard req-head-icon'></i>
+                            <h1 class="h3 text-white req-head"><span class="tb-eyebrow">Delivery</span>Delivery Chalan List<span class="tb-page-sub">Manual chalans waiting for approval</span></h1>
+                        </div>
+                        <div style="position: absolute; right: 2rem;">
+                            <!-- Due Bill Chalan Approval (button access: DUECHALANAPPBTNACCSS) -->
+                            {% if pa.btn.due_chalan %}
+                            <span style="position: relative; display: inline-block;">
+                                <button type="button" onClick="navigateTo('/due_bill_chalan_approval/')"
+                                    class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn">
+                                    Due Chalan Approval
+                                </button>
+                                <span class="dca-badge" style="position: absolute; top: -9px; right: -7px; z-index: 5; background: #e11d48; color: #fff; border-radius: 999px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 0.7rem; font-weight: 700; line-height: 17px; text-align: center; border: 1.5px solid #fff; pointer-events: none;">{{ pa.count.due_chalan|pa99 }}</span>
+                            </span>
+                            {% endif %}
+                            {% if billingBtn_access %}
+                            <button type="button" onClick="navigateTo('/item_pos_billing/')"
+                                class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn">
+                                Billing
+                            </button>
+                            {% endif %}
+
+                            <button type="button" onClick="navigateTo('/delivery_chalan_services/')"
+                                class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn">
+                               Chalan List
+                            </button>
+                            <button type="button" onClick="navigateTo('/manual_delivery_chalan_service/')"
+                                class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn">
+                                Manual delivery Chalan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!--  -->
+            <!-- ============== Filter card (Re-designed) ============== -->
+            <section>
+                <div class="card filter-card">
+                    <div class="card-body">
+                        <div class="filter-grid">
+
+                            <div class="filter-item">
+                                <label for="id_filter_org">Org</label>
+                                <select id="id_filter_org" name="filter_org" class="form-control item_inputbox"
+                                    aria-label="Default select example">
+                                    {% for org in org_list %}
+                                    <option id="{{org.org_id}}" value="{{org.org_id}}">
+                                        {{org.org_name}}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="filter-item">
+                                <label for="id_filter_branch">Branch</label>
+                                <select id="id_filter_branch" name="filter_branch" class="form-control item_inputbox"
+                                    aria-label="Branch select">
+                                    <option value="">All Branch</option>
+                                    {% for branch in branch_list %}
+                                    <option id="{{branch.branch_id}}" value="{{branch.branch_id}}">
+                                        {{branch.branch_name}}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="filter-item">
+                                <label for="start_form">From</label>
+                                <input type="text" class="form-control item_inputbox datepicker"
+                                    id="start_form" name="start_form" autocomplete="off">
+                            </div>
+
+                            <div class="filter-item">
+                                <label for="end_to">To</label>
+                                <input type="text" class="form-control item_inputbox datepicker"
+                                    id="end_to" name="end_to" autocomplete="off">
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- containt start -->
+            <section id="delivered_list">
+                <div class="col-sm-12">
+                    <div class="table-body" style="width: 99%; margin-left: 0.4rem;">
+                        <table id="ChalanList" class="table table-striped" style="width: 100%;">
+                            <thead class="text-center table-header">
+                                <tr style="border-style: hidden!important;">
+                                    <th style="text-align:center; width: 3%;">SL</th>
+                                    <th style="text-align:center; width: 8%;">Chalan Date</th>
+                                    <th style="text-align:center; width: 8%;">Chalan No</th>
+                                    <th style="text-align:center; width: 9%;">Branch</th>
+                                    <th style="text-align:center; width: 11%;">Customer Name</th>
+                                    <th style="text-align:center; width: 8%;">Mobile</th>
+                                    <th style="text-align:center; width: 12%;">Adress</th>
+                                    <th style="text-align:center; width: 9%;">Item Modified</th>
+                                    <th style="text-align:center; width: 9%;">Manual Chalan</th>
+                                    <th style="text-align:center; width: 7%;">Is Created</th>
+                                    <th style="text-align:center; width: 5%;">Approved</th>
+                                    <th style="text-align:center; width: 10%;">Options</th>
+                                </tr>
+                            </thead>
+                            <tbody class="table-body-row" id="chalanTBD">
+                                <!-- load table body value with Ajax -->
+
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </section>
+    </section>
+    <!--  -->
+    <!-- containt end  -->
+    <script>
+        // pending list
+        $(document).ready(function () {
+            // Get today's date
+            const today = new Date();
+
+            // Initialize datepickers
+            $('#start_form, #end_to').datepicker({
+                dateFormat: 'yy-mm-dd',
+                changeMonth: true,
+                changeYear: true,
+                maxDate: today,
+                onSelect: function () {
+                    // Save when user selects date
+                    localStorage.setItem('start_form', $('#start_form').val());
+                    localStorage.setItem('end_to', $('#end_to').val());
+
+                    // মূল জিনিস: manually trigger the change event
+                    $('#start_form, #end_to').trigger('change');
+                }
+            });
+
+            // Helper: convert yyyy-mm-dd string to Date object
+            function parseDate(str) {
+                const parts = str.split('-'); // ["2025","09","30"]
+                return new Date(parts[0], parts[1] - 1, parts[2]);
+            }
+
+            // Restore from localStorage or use today
+            let startFormVal = localStorage.getItem('start_form');
+            let endToVal = localStorage.getItem('end_to');
+
+            if (startFormVal) {
+                $('#start_form').datepicker('setDate', parseDate(startFormVal));
+            } else {
+                $('#start_form').datepicker('setDate', today);
+                startFormVal = $('#start_form').val();
+                localStorage.setItem('start_form', startFormVal);
+            }
+
+            if (endToVal) {
+                $('#end_to').datepicker('setDate', parseDate(endToVal));
+            } else {
+                $('#end_to').datepicker('setDate', today);
+                endToVal = $('#end_to').val();
+                localStorage.setItem('end_to', endToVal);
+            }
+
+            // Save on change
+            $('#start_form, #end_to').on('change', function () {
+                localStorage.setItem('start_form', $('#start_form').val());
+                localStorage.setItem('end_to', $('#end_to').val());
+            });
+
+            ////////////////////////////////////// delivered list //////////////////////////////////////
+            function fetchFilteredData() {
+                var orgId = $('#id_filter_org').val();
+                var branchId = $('#id_filter_branch').val();
+                var startDate = localStorage.getItem('start_form');
+                var endDate = localStorage.getItem('end_to');
+
+                // Check if all the required fields have values
+                if (orgId && startDate && endDate) {
+                    // Build the data object
+                    var data = {
+                        filter_org: orgId,
+                        filter_branch: branchId,
+                        start_form: startDate,
+                        end_to: endDate,
+                    };
+
+                    $.ajax({
+                        url: "{% url 'get_unapprove_manual_delivery_chalan_data' %}", // Your backend URL
+                        type: "GET",
+                        data: data,
+                        success: function (response) {
+                            // Clear the current table body
+                            $('#chalanTBD').empty();
+
+                            // Destroy DataTable if initialized
+                            if ($.fn.DataTable.isDataTable('#ChalanList')) {
+                                $('#ChalanList').DataTable().clear().destroy();
+                            }
+
+                            // Append new rows
+                            if (response.data.length > 0) {
+                                $.each(response.data, function (index, chalan) {
+                                    var hasAccess = chalan.has_access === true;
+                                    var isApprovedFlag = chalan.is_approved === true;
+                                    var isManual = chalan.is_manual_chalan === true;
+                                    var isCreatedFlag = chalan.is_created === true;
+
+                                    // Item Modified badge
+                                    var modifiedBadge = chalan.is_modified
+                                        ? `<span class="status-pill pill-success" title="Item Modified"><i class='bx bx-check'></i> Yes</span>`
+                                        : `<span class="status-pill pill-muted" title="Not Modified"><i class='bx bx-minus'></i> No</span>`;
+
+                                    // Manual Chalan badge
+                                    var manualBadge = isManual
+                                        ? `<span class="status-pill pill-info" title="Manual Chalan"><i class='bx bx-edit-alt'></i> Manual</span>`
+                                        : `<span class="status-pill pill-muted" title="Automated Chalan"><i class='bx bx-bot'></i> Auto</span>`;
+
+                                    // Is Created badge
+                                    var createdBadge = isCreatedFlag
+                                        ? `<span class="status-pill pill-success" title="Chalan Created"><i class='bx bx-check'></i> Yes</span>`
+                                        : `<span class="status-pill pill-danger" title="Not Created Yet"><i class='bx bx-x'></i> No</span>`;
+
+                                    // Approved badge — only meaningful for manual chalans
+                                    var approvedBadge;
+                                    if (!isManual) {
+                                        approvedBadge = `<span class="status-pill pill-muted" title="Not Applicable">—</span>`;
+                                    } else if (isApprovedFlag) {
+                                        approvedBadge = `<span class="status-pill pill-success" title="Approved"><i class='bx bx-check-double'></i> Yes</span>`;
+                                    } else {
+                                        approvedBadge = `<span class="status-pill pill-danger" title="Pending Approval"><i class='bx bx-x'></i> No</span>`;
+                                    }
+
+                                    // Branch name (fallback if empty)
+                                    var branchName = chalan.branch_name ? chalan.branch_name : '-';
+
+                                    // Start building the row
+                                    var row = `<tr>
+                                        <td style="text-align:center; border-style: hidden;">${index + 1}</td>
+                                        <td style="text-align:center; border-style: hidden;">${chalan.create_date}</td>
+                                        <td style="text-align:center; border-style: hidden;">${chalan.chalan_no}</td>
+                                        <td style="text-align:center; border-style: hidden;">${branchName}</td>
+                                        <td style="text-align:center; border-style: hidden;">${chalan.customer_name}</td>
+                                        <td style="text-align:center; border-style: hidden;">${chalan.mobile}</td>
+                                        <td style="text-align:center; border-style: hidden;">${chalan.address}</td>
+                                        <td style="text-align:center; border-style: hidden;">${modifiedBadge}</td>
+                                        <td style="text-align:center; border-style: hidden;">${manualBadge}</td>
+                                        <td style="text-align:center; border-style: hidden;">${createdBadge}</td>
+                                        <td style="text-align:center; border-style: hidden;">${approvedBadge}</td>
+                                        <td style="text-align:center; border-style: hidden;">
+                                            <div class="options-cell">`;
+
+                                    var buttonsHtml = '';
+
+                                    // Update button — available for both manual & automated chalans as long as the user has access
+                                    // and it isn't already approved.
+                                    if (hasAccess) {
+                                        if (isApprovedFlag) {
+                                            buttonsHtml += `
+                                                <button type="button" class="btn btn-secondary printBtn table-row-btn btn-xs text-white" disabled title="Already Approved — cannot update">
+                                                    <i class='bx bx-lock-alt printIcon text-white'></i>
+                                                </button>`;
+                                        } else {
+                                            buttonsHtml += `
+                                                <button type="button" class="btn btn-primary printBtn table-row-btn btn-xs text-white update-data" data-is_approved="${chalan.is_approved}" data-is_manual="${chalan.is_manual_chalan}" data-id="${chalan.chalan_id}">
+                                                    <i title='Update Delivery Chalan' class='bx bx-revision printIcon text-white'></i>
+                                                </button>`;
+                                        }
+                                    }
+
+                                    // View / print button — available whenever the chalan has been created
+                                    if (hasAccess && isCreatedFlag) {
+                                        buttonsHtml += `
+                                            <button type="button" class="btn btn-success printBtn table-row-btn btn-xs text-white view-chalan" data-is_modify="${chalan.is_modified}" data-is_create="${chalan.is_created}" data-is_manual="${chalan.is_manual_chalan}" data-id="${chalan.chalan_id}">
+                                                <i title='Print Chalan' class='bx bx-printer printIcon text-white'></i>
+                                            </button>`;
+                                    }
+
+                                    row += buttonsHtml.length > 0
+                                        ? buttonsHtml
+                                        : `<span class="text-muted">—</span>`;
+
+                                    row += `</div></td></tr>`;
+
+                                    $('#chalanTBD').append(row);
+                                });
+
+                                // Reinitialize DataTable after rows are appended
+                                $('#ChalanList').DataTable({
+                                    "searching": true,
+                                    "ordering": false,
+                                    "pageLength": 100,      // default 100 rows show
+                                    "lengthMenu": [ [10, 25, 50, 100, -1], [10, 25, 50, 100, "All"] ], // dropdown options
+                                    "stateSave": true,      // page, show value, search – সবকিছু remember রাখবে
+                                });
+                            } else {
+                                $('#chalanTBD').append('<tr><td colspan="12" style="text-align:center;">No records found</td></tr>');
+                            }
+                        },
+                        error: function (xhr, status, error) {
+                            console.log("Error: " + error);
+                        }
+                    });
+                } else {
+                    // If any of the fields is missing, clear the table and display a message
+                    $('#chalanTBD').empty();
+                    $('#chalanTBD').append('<tr><td colspan="12" style="text-align:center;">Please select all filters</td></tr>');
+                }
+            }
+
+            // Trigger AJAX request on change of dropdown or date inputs
+            $('#id_filter_org, #id_filter_branch, #start_form, #end_to').change(function () {
+                fetchFilteredData();
+            });
+
+            // Fetch data on page load
+            fetchFilteredData();
+        });
+
+        // loader scrt
+        window.addEventListener("load", () => {
+            const loader = document.querySelector(".loader");
+
+            loader.classList.add("loader-hidden");
+
+            loader.addEventListener("transitionend", () => {
+                // document.body.removeChild("loader");
+            });
+        });
+
+
+        $(function () {
+            // delevery chalan create or update //// it's manual anr automated chalan
+            $(document).on('click', '.update-data', function (e) {
+                e.preventDefault();
+
+                var invsID = $(this).attr('data-id');
+                var isManualID = $(this).attr('data-is_manual');
+                var isApprovedID = $(this).attr('data-is_approved');
+
+                // Button 2: data-is_approved attribute present thakle
+                if (typeof isApprovedID !== 'undefined') {
+
+                    if (isApprovedID === 'true') {
+                        toastr.warning('এই Chalan টি ইতিমধ্যে Approved হয়ে গেছে, তাই Update করা যাবে না।');
+                        return; // এখানেই থামিয়ে দিন, আর কোনো navigate হবে না
+                    }
+
+                    if (isManualID === 'true' && isApprovedID === 'false') {
+                        var updateManualChalanUrl = "{% url 'edit_update_manual_delivery_chalan' 0 %}".replace('0', invsID);
+                        // edit page e Save/ Approve er por kon page e ferot jabe
+                        try { sessionStorage.setItem('mdcReturnTo', JSON.stringify({ id: String(invsID), url: '/pending_approval_manual_chalan/' })); } catch (e) {}
+                        navigateTo(updateManualChalanUrl);
+                        return;
+                    }
+
+                    // isApprovedID exist kore kintu upor er condition match kore nai
+                    var updateChalanUrl = "{% url 'update_delivery_chalan' 0 %}".replace('0', invsID);
+                    navigateTo(updateChalanUrl);
+
+                } else {
+                    // Button 3: data-is_approved nai, sorasori update_delivery_chalan e jabe
+                    var updateChalanUrl = "{% url 'update_delivery_chalan' 0 %}".replace('0', invsID);
+                    navigateTo(updateChalanUrl);
+                }
+            });
+
+            // chalan copy print
+            $(document).on('click', '.view-chalan', function () {
+                var org_id = $('#id_filter_org').val();
+                var isCreateID = $(this).attr('data-is_create');
+                var isModifyID = $(this).attr('data-is_modify');
+                var isManualID = $(this).attr('data-is_manual');
+                var chalanId = $(this).attr('chalan-id');
+                var dataId = $(this).attr('data-id'); // Store the data-id in a variable
+
+                let chalanUrl;
+                if (isManualID === 'true') {
+                    if (isCreateID === 'true') {
+                        lineloaderstart();
+                        chalanUrl = "{% url 'manual_delivery_chalan_receipts' %}?id=" + dataId + "&org_id=" + org_id;
+                    } else {
+                        toastr.warning("Delivery Chalan is Not Created.. Please Create First !");
+                        return;
+                    }
+                } else {
+                    if (isCreateID === 'true') {
+                        lineloaderstart();
+                        chalanUrl = "{% url 'chalan_modal' %}?id=" + dataId + "&chalan_id=" + chalanId + "&org_id=" + org_id;
+                    } else {
+                        toastr.warning("Delivery Chalan is Not Created.. Please Create First !");
+                        return;
+                    }
+                }
+
+                // Cleanup previous events
+                $('#modal_lg').off('hidden.bs.modal');
+
+                // Define what to do after the first modal is hidden
+                $('#modal_lg').on('hidden.bs.modal', function () {
+                    if (isModifyID === 'true' && isCreateID === 'true') {
+                        lineloaderstart();
+
+                        // Open the Chalan Modify modal
+                        var chalanModifyUrl = "{% url 'delivery_chalan_modified_items' %}?id=" + dataId + "&chalan_id=" + chalanId;
+                        modal_lg("Chalan Modify Receipt", chalanModifyUrl);
+
+                        lineloaderstop();
+
+                        // Optional: After second modal closes
+                        $('#modal_lg').off('hidden.bs.modal').on('hidden.bs.modal', function () {
+                            console.log('Modified items modal closed.');
+                        });
+                    }
+                });
+
+                // Open the first modal
+                modal_lg("Chalan Receipt", chalanUrl);
+                lineloaderstop();
+            });
+            // 
+            $(document).on('click', '.unapproved-chalan', function (e) {
+                e.preventDefault();
+                lineloaderstart();
+
+                var isApprovedID = $(this).attr('data-is_approved');
+                var dataId = $(this).attr('data-id');
+
+                if (isApprovedID === 'false') {
+                    toastr.warning('UnApproved করা যাচ্ছে না কারণ এই Chalan টি Approved হয় নাই, তাই আগে Approved করেন।');
+                    lineloaderstop();
+                    return;
+                }
+
+                if (isApprovedID === 'true') {
+                    modal_md("UnApproved Manual chalan", "{% url 'unapproved_manual_delivery_chalan' %}?chalan_id=" + dataId);
+                }
+
+                lineloaderstop();
+            });
+        });
+    </script>
+</main>
+{% endblock %}

@@ -1,0 +1,867 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+{% block extra_link %}
+<link rel="stylesheet" href="{% static 'item_pos_style/css/item_pos_style.css' %}">
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<link rel="stylesheet" href="{% static 'item_pos_style/css/pos_premium.css' %}?v=5">
+<style>
+    .qtx { --qt-pri: #0f766e; --qt-pri2: #14b8a6; --qt-ink: #0f172a; --qt-mute: #64748b; --qt-line: #e2e8f0; --qt-soft: #f0fdfa; --qt-bg: #f8fafc;
+           font-family: inherit; color: var(--qt-ink); padding: 0.6rem 0.7rem 1.2rem; }
+    /* hero */
+    .qtx-hero { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+                background: linear-gradient(120deg, #0f766e 0%, #0d9488 55%, #14b8a6 100%); color: #fff; border-radius: 18px;
+                padding: 1rem 1.3rem; box-shadow: 0 12px 30px -12px rgba(15, 118, 110, .55); margin-bottom: 0.9rem; position: relative; overflow: hidden; }
+    .qtx-hero::after { content: ''; position: absolute; right: -60px; top: -80px; width: 260px; height: 260px; border-radius: 50%; background: rgba(255,255,255,.08); }
+    .qtx-hero-l { display: flex; align-items: center; gap: 0.9rem; z-index: 1; }
+    .qtx-hero-ic { width: 52px; height: 52px; border-radius: 14px; background: rgba(255,255,255,.18); display: grid; place-items: center; font-size: 1.7rem; backdrop-filter: blur(4px); }
+    .qtx-eyebrow { font-size: 0.68rem; letter-spacing: .18em; text-transform: uppercase; opacity: .85; font-weight: 700; }
+    .qtx-title { font-size: 1.45rem; font-weight: 800; margin: 0; line-height: 1.15; color: #fff; }
+    .qtx-sub { font-size: 0.8rem; opacity: .9; }
+    .qtx-edit { background: #fbbf24; color: #78350f; border-radius: 999px; padding: 0.12rem 0.65rem; font-size: 0.72rem; font-weight: 800; margin-left: 0.5rem; vertical-align: middle; }
+    .qtx-hero-r { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; z-index: 1; }
+    .qtx-last { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 12px; padding: 0.3rem 0.4rem 0.3rem 0.75rem; font-size: 0.78rem; display: flex; align-items: center; gap: 0.5rem; }
+    .qtx-hbtn { border: 0; border-radius: 10px; padding: 0.45rem 0.85rem; font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.3rem; transition: transform .15s, box-shadow .15s; cursor: pointer; }
+    .qtx-hbtn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px -6px rgba(0,0,0,.35); }
+    .qtx-hbtn--light { background: #fff; color: var(--qt-pri); }
+    .qtx-hbtn--ghost { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+    .qtx-hbtn--sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-radius: 8px; }
+    /* layout */
+    .qtx-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0.9rem; align-items: start; }
+    @media (max-width: 1200px) { .qtx-grid { grid-template-columns: 1fr; } }
+    .qtx-aside { position: sticky; top: 0.6rem; display: flex; flex-direction: column; gap: 0.9rem; }
+    /* cards */
+    .qtx-card { background: #fff; border: 1px solid var(--qt-line); border-radius: 16px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px -16px rgba(15,23,42,.18); margin-bottom: 0.9rem; }
+    .qtx-aside .qtx-card { margin-bottom: 0; }
+    .qtx-card-h { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--qt-line); }
+    .qtx-card-t { display: flex; align-items: center; gap: 0.55rem; font-weight: 800; font-size: 0.88rem; color: var(--qt-ink); }
+    .qtx-card-t .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--qt-soft); color: var(--qt-pri); font-size: 1.05rem; }
+    .qtx-card-t small { display: block; font-weight: 500; font-size: 0.7rem; color: var(--qt-mute); }
+    .qtx-card-b { padding: 0.85rem 1rem; }
+    /* fields */
+    .qtx-f { display: grid; gap: 0.65rem 0.8rem; }
+    .qtx-f-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .qtx-f-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (max-width: 992px) { .qtx-f-5, .qtx-f-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .qtx-s2 { grid-column: span 2; }
+    .qtx-l { font-size: 0.72rem; font-weight: 700; color: #475569; margin-bottom: 0.25rem; display: block; letter-spacing: .01em; }
+    .qtx-req { color: #e11d48; }
+    .qtx .form-control, .qtx .form-select { border: 1px solid #dbe3ec; border-radius: 10px; font-size: 0.84rem; min-height: 2.35rem; background-color: #fff; box-shadow: none; transition: border-color .15s, box-shadow .15s; }
+    .qtx textarea.form-control { min-height: auto; }
+    .qtx .form-control:focus, .qtx .form-select:focus { border-color: var(--qt-pri2); box-shadow: 0 0 0 3px rgba(20,184,166,.18); }
+    .qtx-hl { background: #fffbeb !important; border-color: #fde68a !important; }
+    .qtx-chip { display: none; align-items: center; gap: 0.25rem; font-size: 0.72rem; font-weight: 700; background: #ecfeff; color: #0e7490; border: 1px solid #a5f3fc; border-radius: 999px; padding: 0.15rem 0.3rem 0.15rem 0.6rem; }
+    .qtx-chip button { border: 0; background: #cffafe; color: #0e7490; border-radius: 50%; width: 18px; height: 18px; line-height: 16px; padding: 0; }
+    /* item search bar */
+    .qtx-search { display: flex; align-items: stretch; gap: 0.5rem; flex-wrap: wrap; }
+    .qtx-search-box { flex: 1 1 380px; display: flex; align-items: center; border: 1.5px solid #99f6e4; background: var(--qt-soft); border-radius: 12px; overflow: hidden; transition: box-shadow .15s, border-color .15s; }
+    .qtx-search-box:focus-within { border-color: var(--qt-pri2); box-shadow: 0 0 0 3px rgba(20,184,166,.18); }
+    .qtx-search-box .ic { padding: 0 0.75rem; color: var(--qt-pri); font-size: 1.25rem; display: grid; place-items: center; }
+    .qtx-search-box input { flex: 1; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 0.9rem; min-height: 2.6rem; outline: none; }
+    .qtx-search-supp { flex: 0 1 260px; }
+    .qtx-search-supp .form-select { min-height: 2.75rem; border-radius: 12px; }
+    .qtx-btn-out { border: 1.5px solid #99f6e4; background: #fff; color: var(--qt-pri); border-radius: 12px; padding: 0 1rem; font-weight: 700; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 0.3rem; }
+    .qtx-btn-out:hover { background: var(--qt-soft); }
+    .typeahead.dropdown-menu { border-radius: 12px; border: 1px solid var(--qt-line); box-shadow: 0 16px 40px -16px rgba(15,23,42,.35); padding: 0.3rem; max-height: 360px; overflow-y: auto; }
+    .typeahead.dropdown-menu .dropdown-item { border-radius: 8px; font-size: 0.82rem; padding: 0.4rem 0.6rem; white-space: normal; }
+    .typeahead.dropdown-menu .active > .dropdown-item, .typeahead.dropdown-menu .dropdown-item:hover { background: var(--qt-soft); color: var(--qt-pri); }
+    /* items table */
+    .qtx-tbl-wrap { overflow-x: auto; }
+    #qt_item_tbl { width: 100%; border-collapse: separate; border-spacing: 0; margin: 0; }
+    #qt_item_tbl thead th { background: #f1f5f9; color: #475569; font-size: 0.7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 0.6rem 0.45rem; border: 0; text-align: center; white-space: nowrap; }
+    #qt_item_tbl thead th:first-child { border-top-left-radius: 10px; }
+    #qt_item_tbl thead th:last-child { border-top-right-radius: 10px; }
+    #qt_item_tbl tbody td { padding: 0.4rem 0.35rem; border-bottom: 1px solid #eef2f7; vertical-align: middle; font-size: 0.82rem; background: #fff; }
+    #qt_item_tbl tbody tr.qt-row:hover td { background: #fafffe; }
+    #qt_item_tbl .form-control, #qt_item_tbl .form-select { min-height: 2rem; font-size: 0.8rem; border-radius: 8px; padding: 0.2rem 0.45rem; }
+    #qt_item_tbl .qt-desc { font-size: 0.76rem; color: #475569; }
+    #qt_item_tbl .qt-name[readonly] { background: transparent; border-color: transparent; font-weight: 700; color: var(--qt-ink); }
+    #qt_item_tbl .qt-sl { color: var(--qt-mute); font-weight: 700; }
+    #qt_item_tbl .qt-line { font-weight: 800; color: var(--qt-ink); white-space: nowrap; }
+    .qtx-supp-tag { display: block; font-size: 0.66rem; color: var(--qt-mute); font-weight: 600; }
+    .qt-del { border: 0; width: 30px; height: 30px; border-radius: 9px; background: #fff1f2; color: #e11d48; font-size: 1rem; display: inline-grid; place-items: center; }
+    .qt-del:hover { background: #ffe4e6; }
+    .qt-empty { text-align: center; color: #94a3b8; padding: 2.2rem 1rem !important; font-size: 0.85rem; }
+    .qt-empty i { display: block; font-size: 2.2rem; color: #cbd5e1; margin-bottom: 0.3rem; }
+    .qtx-count { background: var(--qt-soft); color: var(--qt-pri); border-radius: 999px; font-size: 0.72rem; font-weight: 800; padding: 0.15rem 0.6rem; }
+    /* summary */
+    .qtx-sum-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.38rem 0; font-size: 0.84rem; color: #334155; }
+    .qtx-sum-row b { font-weight: 700; color: var(--qt-ink); }
+    .qtx-sum-row .form-control { width: 120px; text-align: right; min-height: 2rem; font-size: 0.82rem; }
+    .qtx-sum-div { border-top: 1px dashed var(--qt-line); margin: 0.35rem 0; }
+    .qtx-net { margin-top: 0.6rem; border-radius: 14px; padding: 0.85rem 1rem; color: #fff; background: linear-gradient(120deg, #0f766e, #14b8a6); box-shadow: 0 10px 22px -12px rgba(15,118,110,.7); }
+    .qtx-net span { font-size: 0.72rem; letter-spacing: .14em; text-transform: uppercase; opacity: .9; font-weight: 700; }
+    .qtx-net div { font-size: 1.65rem; font-weight: 800; line-height: 1.2; }
+    .qtx-act { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .qtx-act .wide { grid-column: span 2; }
+    .qtx-btn { border: 0; border-radius: 12px; padding: 0.65rem 0.8rem; font-weight: 800; font-size: 0.86rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; transition: transform .15s, box-shadow .15s, opacity .15s; cursor: pointer; }
+    .qtx-btn:hover { transform: translateY(-1px); }
+    .qtx-btn:disabled { opacity: .6; transform: none; }
+    .qtx-btn--pri { background: linear-gradient(120deg, #0f766e, #0d9488); color: #fff; box-shadow: 0 8px 18px -10px rgba(15,118,110,.8); }
+    .qtx-btn--blue { background: linear-gradient(120deg, #1d4ed8, #3b82f6); color: #fff; box-shadow: 0 8px 18px -10px rgba(29,78,216,.8); }
+    .qtx-btn--soft { background: #f1f5f9; color: #334155; }
+    .qtx-note { font-size: 0.7rem; color: var(--qt-mute); font-weight: 500; }
+    /* terms setup */
+    .qtx-terms-bar { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+    .qtx-terms-bar select { width: 220px; font-size: 0.8rem; padding: 0.3rem 2rem 0.3rem 0.6rem; }
+    .qtx-mini { border: 1px solid var(--qt-line); background: #fff; color: var(--qt-pri); border-radius: 9px; padding: 0.32rem 0.7rem; font-size: 0.76rem; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
+    .qtx-mini:hover { background: var(--qt-soft); }
+    .qtx-mini--danger { color: #dc2626; }
+    .qtx-mini--danger:hover { background: #fef2f2; }
+    .qtt-ov { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 1060; display: none; align-items: flex-start; justify-content: center; padding: 4vh 1rem; overflow-y: auto; }
+    .qtt-ov.show { display: flex; }
+    .qtt-box { background: #fff; border-radius: 16px; width: 100%; max-width: 860px; box-shadow: 0 30px 60px -20px rgba(0,0,0,.4); overflow: hidden; }
+    .qtt-head { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 1rem; background: linear-gradient(120deg, #0f766e, #14b8a6); color: #fff; font-weight: 800; }
+    .qtt-head button { border: 0; background: rgba(255,255,255,.2); color: #fff; width: 30px; height: 30px; border-radius: 8px; font-size: 1.1rem; }
+    .qtt-body { display: grid; grid-template-columns: 300px 1fr; gap: 0; }
+    @media (max-width: 768px) { .qtt-body { grid-template-columns: 1fr; } }
+    .qtt-list { border-right: 1px solid var(--qt-line); max-height: 62vh; overflow-y: auto; padding: 0.6rem; background: var(--qt-bg); }
+    .qtt-item { background: #fff; border: 1px solid var(--qt-line); border-radius: 10px; padding: 0.5rem 0.6rem; margin-bottom: 0.45rem; cursor: pointer; }
+    .qtt-item:hover, .qtt-item.active { border-color: var(--qt-pri2); box-shadow: 0 0 0 2px rgba(20,184,166,.15); }
+    .qtt-item b { font-size: 0.82rem; display: block; }
+    .qtt-item small { font-size: 0.68rem; color: var(--qt-mute); }
+    .qtt-badge { background: #dcfce7; color: #166534; border-radius: 999px; padding: 0 0.45rem; font-size: 0.64rem; font-weight: 800; margin-left: 0.3rem; }
+    .qtt-empty { font-size: 0.78rem; color: var(--qt-mute); text-align: center; padding: 1.2rem 0.4rem; }
+    .qtt-form { padding: 0.9rem 1rem; }
+    .qtt-form .row2 { display: grid; grid-template-columns: 1fr 200px; gap: 0.6rem; }
+    .qtt-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.7rem; flex-wrap: wrap; }
+</style>
+
+<main class="tb-pos">
+<div class="qtx">
+    <!-- ============ hero ============ -->
+    <div class="qtx-hero">
+        <div class="qtx-hero-l">
+            <div class="qtx-hero-ic"><i class='bx bx-file'></i></div>
+            <div>
+                <div class="qtx-eyebrow">Sales &middot; Quotation</div>
+                <h1 class="qtx-title">{% if is_edit %}Edit Quotation<span class="qtx-edit">{{ edit_no }}</span>{% else %}New Quotation{% endif %}</h1>
+                <div class="qtx-sub">Price offer for your client. No payment, no stock change.</div>
+            </div>
+        </div>
+        <div class="qtx-hero-r">
+            {% if last_qt %}
+            <div class="qtx-last">Last: <b>{{ last_qt.quotation_no }}</b>
+                <button type="button" class="qtx-hbtn qtx-hbtn--light qtx-hbtn--sm qt-print" data-id="{{ last_qt.quotation_id }}" data-org="{{ last_qt.org_id_id }}"><i class='bx bxs-printer'></i> Print</button>
+            </div>
+            {% endif %}
+            <button type="button" class="qtx-hbtn qtx-hbtn--ghost" onClick="navigateTo('/quotation/')"><i class='bx bx-plus'></i> New</button>
+            {% if quotation_list_access or user.is_superuser %}
+            <button type="button" class="qtx-hbtn qtx-hbtn--light" onClick="navigateTo('/quotation_list/')"><i class='bx bx-list-check'></i> Quotation List</button>
+            {% endif %}
+        </div>
+    </div>
+
+    <form id="qt-form" autocomplete="off" onsubmit="return false;">
+    <div class="qtx-grid">
+        <!-- ================= main ================= -->
+        <div>
+            <!-- details -->
+            <div class="qtx-card">
+                <div class="qtx-card-h">
+                    <div class="qtx-card-t"><span class="ic"><i class='bx bx-detail'></i></span><span>Quotation Details<small>Organization, branch and validity</small></span></div>
+                </div>
+                <div class="qtx-card-b">
+                    <div class="qtx-f qtx-f-5">
+                        <div>
+                            <label class="qtx-l" for="id_org">Organization</label>
+                            <select id="id_org" class="form-select">
+                                {% for org in org_list %}<option value="{{ org.org_id }}">{{ org.org_name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="qtx-l" for="id_branchs">Branch</label>
+                            <select id="id_branchs" class="form-select"></select>
+                        </div>
+                        <div>
+                            <label class="qtx-l" for="id_quotation_date">Quotation Date</label>
+                            <input type="text" id="id_quotation_date" class="form-control qt-date" value="{{ today }}">
+                        </div>
+                        <div>
+                            <label class="qtx-l" for="id_valid_until">Valid Until</label>
+                            <input type="text" id="id_valid_until" class="form-control qt-date" placeholder="yyyy-mm-dd">
+                        </div>
+                        <div>
+                            <label class="qtx-l" for="id_status">Status</label>
+                            <select id="id_status" class="form-select">
+                                {% for key, label in status_list %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- client -->
+            <div class="qtx-card">
+                <div class="qtx-card-h">
+                    <div class="qtx-card-t"><span class="ic"><i class='bx bx-user'></i></span><span>Client Information<small>Print e ei info jabe</small></span></div>
+                    <span class="qtx-chip" id="id_reg_chip">Registered: <span id="id_reg_chip_text"></span><button type="button" id="id_reg_clear" title="Remove link">&times;</button></span>
+                </div>
+                <div class="qtx-card-b">
+                    <div class="qtx-f qtx-f-4">
+                        <div class="qtx-s2">
+                            <label class="qtx-l" for="id_client_search">Search registered client (optional)</label>
+                            <input type="text" id="id_client_search" class="form-control qtx-hl" placeholder="Search by CN / Name / Phone No">
+                            <input type="hidden" id="id_reg_id">
+                        </div>
+                        <div>
+                            <label class="qtx-l" for="id_customer_name">Client's Name <span class="qtx-req">*</span></label>
+                            <input type="text" id="id_customer_name" class="form-control" maxlength="150">
+                        </div>
+                        <div>
+                            <label class="qtx-l" for="id_company_name">Company / Organization</label>
+                            <input type="text" id="id_company_name" class="form-control" maxlength="150">
+                        </div>
+                        <div>
+                            <label class="qtx-l" for="id_attention_to">Attention (Contact Person)</label>
+                            <input type="text" id="id_attention_to" class="form-control" maxlength="150">
+                        </div>
+                        <div>
+                            <label class="qtx-l" for="id_mobile_number">Mobile</label>
+                            <input type="text" id="id_mobile_number" class="form-control" inputmode="tel" maxlength="50">
+                        </div>
+                        <div class="qtx-s2">
+                            <label class="qtx-l" for="id_email">Email</label>
+                            <input type="text" id="id_email" class="form-control" maxlength="100">
+                        </div>
+                        <div class="qtx-s2">
+                            <label class="qtx-l" for="id_address">Address</label>
+                            <textarea id="id_address" class="form-control" rows="2" maxlength="300"></textarea>
+                        </div>
+                        <div>
+                            <label class="qtx-l" for="id_subject">Subject</label>
+                            <input type="text" id="id_subject" class="form-control" maxlength="250" placeholder="e.g. Quotation for board supply">
+                        </div>
+                        <div>
+                            <label class="qtx-l" for="id_reference_no">Client's Ref. No</label>
+                            <input type="text" id="id_reference_no" class="form-control" maxlength="100">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- items -->
+            <div class="qtx-card">
+                <div class="qtx-card-h">
+                    <div class="qtx-card-t"><span class="ic"><i class='bx bx-package'></i></span><span>Items<small>Supplier select kore item search korun</small></span></div>
+                    <span class="qtx-count" id="id_item_count">0 items</span>
+                </div>
+                <div class="qtx-card-b">
+                    <div class="qtx-search" style="margin-bottom: 0.8rem;">
+                        <div class="qtx-search-box">
+                            <span class="ic"><i class='bx bx-search'></i></span>
+                            <input type="search" id="id_item_search" placeholder="Search item by name / item no ..." autocomplete="off">
+                        </div>
+                        <div class="qtx-search-supp">
+                            <select id="id_filter_suppliers" class="form-select" title="Supplier wise item search">
+                                <option value="1">All Supplier</option>
+                            </select>
+                        </div>
+                        <button type="button" id="id_add_custom" class="qtx-btn-out" title="Item setup e nai emon item (service, installation etc.)"><i class='bx bx-plus'></i> Custom Item</button>
+                    </div>
+                    <div class="qtx-tbl-wrap">
+                        <table id="qt_item_tbl">
+                            <thead>
+                                <tr>
+                                    <th style="width: 4%;">SL</th>
+                                    <th style="width: 9%;">Item No</th>
+                                    <th style="width: 22%; text-align: left;">Item Name</th>
+                                    <th style="width: 18%; text-align: left;">Description</th>
+                                    <th style="width: 8%;">Qty</th>
+                                    <th style="width: 9%;">UoM</th>
+                                    <th style="width: 10%;">Rate</th>
+                                    <th style="width: 8%;">Discount</th>
+                                    <th style="width: 9%; text-align: right;">Total</th>
+                                    <th style="width: 3%;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="qt_tbody">
+                                <tr class="qt-empty-row"><td colspan="10" class="qt-empty"><i class='bx bx-cart-add'></i>No item added yet. Search an item above or add a custom item.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- terms -->
+            <div class="qtx-card">
+                <div class="qtx-card-h">
+                    <div class="qtx-card-t"><span class="ic"><i class='bx bx-notepad'></i></span><span>Terms &amp; Notes<small>Print er niche jabe</small></span></div>
+                    <div class="qtx-terms-bar">
+                        <select id="id_terms_tpl" class="form-select" title="Saved Terms &amp; Conditions">
+                            <option value="">-- Select saved terms --</option>
+                        </select>
+                        <button type="button" id="id_terms_manage" class="qtx-mini"><i class='bx bx-cog'></i> Setup Terms</button>
+                    </div>
+                </div>
+                <div class="qtx-card-b">
+                    <label class="qtx-l" for="id_terms_conditions">Terms &amp; Conditions</label>
+                    <textarea id="id_terms_conditions" class="form-control" rows="5"></textarea>
+                    <label class="qtx-l" for="id_remarks" style="margin-top: 0.6rem;">Remarks / Note</label>
+                    <input type="text" id="id_remarks" class="form-control" maxlength="300">
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= aside: summary + actions ================= -->
+        <aside class="qtx-aside">
+            <div class="qtx-card">
+                <div class="qtx-card-h">
+                    <div class="qtx-card-t"><span class="ic"><i class='bx bx-calculator'></i></span><span>Summary<small>Discount, VAT, other charge</small></span></div>
+                </div>
+                <div class="qtx-card-b">
+                    <div class="qtx-sum-row"><span>Total Amount</span><b id="t_total">0.00</b></div>
+                    <div class="qtx-sum-row"><span>Item Discount</span><b id="t_item_dis">0.00</b></div>
+                    <div class="qtx-sum-row"><span>Sub Total</span><b id="t_sub">0.00</b></div>
+                    <div class="qtx-sum-div"></div>
+                    <div class="qtx-sum-row"><span>Discount (Tk.)</span><input type="number" min="0" step="0.01" id="id_gross_dis_amt" class="form-control qt-calc" value="0"></div>
+                    <div class="qtx-sum-row"><span>VAT / Tax (%)</span><input type="number" min="0" step="0.01" id="id_vat_tax_per" class="form-control qt-calc" value="0"></div>
+                    <div class="qtx-sum-row" style="padding-top: 0;"><span class="qtx-note">VAT amount</span><b id="t_vat">0.00</b></div>
+                    <div class="qtx-sum-row"><input type="text" id="id_other_charge_name" class="form-control" placeholder="Other charge (Delivery...)" style="width: auto; flex: 1; text-align: left;"><input type="number" min="0" step="0.01" id="id_other_charge_amt" class="form-control qt-calc" value="0"></div>
+                    <div class="qtx-net"><span>Net Amount (Tk.)</span><div id="t_net">0.00</div></div>
+                </div>
+            </div>
+            <div class="qtx-card">
+                <div class="qtx-card-b qtx-act">
+                    <button type="button" id="id_save_print_btn" class="qtx-btn qtx-btn--pri wide qt-save" data-print="1"><i class='bx bxs-printer'></i> {% if is_edit %}Update{% else %}Save{% endif %} &amp; Print</button>
+                    <button type="button" id="id_save_btn" class="qtx-btn qtx-btn--blue qt-save" data-print="0"><i class='bx bx-save'></i> {% if is_edit %}Update{% else %}Save{% endif %}</button>
+                    <button type="button" id="id_reset_btn" class="qtx-btn qtx-btn--soft"><i class='bx bx-reset'></i> Reset</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+    </form>
+</div>
+
+<!-- ============ Terms & Conditions setup ============ -->
+<div class="qtt-ov" id="qtt_ov">
+    <div class="qtt-box">
+        <div class="qtt-head"><span><i class='bx bx-notepad'></i> Terms &amp; Conditions Setup</span><button type="button" id="qtt_close">&times;</button></div>
+        <div class="qtt-body">
+            <div class="qtt-list">
+                <button type="button" id="qtt_new" class="qtx-mini" style="width: 100%; justify-content: center; margin-bottom: 0.55rem;"><i class='bx bx-plus'></i> New Terms</button>
+                <div id="qtt_items"></div>
+            </div>
+            <div class="qtt-form">
+                <input type="hidden" id="qtt_id">
+                <div class="row2">
+                    <div>
+                        <label class="qtx-l" for="qtt_title">Title</label>
+                        <input type="text" id="qtt_title" class="form-control" maxlength="100" placeholder="e.g. Standard / Govt. Supply / Wholesale">
+                    </div>
+                    <div>
+                        <label class="qtx-l" for="qtt_branch">Branch</label>
+                        <select id="qtt_branch" class="form-select"></select>
+                    </div>
+                </div>
+                <label class="qtx-l" for="qtt_text" style="margin-top: 0.6rem;">Terms &amp; Conditions</label>
+                <textarea id="qtt_text" class="form-control" rows="10" placeholder="1. ...&#10;2. ..."></textarea>
+                <div class="qtt-foot">
+                    <label style="font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 0.35rem; margin: 0;">
+                        <input type="checkbox" id="qtt_default"> Default (notun quotation e auto boshbe)
+                    </label>
+                    <div style="display: flex; gap: 0.4rem;">
+                        <button type="button" id="qtt_delete" class="qtx-mini qtx-mini--danger" style="display: none;"><i class='bx bx-trash'></i> Delete</button>
+                        <button type="button" id="qtt_save" class="qtx-btn qtx-btn--pri" style="padding: 0.45rem 1rem;"><i class='bx bx-save'></i> Save Terms</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</main>
+
+<script type="application/json" id="qt-edit-data">{{ edit_json }}</script>
+<script>
+(function ($) {
+    'use strict';
+    var CSRF = '{{ csrf_token }}';
+    var EDIT = null;
+    try { EDIT = JSON.parse(document.getElementById('qt-edit-data').textContent); } catch (e) { EDIT = null; }
+    var DEFAULT_TERMS = '1. This quotation is valid up to the date mentioned above.\n' +
+        '2. Prices are subject to change without prior notice after the validity date.\n' +
+        '3. Delivery will be made after confirmation of the order.\n' +
+        '4. Prices are in BDT (Taka).';
+    var uomCache = {};
+
+    function num(v) { v = parseFloat(v); return isNaN(v) ? 0 : v; }
+    function money(v) { return num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+    function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+    // ---------- dates ----------
+    $('.qt-date').datepicker({ dateFormat: 'yy-mm-dd', changeMonth: true, changeYear: true });
+
+    // ---------- org / branch ----------
+    function loadBranches(selectId) {
+        var orgId = $('#id_org').val();
+        if (!orgId) return $.Deferred().resolve().promise();
+        return $.ajax({ url: '/get_branch_options/', method: 'GET', data: { org_id: orgId } }).done(function (data) {
+            var $b = $('#id_branchs').empty();
+            $.each(data.branch_list || [], function (i, br) {
+                $b.append($('<option>').val(br.branch_id).text(br.branch_name));
+            });
+            if (selectId) $b.val(String(selectId));
+            if (!EDIT || EDIT.__loaded) loadVat();
+            if (!EDIT) loadTerms(true); else if (EDIT.__loaded) loadTerms(false);
+        });
+    }
+    function loadVat() {
+        var b = $('#id_branchs').val();
+        if (!b) return;
+        $.get('/quotation_branch_info/', { branch_id: b }, function (r) {
+            $('#id_vat_tax_per').val(num(r.vat_tax_per));
+            recalc();
+        });
+    }
+    function loadUoms() {
+        var orgId = $('#id_org').val();
+        if (uomCache[orgId]) return $.Deferred().resolve(uomCache[orgId]).promise();
+        return $.get('/quotation_uom_list/', { org_id: orgId }).then(function (r) {
+            uomCache[orgId] = r.data || [];
+            return uomCache[orgId];
+        });
+    }
+    function loadSuppliers() {
+        var orgId = $('#id_org').val();
+        if (!orgId) return;
+        $.get('/get_list_of_supplier/', { org_id: orgId }, function (data) {
+            var $s = $('#id_filter_suppliers').empty().append($('<option>').val('1').text('All Supplier'));
+            $.each(data.supp_list || [], function (i, sp) { $s.append($('<option>').val(sp.supplier_id).text(sp.supplier_name)); });
+        });
+    }
+    $('#id_filter_suppliers').on('change', function () { $('#id_item_search').val('').focus(); });
+    $('#id_org').on('change', function () {
+        loadBranches();
+        loadUoms();
+        loadSuppliers();
+        clearClientLink();
+    });
+    $('#id_branchs').on('change', function () { loadVat(); loadTerms(!EDIT); });
+
+    // ---------- registered client ----------
+    function clearClientLink() {
+        $('#id_reg_id').val('');
+        $('#id_reg_chip').hide();
+    }
+    $('#id_reg_clear').on('click', clearClientLink);
+    $('#id_client_search').typeahead({
+        source: function (query, result) {
+            $.get('/quotation_search_clients/', { query: query, org_id: $('#id_org').val() }, function (r) {
+                result((r.data || []).map(function (c) {
+                    return { id: c.reg_id, name: c.full_name, no: c.customer_no, mobile: c.mobile_number, email: c.email, address: c.address };
+                }));
+            });
+        },
+        items: 50,
+        minLength: 1,
+        displayText: function (c) {
+            if (!c || typeof c === 'string') return c || '';
+            return c.name + ' | ' + (c.no || '') + ' | ' + (c.mobile || '');
+        },
+        matcher: function () { return true; },
+        updater: function (c) {
+            $('#id_reg_id').val(c.id);
+            $('#id_customer_name').val(c.name);
+            $('#id_mobile_number').val(c.mobile);
+            if (c.email) $('#id_email').val(c.email);
+            if (c.address) $('#id_address').val(c.address);
+            $('#id_reg_chip_text').text((c.no ? c.no + ' - ' : '') + c.name);
+            $('#id_reg_chip').css('display', 'inline-flex');
+            setTimeout(function () { $('#id_client_search').val(''); $('#id_customer_name').focus(); }, 0);
+            return '';
+        }
+    });
+
+    // ---------- items ----------
+    function renumber() {
+        var $rows = $('#qt_tbody tr.qt-row');
+        $('#qt_tbody .qt-empty-row').toggle($rows.length === 0);
+        $rows.each(function (i) { $(this).find('.qt-sl').text(i + 1); });
+        $('#id_item_count').text($rows.length + ($rows.length === 1 ? ' item' : ' items'));
+    }
+
+    function fillUoms($sel, selectedId, selectedName) {
+        loadUoms().then(function (list) {
+            $sel.empty().append($('<option>').val('').text('-'));
+            var found = false;
+            list.forEach(function (u) {
+                var $o = $('<option>').val(u.item_uom_id).text(u.item_uom_name);
+                if ((selectedId && String(u.item_uom_id) === String(selectedId)) || (!selectedId && selectedName && u.item_uom_name === selectedName)) {
+                    $o.prop('selected', true); found = true;
+                }
+                $sel.append($o);
+            });
+            if (!found && selectedId && selectedName) {
+                $sel.append($('<option>').val(selectedId).text(selectedName).prop('selected', true));
+            }
+        });
+    }
+
+    function addRow(it, opts) {
+        opts = opts || {};
+        if (it.item_id && $('#qt_tbody tr.qt-row[data-item-id="' + it.item_id + '"]').length) {
+            toastr.warning('Item already in the list.');
+            return null;
+        }
+        var $tr = $('<tr class="qt-row">').attr('data-item-id', it.item_id || '');
+        var custom = !it.item_id;
+        $tr.append($('<td class="text-center qt-sl">'));
+        $tr.append($('<td class="text-center">').text(it.item_no || (custom ? 'Custom' : '')));
+        var $name = $('<input type="text" class="form-control qt-name" maxlength="200">').val(it.item_name || '');
+        if (!custom) $name.prop('readonly', true);
+        var $nameTd = $('<td>').append($name);
+        if (it.item_supplier) $nameTd.append($('<span class="qtx-supp-tag">').text(it.item_supplier));
+        $tr.append($nameTd);
+        $tr.append($('<td>').append($('<input type="text" class="form-control qt-desc" maxlength="300" placeholder="size / brand / spec">').val(it.item_description || '')));
+        $tr.append($('<td>').append($('<input type="number" min="0" step="0.01" class="form-control text-center qt-qty qt-calc">').val(it.qty != null ? it.qty : 1)));
+        var $uom = $('<select class="form-select qt-uom">');
+        $tr.append($('<td>').append($uom));
+        $tr.append($('<td>').append($('<input type="number" min="0" step="0.01" class="form-control text-end qt-rate qt-calc">').val(it.sales_rate != null ? it.sales_rate : (it.item_price || 0))));
+        $tr.append($('<td>').append($('<input type="number" min="0" step="0.01" class="form-control text-end qt-dis qt-calc">').val(it.item_w_dis || 0)));
+        $tr.append($('<td class="text-end qt-line" style="font-weight: 700;">').text('0.00'));
+        $tr.append($('<td class="text-center">').append('<button type="button" class="qt-del" title="Remove"><i class="bx bx-trash"></i></button>'));
+        $('#qt_tbody').append($tr);
+        fillUoms($uom, it.item_uom_id, it.item_uom);
+        renumber();
+        recalc();
+        if (!opts.silent) {
+            setTimeout(function () { (custom ? $name : $tr.find('.qt-qty')).focus().select(); }, 30);
+        }
+        return $tr;
+    }
+
+    $('#id_item_search').typeahead({
+        source: function (query, result) {
+            $.get('/quotation_search_items/', { query: query, org_id: $('#id_org').val(), supplier_id: $('#id_filter_suppliers').val() }, function (r) {
+                result((r.data || []).map(function (it) { it.name = it.item_name; return it; }));
+            });
+        },
+        items: 100,
+        minLength: 1,
+        matcher: function () { return true; },
+        displayText: function (it) {
+            if (!it || typeof it === 'string') return it || '';
+            return it.item_name + '  |  ' + (it.item_no || '') + '  |  ' + (it.item_uom || '') + (it.item_supplier ? '  |  ' + it.item_supplier : '') + '  |  Tk. ' + it.item_price;
+        },
+        updater: function (it) {
+            addRow(it);
+            setTimeout(function () { $('#id_item_search').val(''); }, 0);
+            return '';
+        }
+    });
+
+    $('#id_add_custom').on('click', function () { addRow({ item_id: '', item_name: '', qty: 1, sales_rate: 0 }); });
+
+    $('#qt_tbody').on('click', '.qt-del', function () {
+        $(this).closest('tr').remove();
+        renumber();
+        recalc();
+    });
+
+    // ---------- totals (server o same hisab kore) ----------
+    function recalc() {
+        var total = 0, itemDis = 0;
+        $('#qt_tbody tr.qt-row').each(function () {
+            var $r = $(this);
+            var qty = num($r.find('.qt-qty').val());
+            var rate = num($r.find('.qt-rate').val());
+            var gross = qty * rate;
+            var dis = Math.min(Math.max(num($r.find('.qt-dis').val()), 0), Math.max(gross, 0));
+            $r.find('.qt-line').text(money(gross - dis));
+            total += gross; itemDis += dis;
+        });
+        var sub = total - itemDis;
+        var gdis = Math.min(Math.max(num($('#id_gross_dis_amt').val()), 0), Math.max(sub, 0));
+        var vatPer = Math.max(num($('#id_vat_tax_per').val()), 0);
+        var vat = Math.round((sub - gdis) * vatPer) / 100;
+        var other = Math.max(num($('#id_other_charge_amt').val()), 0);
+        $('#t_total').text(money(total));
+        $('#t_item_dis').text(money(itemDis));
+        $('#t_sub').text(money(sub));
+        $('#t_vat').text(money(vat));
+        $('#t_net').text(money(sub - gdis + vat + other));
+    }
+    $(document).on('input change', '.qt-calc', recalc);
+
+    // ---------- collect + save ----------
+    function collect() {
+        var items = [];
+        $('#qt_tbody tr.qt-row').each(function () {
+            var $r = $(this);
+            items.push({
+                item_id: $r.attr('data-item-id') || null,
+                item_name: $.trim($r.find('.qt-name').val()),
+                item_description: $.trim($r.find('.qt-desc').val()),
+                qty: num($r.find('.qt-qty').val()),
+                item_uom_id: $r.find('.qt-uom').val() || null,
+                sales_rate: num($r.find('.qt-rate').val()),
+                item_w_dis: num($r.find('.qt-dis').val())
+            });
+        });
+        return {
+            quotation_id: EDIT ? EDIT.quotation_id : null,
+            org_id: $('#id_org').val(),
+            branch_id: $('#id_branchs').val(),
+            quotation_date: $('#id_quotation_date').val(),
+            valid_until: $('#id_valid_until').val(),
+            status: $('#id_status').val(),
+            reg_id: $('#id_reg_id').val() || null,
+            customer_name: $.trim($('#id_customer_name').val()),
+            company_name: $.trim($('#id_company_name').val()),
+            attention_to: $.trim($('#id_attention_to').val()),
+            mobile_number: $.trim($('#id_mobile_number').val()),
+            email: $.trim($('#id_email').val()),
+            address: $.trim($('#id_address').val()),
+            subject: $.trim($('#id_subject').val()),
+            reference_no: $.trim($('#id_reference_no').val()),
+            terms_conditions: $('#id_terms_conditions').val(),
+            remarks: $.trim($('#id_remarks').val()),
+            gross_dis_amt: num($('#id_gross_dis_amt').val()),
+            vat_tax_per: num($('#id_vat_tax_per').val()),
+            other_charge_name: $.trim($('#id_other_charge_name').val()),
+            other_charge_amt: num($('#id_other_charge_amt').val()),
+            items: items
+        };
+    }
+
+    function validate(d) {
+        if (!d.org_id) { toastr.warning('Select an organization.'); return false; }
+        if (!d.customer_name) { toastr.warning("Client's name is required."); $('#id_customer_name').focus(); return false; }
+        if (!d.items.length) { toastr.warning('Add at least one item.'); $('#id_item_search').focus(); return false; }
+        for (var i = 0; i < d.items.length; i++) {
+            if (!d.items[i].item_name) { toastr.warning('Item name is missing in row ' + (i + 1) + '.'); return false; }
+            if (d.items[i].qty <= 0) { toastr.warning('Quantity must be more than 0 in row ' + (i + 1) + '.'); return false; }
+        }
+        return true;
+    }
+
+    var saving = false;
+    $('.qt-save').on('click', function () {
+        if (saving) return;
+        var withPrint = $(this).data('print') === 1 || $(this).data('print') === '1';
+        var d = collect();
+        if (!validate(d)) return;
+        saving = true;
+        $('.qt-save').prop('disabled', true);
+        $.ajax({
+            url: '/save_quotation/',
+            type: 'POST',
+            headers: { 'X-CSRFToken': CSRF },
+            contentType: 'application/json',
+            data: JSON.stringify(d),
+            dataType: 'json'
+        }).done(function (r) {
+            if (r.status !== 'success') { toastr.error(r.msg || 'Save failed.'); return; }
+            toastr.success(r.msg);
+            if (withPrint) {
+                openPrint(r.quotation_id, r.org_id, function () { navigateTo('/quotation/'); });
+            } else {
+                setTimeout(function () { navigateTo('/quotation/'); }, 700);
+            }
+        }).fail(function (xhr) {
+            var msg = (xhr.responseJSON && xhr.responseJSON.msg) || 'Save failed.';
+            toastr.error(msg);
+        }).always(function () {
+            saving = false;
+            $('.qt-save').prop('disabled', false);
+        });
+    });
+
+    // ---------- print ----------
+    function openPrint(id, org, onClose) {
+        if (typeof lineloaderstart === 'function') lineloaderstart();
+        modal_lg('Quotation', '/quotation_print/?id=' + encodeURIComponent(id) + '&org_id=' + encodeURIComponent(org || ''));
+        if (typeof lineloaderstop === 'function') lineloaderstop();
+        if (onClose) $('#modal_lg').off('hidden.bs.modal.qt').one('hidden.bs.modal.qt', onClose);
+    }
+    $(document).on('click', '.qt-print', function () { openPrint($(this).data('id'), $(this).data('org')); });
+
+    // ---------- terms & conditions (saved setup) ----------
+    var termsList = [];
+    var termsTouched = false;   // user nije textarea change korle branch change e overwrite hobe na
+    $('#id_terms_conditions').on('input', function () { termsTouched = true; $('#id_terms_tpl').val(''); });
+
+    function termsById(id) { return termsList.find(function (t) { return String(t.terms_id) === String(id); }); }
+
+    function fillTermsSelect(keepId) {
+        var $s = $('#id_terms_tpl').empty().append($('<option>').val('').text('-- Select saved terms --'));
+        termsList.forEach(function (t) {
+            $s.append($('<option>').val(t.terms_id).text(t.title + (t.is_default ? ' (Default)' : '')));
+        });
+        if (keepId && termsById(keepId)) $s.val(String(keepId));
+    }
+
+    // autoFill: notun quotation e default terms boshano (user change na korle)
+    function loadTerms(autoFill) {
+        var orgId = $('#id_org').val();
+        if (!orgId) return $.Deferred().resolve().promise();
+        return $.get('/quotation_terms_list/', { org_id: orgId, branch_id: $('#id_branchs').val() || '' }).done(function (r) {
+            termsList = r.data || [];
+            var cur = $('#id_terms_conditions').val();
+            var match = termsList.find(function (t) { return t.terms_text === cur; });
+            fillTermsSelect(match ? match.terms_id : null);
+            if (autoFill && !termsTouched) {
+                var def = termsById(r.default_id);
+                if (def) {
+                    $('#id_terms_conditions').val(def.terms_text);
+                    $('#id_terms_tpl').val(String(def.terms_id));
+                } else if (!match) {
+                    $('#id_terms_conditions').val(DEFAULT_TERMS);
+                    $('#id_terms_tpl').val('');
+                }
+            }
+            renderTermsManager();
+        });
+    }
+
+    $('#id_terms_tpl').on('change', function () {
+        var t = termsById($(this).val());
+        if (!t) return;
+        $('#id_terms_conditions').val(t.terms_text);
+        termsTouched = true;
+    });
+
+    // ----- setup popup -----
+    function renderTermsManager(activeId) {
+        var $w = $('#qtt_items').empty();
+        if (!termsList.length) {
+            $w.append('<div class="qtt-empty">Kono saved terms nai.<br>Dan pashe likhe "Save Terms" korun.</div>');
+            return;
+        }
+        termsList.forEach(function (t) {
+            var $it = $('<div class="qtt-item">').attr('data-id', t.terms_id);
+            var $b = $('<b>').text(t.title);
+            if (t.is_default) $b.append($('<span class="qtt-badge">').text('Default'));
+            $it.append($b).append($('<small>').text(t.branch_name));
+            if (String(activeId || $('#qtt_id').val()) === String(t.terms_id)) $it.addClass('active');
+            $w.append($it);
+        });
+    }
+    function fillTermsBranches(selected) {
+        var $b = $('#qtt_branch').empty().append($('<option>').val('').text('All Branch'));
+        $('#id_branchs option').each(function () { $b.append($('<option>').val(this.value).text($(this).text())); });
+        $b.val(selected ? String(selected) : '');
+    }
+    function termsForm(t) {
+        $('#qtt_id').val(t ? t.terms_id : '');
+        $('#qtt_title').val(t ? t.title : '');
+        $('#qtt_text').val(t ? t.terms_text : ($('#id_terms_conditions').val() || ''));
+        $('#qtt_default').prop('checked', t ? !!t.is_default : !termsList.length);
+        fillTermsBranches(t ? t.branch_id : '');
+        $('#qtt_delete').toggle(!!t);
+        renderTermsManager(t ? t.terms_id : '');
+        setTimeout(function () { $('#qtt_title').focus(); }, 50);
+    }
+    function closeTerms() { $('#qtt_ov').removeClass('show'); }
+    $('#id_terms_manage').on('click', function () {
+        if (!$('#id_org').val()) { toastr.warning('Select an organization.'); return; }
+        $('#qtt_ov').addClass('show');
+        termsForm(termsById($('#id_terms_tpl').val()) || null);
+    });
+    $('#qtt_close').on('click', closeTerms);
+    $('#qtt_ov').on('click', function (e) { if (e.target === this) closeTerms(); });
+    $(document).on('keydown', function (e) { if (e.key === 'Escape' && $('#qtt_ov').hasClass('show')) closeTerms(); });
+    $('#qtt_new').on('click', function () { termsForm(null); });
+    $('#qtt_items').on('click', '.qtt-item', function () { termsForm(termsById($(this).data('id'))); });
+
+    $('#qtt_save').on('click', function () {
+        var title = $.trim($('#qtt_title').val()), text = $.trim($('#qtt_text').val());
+        if (!title) { toastr.warning('Title din.'); $('#qtt_title').focus(); return; }
+        if (!text) { toastr.warning('Terms likhun.'); $('#qtt_text').focus(); return; }
+        var $btn = $(this).prop('disabled', true);
+        $.ajax({
+            url: '/quotation_terms_save/', method: 'POST', headers: { 'X-CSRFToken': CSRF },
+            data: { terms_id: $('#qtt_id').val(), org_id: $('#id_org').val(), branch_id: $('#qtt_branch').val(),
+                    title: title, terms_text: text, is_default: $('#qtt_default').is(':checked') ? '1' : '0' }
+        }).done(function (r) {
+            if (r.status !== 'success') { toastr.error(r.msg || 'Save failed.'); return; }
+            toastr.success(r.msg);
+            loadTerms(false).done(function () {
+                var t = termsById(r.terms_id);
+                if (t) {
+                    // ei terms form e boshano
+                    $('#id_terms_conditions').val(t.terms_text);
+                    $('#id_terms_tpl').val(String(t.terms_id));
+                    termsTouched = true;
+                    termsForm(t);
+                } else {
+                    // onno branch er jonno save hoyeche, ei branch e dekhabe na
+                    termsForm(null);
+                }
+            });
+        }).fail(function (xhr) {
+            toastr.error((xhr.responseJSON && xhr.responseJSON.msg) || 'Save failed.');
+        }).always(function () { $btn.prop('disabled', false); });
+    });
+
+    $('#qtt_delete').on('click', function () {
+        var id = $('#qtt_id').val();
+        var t = termsById(id);
+        if (!t) return;
+        var $btn = $(this);
+        if ($btn.data('confirm') !== id) {
+            // dialog chara 2 click confirm
+            $btn.data('confirm', id).html("<i class='bx bx-trash'></i> Click again to delete");
+            setTimeout(function () { $btn.data('confirm', '').html("<i class='bx bx-trash'></i> Delete"); }, 3000);
+            return;
+        }
+        $btn.data('confirm', '').html("<i class='bx bx-trash'></i> Delete");
+        $.ajax({ url: '/quotation_terms_delete/', method: 'POST', headers: { 'X-CSRFToken': CSRF }, data: { terms_id: id } })
+            .done(function (r) {
+                if (r.status !== 'success') { toastr.error(r.msg || 'Delete failed.'); return; }
+                toastr.success(r.msg);
+                loadTerms(false).done(function () { termsForm(null); });
+            })
+            .fail(function (xhr) { toastr.error((xhr.responseJSON && xhr.responseJSON.msg) || 'Delete failed.'); });
+    });
+
+    // ---------- reset ----------
+    $('#id_reset_btn').on('click', function () {
+        if (EDIT) { navigateTo('/quotation/?id=' + EDIT.quotation_id); return; }
+        navigateTo('/quotation/');
+    });
+
+    // ---------- init ----------
+    function init() {
+        if (EDIT) {
+            $('#id_org').val(String(EDIT.org_id));
+            loadSuppliers();
+            $.when(loadBranches(EDIT.branch_id), loadUoms()).always(function () {
+                EDIT.__loaded = true;
+                $('#id_quotation_date').val(EDIT.quotation_date);
+                $('#id_valid_until').val(EDIT.valid_until);
+                $('#id_status').val(EDIT.status);
+                if (EDIT.reg_id) {
+                    $('#id_reg_id').val(EDIT.reg_id);
+                    $('#id_reg_chip_text').text(EDIT.customer_name);
+                    $('#id_reg_chip').css('display', 'inline-flex');
+                }
+                ['customer_name', 'company_name', 'attention_to', 'mobile_number', 'email', 'address', 'subject',
+                 'reference_no', 'terms_conditions', 'remarks', 'gross_dis_amt', 'vat_tax_per', 'other_charge_name', 'other_charge_amt']
+                    .forEach(function (k) { $('#id_' + k).val(EDIT[k]); });
+                (EDIT.items || []).forEach(function (it) { addRow(it, { silent: true }); });
+                recalc();
+                termsTouched = true;
+                loadTerms(false);
+            });
+        } else {
+            $('#id_valid_until').val(ymd(addDays(new Date(), 15)));
+            $('#id_terms_conditions').val(DEFAULT_TERMS);
+            loadBranches();
+            loadUoms();
+            loadSuppliers();
+            setTimeout(function () { $('#id_customer_name').focus(); }, 300);
+        }
+    }
+    init();
+
+    // loader hide (same as other pages)
+    window.addEventListener('load', function () {
+        var l = document.querySelector('.loader-body');
+        if (l) l.style.display = 'none';
+    });
+})(jQuery);
+</script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'finance_accounts/base.html' %}
+{% block fa_branch_pick %}{% endblock %}
+{% block fa_body %}
+<div class="fa-card">
+  <details class="fa-more"><summary><i class="bx bx-plus-circle"></i> Add an account (rarely needed)</summary>
+  <form method="post" class="row g-3 align-items-end mt-1">{% csrf_token %}<input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="action" value="add">
+    <div class="col-md-4"><label class="fa-lbl">Under group</label><select name="parent" class="form-select">{% for g in groups %}<option value="{{ g.pk }}">{{ g.code }} {{ g.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="fa-lbl">Code</label><input name="code" class="form-control" required></div>
+    <div class="col-md-3"><label class="fa-lbl">Name</label><input name="name" class="form-control" required></div>
+    <div class="col-md-2"><label class="fa-lbl">Type</label><select name="is_group" class="form-select"><option value="0">Account</option><option value="1">Group</option></select></div>
+    <div class="col-md-1"><button class="fa-btn pri">Add</button></div>
+  </form></details>
+  <p class="fa-muted mt-2 mb-0">Accounts marked "auto" are filled by the software from billing. Each expense head and each bank gets its own account the first time it is used.</p>
+</div>
+<div class="fa-card fa-dt" data-none="Nothing found">
+  {% with ph='Search code or name' %}{% include 'finance_accounts/_dtbar.html' %}{% endwith %}
+  <div class="table-responsive"><table class="fa-table"><thead><tr><th>Code</th><th>Name</th><th>Kind</th><th>Filled</th><th></th></tr></thead>
+  <tbody data-rows>{% for a in accts %}<tr class="r {% if a.is_group %}grp{% endif %}"><td>{{ a.code }}</td><td style="padding-left:calc(.7rem + {{ a.depth }} * 1.2rem)">{{ a.name }}</td><td>{{ a.get_nature_display }}</td><td>{% if a.system_key and not a.is_group %}<span class="fa-tag ok">auto</span>{% elif a.is_group %}<span class="fa-muted">group</span>{% else %}<span class="fa-tag">manual</span>{% endif %}</td>
+  <td class="num">{% if not a.is_group %}<a href="{% url 'fa_report' 'ledger' %}?org={{ sc.org_id }}&acct={{ a.pk }}">Ledger</a>{% endif %}</td></tr>{% endfor %}
+  <tr class="none"><td colspan="5" class="empty">Nothing found</td></tr></tbody></table></div>
+  {% include 'finance_accounts/_dtfoot.html' %}
+</div>
+{% endblock %}

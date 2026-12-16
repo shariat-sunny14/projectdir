@@ -1,0 +1,659 @@
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<title>Ledger Account Summary Report</title>
+<!--========== CSS ==========-->
+<!--========== Bootstrap link ==========-->
+<link rel="stylesheet" href="{% static 'assets/bootstrap-5.0.2/dist/css/bootstrap.min.css' %}">
+<!-- datatable -->
+<link rel="stylesheet" href="{% static 'assets/DataTables_1.13.6/css/dataTables.dataTables.min.css' %}">
+<link rel="stylesheet" href="{% static 'assets/DataTables_1.13.6/css/dataTables.bootstrap5.css' %}">
+<!-- ajax googleapis libs jquery -->
+<script src="{% static 'assets/ajax_googleapis_2.1.1/js/ajax.googleapis.jquery.min.js' %}"></script>
+<!-- Barcode CDN -->
+<script src="{% static 'assets/jsbarcode.3.8.0/js/JsBarcode.all.min.js' %}"></script>
+<!--  -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<link rel="stylesheet" href="{% static 'purchase_order/css/purchase_order.css' %}">
+<link rel="stylesheet" href="{% static 'reg_client_reports/css/reg_reports.css' %}">
+<script src="{% static 'reg_client_reports/js/reg_reports.js' %}"></script>
+<link rel="stylesheet" href="{% static 'supplier_ledger_report/css/supplier_ledger.css' %}">
+{% endblock %}
+<!-- TBOX branded loader (replaces the old blue spinner) -->
+{% include "loader_service/tbox_loader.html" %}
+<style>
+    tbody,
+    td,
+    tfoot,
+    th,
+    thead,
+    tr {
+        border-width: 1;
+        border: 1px solid;
+    }
+
+    tr:nth-child(even) {
+        background: None !important;
+    }
+
+    hr {
+        margin: 0.3rem 0;
+        color: inherit;
+        background-color: currentColor;
+        border: 0;
+        opacity: .25;
+    }
+
+    .com-name {
+        font-size: 1.3rem;
+        margin-bottom: 5px;
+        font-family: cursive;
+        font-weight: bold;
+    }
+
+    .com-address {
+        margin-top: 10px;
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .com-address-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .com-address-name {
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .email-address-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .website-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .website-name {
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .com-hotline {
+        margin-top: 10px;
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .com-hotline-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .com-hotline-name {
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .com-fax-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .com-fax-name {
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .software-woner-title {
+        font-size: 9px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .printed-by-title {
+        font-size: 9px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .printed-on-title {
+        font-size: 9px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .printed-page-title {
+        font-size: 9px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .software-woner-name {
+        font-size: 8.5px;
+        font-family: serif;
+    }
+
+    .printed-by-name {
+        font-size: 8.5px;
+        font-family: serif;
+    }
+
+    .printed-on-date {
+        font-size: 8.5px;
+        font-family: serif;
+    }
+
+    .printed-page-no {
+        font-size: 8.5px;
+        font-family: serif;
+    }
+
+    .mul-items-othrs {
+        text-align: center;
+        font-size: 10px;
+    }
+
+    .mul-items-names {
+        text-align: left;
+        font-size: 10px;
+    }
+
+    .receipt-name {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 10rem;
+        height: 25px;
+        border: 1px solid #c5c1c1;
+        border-radius: 20px;
+        margin-top: 1rem;
+        margin-bottom: 0.5rem;
+        font-size: 15px;
+        font-weight: bolder;
+    }
+
+    .invoice_id {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .barcodeImg {
+        position: absolute;
+        top: 5rem;
+        right: 2rem;
+        display: flex;
+        margin-top: 4px;
+        margin-left: 21px;
+    }
+
+    .rec-type {
+        display: flex;
+        margin-top: -15px;
+    }
+
+    /* .rec-align {
+        font-size: 9px;
+        margin-top: 2px;
+    } */
+
+    .receipt-logo {
+        position: relative;
+        display: flex;
+        justify-content: left;
+        align-items: center;
+        text-align: left;
+        width: 5%;
+        border-radius: 50%;
+    }
+
+    .receipt-img {
+        position: absolute;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        top: -8px;
+        left: -6px;
+    }
+
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .com-receipt-logo {
+        position: absolute;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        top: 0rem;
+        left: 3rem;
+    }
+
+    .paid-due-status {
+        width: 56%;
+        display: flex;
+        align-items: stretch;
+        text-align: center;
+        flex-wrap: nowrap;
+        flex-direction: column;
+        justify-content: center;
+        background: #9b99998a;
+        font-weight: bolder;
+        border-bottom: 3px solid #8d8a8a;
+        border-right: 3px solid #8d8a8a;
+    }
+
+    .status-DP {
+        text-align: center;
+        font-size: 11px;
+        display: flex;
+        justify-content: center;
+        border-style: hidden !important;
+    }
+
+    .sub-title1 {
+        margin-top: -9px;
+        width: 100%;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        text-align: center;
+    }
+
+    .sub-title2 {
+        margin-top: -7px;
+    }
+
+    .sub-title3 {
+        margin-top: -3px;
+    }
+
+    /*tbody, td, tfoot, th, thead, tr {
+        border-width: 0;
+        border: 0;
+        border-color: 0;
+        border-style: solid;
+        border-width: 0;
+    }*/
+    .table {
+        margin-bottom: 0rem;
+    }
+
+    /* loader */
+    .loader {
+        position: absolute;
+        width: 100%;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background-color: #e4e4e4ab;
+        transition: opacity 0.75s, visibility 0.75s;
+        z-index: 3;
+    }
+
+
+    .loader-hidden {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    .loader::after {
+        content: "";
+        width: 75px;
+        height: 75px;
+        border: 15px solid #1a8af3;
+        border-top: 15px solid #81c2ff;
+        border-left: 15px solid #81c2ff;
+        border-radius: 50%;
+        animation: loading 0.75s ease infinite;
+    }
+
+    @keyframes loading {
+        from {
+            transform: rotate(0turn);
+        }
+
+        to {
+            transform: rotate(1turn);
+        }
+    }
+</style>
+<!--========== CONTENTS start==========-->
+{% block body %}
+
+<main>
+    <!-- loader start -->
+    <div class="loader"></div>
+    <!-- loader end -->
+    <section style="margin-top: 1.5rem;">
+        <div class="container-fluid">
+            <div id="outprint">
+                <input type="number" id="reg_id" value="{{ reg_data.reg_id }}" hidden>
+                <input type="number" id="org_id" value="{{ reg_data.org_id.org_id }}" hidden>
+                {% if my_sign %}<img id="rr_my_sign" src="{{ my_sign }}" alt="" hidden>{% endif %}
+                <section>
+                    <table class="table" style="width: 100%; margin-bottom: 0.2rem!important; margin-top: 0.2rem!important;">
+                        {% for org in org_data %}
+                            <tr>
+                                
+                            </tr>
+                            <tr>
+                                <center>
+                                    <label class="com-name">{{ org.org_name }}</label>
+                                </center>
+                                <center class="sub-title1">
+                                    <small>
+                                        <span class="com-address">
+                                            <span class="com-address-title">Address: </span>
+                                            <span class="com-address-name">{{ org.address }}</span>
+                                        </span>
+                                    </small>
+                                </center>
+                                <center class="sub-title2">
+                                    <small>
+                                        <span class="email-address-title">Email: </span>
+                                        <span class="com-address email-address-name">{{ org.email }}</span>
+                                        <span class="website-title">Website: </span>
+                                        <span class="website-name">{{ org.website }}</span>
+                                    </small>
+                                </center>
+                                <center class="sub-title3">
+                                    <small>
+                                        <span class="com-hotline">
+                                            <span class="com-hotline-title">Hotline: </span>
+                                            <span class="com-hotline-name">{{ org.phone }}, {{ org.hotline }}</span>
+                                            <span class="com-fax-title">Fax: </span>
+                                            <span class="com-fax-name">{{ org.fax }}</span>
+                                        </span>
+                                    </small>
+                                </center>
+                            </tr>
+                            <center class="sub-title3" style="margin-top: 0.2rem;">
+                                <small><span class="com-hotline"><span class="com-hotline-title">As on: </span><span>{% now "d-m-Y" %}</span></span></small>
+                            </center>
+                        {% endfor %}
+                    </table>
+                </section>
+            </div>
+        </div>
+    </section>
+    <div class="rr-title">
+        <span>Ledger Account Summary Report</span>
+        <small>Registered Customer Statement</small>
+    </div>
+    <div class="rr-cus">
+        <div><div class="k">Client Name</div><div class="v">{{ reg_data.full_name|default:'-' }}</div></div>
+        <div><div class="k">Client No</div><div class="v">{{ reg_data.customer_no }}</div></div>
+        <div><div class="k">Phone Number</div><div class="v">{{ reg_data.mobile_number|default:'-' }}</div></div>
+        <div><div class="k">Blood Group</div><div class="v">{{ reg_data.blood_group|default:'-' }}</div></div>
+        {% if reg_data.address %}<div class="wide"><div class="k">Address</div><div class="v">{{ reg_data.address }}</div></div>{% endif %}
+    </div>
+    <div class="sl-sum" id="sl_summary">
+        <div><div class="k">Total Debit <em>(Sales / Paid to client)</em></div><div class="v" id="sum_dr">-</div></div>
+        <div><div class="k">Total Credit <em>(Collection / Purchase)</em></div><div class="v" id="sum_cr">-</div></div>
+        <div><div class="k">Transactions <em>(লেনদেন)</em></div><div class="v" id="sum_cnt">-</div></div>
+        <div class="hl"><div class="k">Current Balance <em>(as on today | আজ পর্যন্ত)</em></div><div class="v" id="sum_bal">-</div></div>
+    </div>
+    <div class="sl-note">Dr. = Receivable from client (ক্লায়েন্টের কাছে আমাদের পাওনা) &nbsp;|&nbsp; Cr. = Payable to client (ক্লায়েন্টকে আমাদের দেনা) &nbsp;|&nbsp; Balance = previous balance + Debit − Credit</div>
+    <div id="ownerTrnsHis">
+        <table id="ownerTrnstable" class="rr-table" data-tb-keep>
+            <colgroup>
+                <col style="width:10%"><col style="width:14%"><col>
+                <col style="width:12%"><col style="width:12%"><col style="width:14%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Transaction ID</th>
+                    <th>Particulars</th>
+                    <th>Debit<br><small>(ডেবিট)</small></th>
+                    <th>Credit<br><small>(ক্রেডিট)</small></th>
+                    <th>Balance<br><small>(ব্যালেন্স)</small></th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</main>
+<section style="position: absolute; right: 1rem; text-align: center; top: 0; font-size: 1rem; width: 10%;">
+    <!-- <hr> -->
+    <div class="clear-fix py-3"></div>
+    <!--  -->
+    <div style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: flex-end; align-items: center;">
+        <!-- <div class="d-flex justify-content-end">
+            <button class="btn btn-success bg-gradient border rounded-0 btn-sm me-1 printPOBtn" type="button" id="send_whatsapp" style="width: 9rem;" onclick="sendWhatsApp()">
+                <i class='bx bxs-printer'></i>
+                Send Whats App
+            </button>
+        </div> -->
+        <!--  -->
+        <div class="d-flex justify-content-end">
+            <button class="btn btn-primary bg-gradient border rounded-0 btn-sm me-1 printPOBtn" type="button"
+                onclick="printReceipt()" id="receipt_print">
+                <i class='bx bxs-printer'></i>
+                Print
+            </button>
+        </div>
+    </div>
+    <!--  -->
+</section>
+<!--  -->
+<script>
+    $(document).ready(function () {
+        startLoader();
+
+        var regisID = $('#reg_id').val();
+        var orgID = $('#org_id').val();
+
+        fetchAndDisplayClientsTrns(regisID, orgID);
+
+        function fetchAndDisplayClientsTrns(regisID, orgID) {
+            if (regisID) {
+                $.ajax({
+                    url: "{% url 'get_clients_trans_summary_report' %}",
+                    type: 'GET',
+                    data: {
+                        'reg_id': regisID,
+                        'org_id': orgID,
+                    },
+                    dataType: 'json',
+                    success: function (response) {
+                        function balCell(b) {
+                            b = RR.num(b);
+                            if (Math.abs(b) < 0.005) return '<span class="z">0.00</span>';
+                            return RR.money(Math.abs(b)) + ' <span class="sl-side ' + (b < 0 ? 'cr' : 'dr') + '">' + (b < 0 ? 'Cr.' : 'Dr.') + '</span>';
+                        }
+                        function balText(b) {
+                            b = RR.num(b);
+                            if (Math.abs(b) < 0.005) return '0.00';
+                            return RR.money(Math.abs(b)) + (b < 0 ? ' Cr.' : ' Dr.');
+                        }
+                        var list = Array.isArray(response.combined_data) ? response.combined_data.slice() : [];
+                        // oldest first, so the Balance column runs forward (stable within the same date)
+                        list = list.map(function (t, i) { return { t: t, i: i }; })
+                            .sort(function (a, b) {
+                                var da = String(a.t.trans_date || ''), db = String(b.t.trans_date || '');
+                                return da < db ? -1 : (da > db ? 1 : a.i - b.i);
+                            }).map(function (x) { return x.t; });
+
+                        var totDr = 0, totCr = 0, bal = 0, html = '';
+                        list.forEach(function (t) {
+                            var dr = RR.num(t.op_debit_amt) + RR.num(t.trns_debit_amt);
+                            var cr = RR.num(t.op_credit_amt) + RR.num(t.trns_credit_amt);
+                            totDr += dr; totCr += cr; bal += dr - cr;
+                            html += '<tr>' +
+                                '<td class="c">' + RR.esc(RR.date(t.trans_date)) + '</td>' +
+                                '<td class="c"><span class="rr-doc">' + RR.esc(t.trans_id) + '</span></td>' +
+                                '<td class="l"><span class="rr-head">' + RR.esc(t.ac_head) + '</span>' +
+                                    (t.branch ? '<span class="rr-sub">' + RR.esc(t.branch) + '</span>' : '') + '</td>' +
+                                '<td class="n">' + RR.amt(dr) + '</td>' +
+                                '<td class="n">' + RR.amt(cr) + '</td>' +
+                                '<td class="n b">' + balCell(bal) + '</td>' +
+                                '</tr>';
+                        });
+
+                        if (!list.length) {
+                            html += '<tr><td class="rr-empty" colspan="6">No transaction found | কোনো লেনদেন নেই</td></tr>';
+                        }
+
+                        html += '<tr class="rr-total"><td class="lbl" colspan="3">Total Debit / Credit | মোট ডেবিট / ক্রেডিট</td>' +
+                            '<td class="n">' + RR.amt(totDr) + '</td><td class="n">' + RR.amt(totCr) + '</td><td class="n"></td></tr>';
+                        html += '<tr class="rr-grand"><td class="lbl" colspan="3">Current Balance till today (আজ পর্যন্ত মোট ব্যালেন্স)</td>' +
+                            '<td class="n" colspan="3">' + balText(bal) + '</td></tr>';
+
+                        $('#sum_dr').text(RR.money(totDr));
+                        $('#sum_cr').text(RR.money(totCr));
+                        $('#sum_cnt').text(list.length);
+                        $('#sum_bal').text(balText(bal)).attr('class', 'v ' + (Math.abs(bal) < 0.005 ? '' : (bal < 0 ? 'cr' : 'dr')));
+                        $('#ownerTrnstable tbody').html(html);
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Error fetching credit transactions:', status, error);
+                    },
+                    complete: function () {
+                        setTimeout(function () {
+                            endLoader();
+                        }, 3000);
+                    }
+                });
+            } else {
+                // Clear the table body
+                $('#ownerTrnstable tbody').empty();
+            }
+        }
+    });
+
+    //===============================================================================
+    async function sendWhatsApp() {
+        const { jsPDF } = window.jspdf; // Access jsPDF from the global window object
+        const footerText = 'TBOX, Contact: +8801309-994317,';
+        const now = new Date();
+        const formattedDateTime = now.toLocaleString();
+    
+        const mainElement = document.querySelector('main');
+        console.log('Main Element:', mainElement); // Ensure the main element is correct
+    
+        if (!mainElement) {
+            console.error("Main element not found!");
+            return;
+        }
+    
+        try {
+            // Capture the content of the main element
+            const canvas = await html2canvas(mainElement, {
+                useCORS: true,
+                allowTaint: true,
+                scale: window.devicePixelRatio // Ensure a higher resolution capture
+            });
+    
+            console.log('Canvas:', canvas);
+    
+            // Check if the canvas is valid
+            if (!canvas || !canvas.toDataURL) {
+                throw new Error("Canvas creation failed or is not valid.");
+            }
+    
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF(); // Create a new jsPDF instance
+    
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = pdf.internal.pageSize.getHeight();
+    
+            // Add image to PDF
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, (canvas.height * pdfWidth) / canvas.width);
+    
+            // Add footer content
+            const footerContent = `Software By: ${footerText} - Printed on: ${formattedDateTime}`;
+            pdf.text(footerContent, 10, pdfHeight - 10);
+    
+            const pdfFileName = 'document.pdf';
+            pdf.save(pdfFileName);
+    
+            const whatsappMessage = encodeURIComponent('Here is the document:');
+            const whatsappUrl = `https://web.whatsapp.com/send?text=${whatsappMessage}`;
+            window.open(whatsappUrl, '_blank');
+        } catch (error) {
+            console.error('Error capturing the content:', error);
+        }
+    }
+    //===============================================================================
+
+
+    // printing user's digital signature above "Prepared By" (shared signature row)
+    function addMySign() {
+        const src = $('#rr_my_sign').attr('src');
+        const box = document.querySelector('main .tb-sign > div');
+        if (!src || !box || box.querySelector('.rr-sign-img')) return;
+        const img = document.createElement('img');
+        img.className = 'rr-sign-img';
+        img.src = src;
+        img.alt = '';
+        box.prepend(img);
+    }
+    window.addEventListener('load', addMySign);
+    window.addEventListener('beforeprint', addMySign);
+
+    function printReceipt() {
+        addMySign();
+        const footerText = '@TBOX, Contact: +8801309-994317,';
+        const now = new Date();
+        const formattedDateTime = now.toLocaleString();
+        const pageNumber = 1; // Update this dynamically if needed
+
+        // Append your footer content
+        const footerContent =
+            `<div class="footer">
+                <span class="software-woner-title">Software By: </span>
+                <span class="software-woner-name">${footerText}</span>
+                <span class="printed-by-title">- Printed By: </span>
+                <span class="printed-by-name"></span>
+                <span class="printed-on-title">- Printed on: </span>
+                <span class="printed-on-date">${formattedDateTime}</span>
+                <span class="printed-page-title">- Page </span>
+                <span class="printed-page-no">${pageNumber}</span>
+            </div>`;
+
+        var printContents = document.querySelector('main').innerHTML;
+        var originalContents = document.body.innerHTML;
+
+        // Append footer content to the end of the print contents
+        printContents += footerContent;
+
+        document.body.innerHTML = printContents;
+        window.print();
+        document.body.innerHTML = originalContents;
+    }
+
+    // loader start
+    function startLoader() {
+        const loader = document.querySelector(".loader");
+        loader.classList.remove("loader-hidden");
+    }
+    
+    function endLoader() {
+        const loader = document.querySelector(".loader");
+        loader.classList.remove("loader-hidden");
+        setTimeout(() => {
+            loader.classList.add("loader-hidden");
+        }, 500);
+    }
+    //loader end
+</script>
+{% endblock %}
+{% include 'report_print/assets.html' %}

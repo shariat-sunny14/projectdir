@@ -1,0 +1,66 @@
+{% load static %}
+<div class="col-sm-12">
+    <div class="card main-card">
+        <div class="card-body">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; margin-bottom:.6rem; font-size:.85rem;">
+                <div>
+                    <strong>{{ org.org_name }}</strong><br>
+                    {{ service_month|title }}-{{ service_year }}
+                </div>
+                {% if st %}
+                <div style="text-align:right;">
+                    Charge: <strong>{{ st.amt }}</strong> &nbsp;|&nbsp;
+                    Paid: <strong style="color:#15803d;">{{ st.paid }}</strong> &nbsp;|&nbsp;
+                    Due: <strong style="color:{% if st.due %}#c2410c{% else %}#15803d{% endif %};">{{ st.due }}</strong><br>
+                    {% if st.status == 'paid' %}<span class="sc-badge paid">Fully Paid</span>
+                    {% elif st.status == 'partial' %}<span class="sc-badge partial">Partial</span>
+                    {% else %}<span class="sc-badge due">Due</span>{% endif %}
+                </div>
+                {% endif %}
+            </div>
+            <table class="table table-sm table-striped" style="font-size:.8rem; text-align:center;">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Service ID</th>
+                        <th>Date</th>
+                        <th>Paid</th>
+                        <th>Trans. Id</th>
+                        <th>Reference</th>
+                        <th>Entry By</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in history %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ h.obj.service_id }}</td>
+                        <td>{{ h.obj.creater_date|date:"Y-m-d" }}</td>
+                        <td>{{ h.paid }}</td>
+                        <td>{{ h.obj.payment_trans_id|default:"" }}</td>
+                        <td>{{ h.obj.reference|default:"" }}</td>
+                        <td>{{ h.creator_name|default:"" }}</td>
+                        <td>
+                            {% if h.obj.is_approved %}
+                            <span class="sc-badge approved" title="{{ h.approved_by|default:'' }} {{ h.obj.approved_on|date:'Y-m-d h:i A' }}">Approved</span>
+                            {% else %}
+                            <span class="sc-badge passing">Passing</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-info receipt-btn" style="color:#fff; padding:.1rem .45rem;" data-service_id="{{ h.obj.service_id }}" title="Receipt print"><i class='bx bx-printer'></i></button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="9">Kono payment nai.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div style="text-align:right;">
+                <button type="button" class="btn btn-success btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>

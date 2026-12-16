@@ -1,0 +1,137 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:var(--tbc-132a27, #132a27); --bg:var(--tbc-f5fbfa, #f5fbfa); --surface:#FFFFFF;
+    --border:var(--tbc-e4f0ee, #e4f0ee); --border-soft:var(--tbc-eef6f5, #eef6f5);
+    --muted:#6B7280; --muted-2:#9198A6;
+    --accent:var(--tbc-0e8f76, #0e8f76); --accent-deep:var(--tbc-0a6f5a, #0a6f5a); --accent-soft:var(--tbc-e3f4ef, #e3f4ef);
+    --gold:#B9924A; --gold-soft:#F8F0DE;
+    --danger:#C1443B; --danger-soft:#FBEAE8;
+    --radius-lg:16px; --radius-md:12px; --radius-sm:8px;
+    --shadow-card:0 1px 2px rgba(var(--tbc-rgb-132a27, 19, 42, 39), .04), 0 10px 26px -14px rgba(var(--tbc-rgb-132a27, 19, 42, 39), .14);
+    --font-display:'Fraunces', Georgia, serif;
+    --font-body:'Inter', -apple-system, sans-serif;
+    --font-mono:'IBM Plex Mono', ui-monospace, monospace;
+  }
+
+  .pkg-shell{ background:var(--bg); padding:28px 24px 60px; font-family:var(--font-body); color:var(--ink); }
+
+  .pkg-topbar{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:22px; }
+  .pkg-eyebrow{ display:inline-block; font-family:var(--font-mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-deep); background:var(--accent-soft); padding:4px 10px; border-radius:999px; margin-bottom:10px; }
+  .pkg-title{ font-family:var(--font-display); font-weight:600; font-size:26px; margin:0; }
+
+  .pkg-btn-primary{ font-family:var(--font-body); font-weight:600; font-size:14px; padding:11px 20px; border-radius:999px; border:none; background:var(--ink); color:#fff; text-decoration:none; display:inline-flex; align-items:center; gap:8px; transition:background .15s ease; }
+  .pkg-btn-primary:hover{ background:var(--accent-deep); color:#fff; }
+
+  .pkg-alert{ border:1px solid var(--border); border-left:4px solid var(--accent); background:var(--surface); border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:14px; font-size:14px; }
+  .pkg-alert.alert-error, .pkg-alert.alert-danger{ border-left-color:var(--danger); }
+
+  .pkg-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); overflow:hidden; }
+
+  .pkg-table{ width:100%; border-collapse:collapse; font-size:14px; }
+  .pkg-table thead th{ text-align:left; font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); background:#fafdfd; padding:13px 18px; border-bottom:1px solid var(--border); font-weight:600; }
+  .pkg-table tbody td{ padding:14px 18px; border-bottom:1px solid var(--border-soft); vertical-align:middle; }
+  .pkg-table tbody tr:last-child td{ border-bottom:none; }
+  .pkg-table tbody tr{ transition:background .12s ease; }
+  .pkg-table tbody tr:hover{ background:#fafefd; }
+
+  .pkg-idx{ font-family:var(--font-mono); color:var(--muted-2); font-size:13px; }
+  .pkg-name{ font-weight:600; color:var(--ink); }
+  .pkg-code{ font-family:var(--font-mono); font-size:12.5px; background:var(--tbc-f4f9f8, #f4f9f8); border:1px solid var(--border); color:var(--ink); padding:3px 9px; border-radius:6px; }
+  .pkg-dash{ color:var(--muted-2); }
+
+  .pkg-count-badge{ font-family:var(--font-mono); font-weight:600; font-size:12.5px; color:var(--accent-deep); background:var(--accent-soft); padding:4px 11px; border-radius:999px; }
+
+  .pkg-status{ display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; padding:4px 11px; border-radius:999px; }
+  .pkg-status .dot{ width:6px; height:6px; border-radius:50%; }
+  .pkg-status.is-active{ background:var(--gold-soft); color:#8A6C2E; }
+  .pkg-status.is-active .dot{ background:var(--gold); }
+  .pkg-status.is-inactive{ background:#F1F2F6; color:var(--muted); }
+  .pkg-status.is-inactive .dot{ background:var(--muted-2); }
+
+  .pkg-actions{ display:flex; gap:6px; flex-wrap:wrap; }
+  .pkg-chip{ font-family:var(--font-body); font-size:12.5px; font-weight:600; padding:6px 12px; border-radius:999px; border:1px solid var(--border); background:var(--tb-card, #fff); color:var(--ink); text-decoration:none; transition:all .15s ease; cursor:pointer; }
+  .pkg-chip:hover{ border-color:var(--accent); color:var(--accent-deep); background:var(--accent-soft); }
+  .pkg-chip.is-danger:hover{ border-color:var(--danger); color:var(--danger); background:var(--danger-soft); }
+
+  .pkg-empty-row{ text-align:center; color:var(--muted); padding:40px 20px; font-size:14px; }
+</style>
+<!--========== from js file ==========-->
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<div class="pkg-shell">
+    <div class="pkg-topbar">
+        <div>
+            <span class="pkg-eyebrow">Package Setup</span>
+            <h4 class="pkg-title">প্যাকেজ লিস্ট (Package List)</h4>
+        </div>
+        <a href="{% url 'package_setup:package_create' %}" class="pkg-btn-primary">
+            <i class="fa fa-plus"></i> নতুন প্যাকেজ
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="pkg-alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="pkg-card">
+        <table class="pkg-table" id="packageTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Package No</th>
+                    <th>Package Name</th>
+                    <th>Package Code</th>
+                    <th>Total Features</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for package in packages %}
+                <tr>
+                    <td class="pkg-idx">{{ forloop.counter }}</td>
+                    <td>{% if package.package_no %}<span class="pkg-code">{{ package.package_no }}</span>{% else %}<span class="pkg-dash">—</span>{% endif %}</td>
+                    <td class="pkg-name">{{ package.package_name }}</td>
+                    <td>{% if package.package_code %}<span class="pkg-code">{{ package.package_code }}</span>{% else %}<span class="pkg-dash">—</span>{% endif %}</td>
+                    <td><span class="pkg-count-badge">{{ package.package_id2package_feature.count }}</span></td>
+                    <td>
+                        {% if package.is_active %}
+                            <span class="pkg-status is-active"><span class="dot"></span>Active</span>
+                        {% else %}
+                            <span class="pkg-status is-inactive"><span class="dot"></span>Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="pkg-actions">
+                            <a href="{% url 'package_setup:package_detail' package.package_id %}" class="pkg-chip">View</a>
+                            <a href="{% url 'package_setup:package_edit' package.package_id %}" class="pkg-chip">Edit</a>
+                            <a href="{% url 'package_setup:package_toggle_status' package.package_id %}" class="pkg-chip">
+                                {% if package.is_active %}Deactivate{% else %}Activate{% endif %}
+                            </a>
+                            <a href="{% url 'package_setup:package_delete' package.package_id %}"
+                               class="pkg-chip is-danger"
+                               onclick="return confirm('আপনি কি নিশ্চিত এই প্যাকেজ ডিলিট করতে চান?');">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="pkg-empty-row">কোনো প্যাকেজ পাওয়া যায়নি</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

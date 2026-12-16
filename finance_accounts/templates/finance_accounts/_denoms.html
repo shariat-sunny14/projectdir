@@ -1,0 +1,8 @@
+<div class="fa-denoms">
+  {% for d in denoms %}<div><label class="fa-muted">Tk {{ d }} x</label><input type="number" min="0" step="1" name="n_{{ d }}" class="form-control form-control-sm fa-den" data-den="{{ d }}" value="0"></div>{% endfor %}
+</div>
+<div class="mt-2">Counted: <b id="fa_counted">0.00</b>{% if expected != None %} &nbsp; Expected: <b>{{ expected|floatformat:2 }}</b> &nbsp; Difference: <b id="fa_diff" data-exp="{{ expected|stringformat:'s' }}">0.00</b>{% endif %}</div>
+<script>
+(function(){function upd(){var t=0;document.querySelectorAll('.fa-den').forEach(function(i){t+=(parseInt(i.value||0,10)||0)*parseInt(i.dataset.den,10)});document.getElementById('fa_counted').textContent=t.toFixed(2);var d=document.getElementById('fa_diff');if(d){var x=t-parseFloat(d.dataset.exp||0);d.textContent=x.toFixed(2);d.className=x<0?'fa-diff-neg':(x>0?'fa-diff-pos':'')}}
+document.querySelectorAll('.fa-den').forEach(function(i){i.addEventListener('input',upd)});upd();})();
+</script>

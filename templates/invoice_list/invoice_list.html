@@ -1,0 +1,747 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'invoice_list_style/css/invoice_list_style.css' %}">
+{% include 'report_print/pdf_assets.html' %}
+<!--========== from User setup js file ==========-->
+<script src="{% static 'invoice_list_style/js/invoice_list_js.js' %}"></script>
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<!-- loader start -->
+<div class="loader"></div>
+<!-- loader end -->
+<main>
+    <!-- ===================== Invoice List · premium skin (visual only) ===================== -->
+    <style>
+        .block_body .invl { --invl-r: 16px; font-family: var(--tb-font, 'Plus Jakarta Sans', system-ui, sans-serif); color: var(--tb-text, #33433f); }
+        .block_body .invl * { box-sizing: border-box; }
+
+        /* ---------- hero header ---------- */
+        .block_body .invl-hero {
+            position: relative; overflow: hidden;
+            display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+            background: radial-gradient(120% 140% at 100% 0%, rgba(20,163,148,.10) 0%, rgba(20,163,148,0) 55%), #fff;
+            border: 1px solid var(--tb-line, #dfe9e6); border-radius: var(--invl-r);
+            box-shadow: 0 1px 2px rgba(16,32,29,.04), 0 10px 30px -12px rgba(16,60,54,.16);
+            padding: 18px 22px; margin: 4px 0 14px;
+        }
+        .block_body .invl-hero::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--tb-stripe, linear-gradient(90deg,#0f766e,#14a394 45%,#7cc8b8 75%,#e8a33d)); }
+        .block_body .invl-title { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .block_body .invl-title__icon {
+            flex: 0 0 auto; width: 52px; height: 52px; border-radius: 15px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 26px; color: #fff;
+            background: linear-gradient(145deg, #14a394 0%, #0f766e 60%, #0b5a54 100%);
+            box-shadow: 0 10px 22px -6px rgba(15,118,110,.55), inset 0 1px 0 rgba(255,255,255,.25);
+        }
+        .block_body .invl-eyebrow { display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--tb-primary, #0f766e); background: var(--tb-primary-50, #effaf7); border: 1px solid var(--tb-primary-100, #e0f2ee); padding: 2px 9px; border-radius: 999px; margin-bottom: 5px; }
+        .block_body .invl-title h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--tb-ink, #10201d); line-height: 1.15; }
+        .block_body .invl-title p { margin: 3px 0 0; font-size: 13px; color: var(--tb-muted, #6b7c78); }
+
+        /* ---------- header action buttons ---------- */
+        .block_body .invl-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .block_body .invl-actions .invl-btn {
+            position: relative; display: inline-flex; align-items: center; gap: 8px;
+            height: 42px !important; padding: 0 18px 0 8px !important; margin: 0 !important;
+            border-radius: 12px !important; border: 1px solid transparent !important;
+            font-size: 13.5px !important; font-weight: 700 !important; letter-spacing: .01em; line-height: 1 !important;
+            white-space: nowrap; cursor: pointer;
+            transition: transform .15s ease, box-shadow .2s ease, filter .2s ease, background .2s ease !important;
+        }
+        .block_body .invl-actions .invl-btn i {
+            width: 28px; height: 28px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
+            font-size: 17px; background: rgba(255,255,255,.2);
+        }
+        .block_body .invl-actions .invl-btn:hover { transform: translateY(-2px); }
+        .block_body .invl-actions .invl-btn:active { transform: translateY(0); }
+        .block_body .invl-actions .invl-btn:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(20,163,148,.30) !important; }
+        .block_body .invl-actions .invl-btn kbd { display: none; }
+
+        .block_body .invl-actions .invl-btn--billing {
+            color: #fff !important;
+            background: linear-gradient(180deg, #149a8c 0%, #0f766e 100%) !important;
+            box-shadow: 0 8px 18px -6px rgba(15,118,110,.6), inset 0 1px 0 rgba(255,255,255,.22) !important;
+        }
+        .block_body .invl-actions .invl-btn--billing:hover { box-shadow: 0 12px 24px -8px rgba(15,118,110,.7), inset 0 1px 0 rgba(255,255,255,.22) !important; filter: brightness(1.04); }
+
+        .block_body .invl-actions .invl-btn--preview {
+            color: #fff !important;
+            background: linear-gradient(180deg, #f4b955 0%, #e3961f 100%) !important;
+            box-shadow: 0 8px 18px -6px rgba(227,150,31,.6), inset 0 1px 0 rgba(255,255,255,.28) !important;
+        }
+        .block_body .invl-actions .invl-btn--preview:hover { box-shadow: 0 12px 24px -8px rgba(227,150,31,.7), inset 0 1px 0 rgba(255,255,255,.28) !important; filter: brightness(1.03); }
+
+        .block_body .invl-actions .invl-btn--print {
+            color: var(--tb-primary-700, #0b5a54) !important;
+            background: #fff !important;
+            border-color: var(--tb-primary-200, #c5e6df) !important;
+            box-shadow: 0 1px 2px rgba(16,32,29,.06) !important;
+        }
+        .block_body .invl-actions .invl-btn--print i { background: var(--tb-primary-50, #effaf7); color: var(--tb-primary, #0f766e); }
+        .block_body .invl-actions .invl-btn--print:hover { background: var(--tb-primary-50, #effaf7) !important; border-color: var(--tb-primary-400, #14a394) !important; box-shadow: 0 10px 20px -10px rgba(15,118,110,.45) !important; }
+
+        /* ---------- filter card ---------- */
+        .block_body .invl-card {
+            background: #fff; border: 1px solid var(--tb-line, #dfe9e6); border-radius: var(--invl-r);
+            box-shadow: 0 1px 2px rgba(16,32,29,.04), 0 6px 22px rgba(16,60,54,.05);
+        }
+        .block_body .invl-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 14px 18px 16px; margin-bottom: 14px; }
+        .block_body .invl-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .block_body .invl-field > label { margin: 0; padding: 0; font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--tb-muted, #6b7c78); }
+        .block_body .invl-control { position: relative; }
+        .block_body .invl-control > i.invl-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 17px; color: var(--tb-primary, #0f766e); pointer-events: none; z-index: 3; }
+        .block_body .invl-control .form-control.item_inputbox {
+            height: 40px; padding: 0 12px 0 38px !important; font-size: 13px !important; font-weight: 600; color: var(--tb-ink, #10201d);
+            border: 1px solid var(--tb-line, #dfe9e6) !important; border-radius: 11px !important; background-color: #fbfdfc !important;
+            box-shadow: none !important; transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+        }
+        .block_body .invl-control input.form-control.item_inputbox.datepicker { padding-left: 14px !important; padding-right: 2.4rem !important; background-position: right 12px center !important; cursor: pointer; }
+        .block_body .invl-control select.form-control.item_inputbox {
+            appearance: none; -webkit-appearance: none; padding-right: 34px !important; cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+            background-repeat: no-repeat !important; background-position: right 12px center !important;
+        }
+        .block_body .invl-control .form-control.item_inputbox:hover { border-color: var(--tb-primary-200, #c5e6df) !important; }
+        .block_body .invl-control .form-control.item_inputbox:focus { border-color: var(--tb-primary-400, #14a394) !important; background-color: #fff !important; box-shadow: 0 0 0 3px rgba(20,163,148,.16) !important; }
+
+        /* ---------- table card + toolbar ---------- */
+        .block_body .invl-table-card { padding: 0; overflow: hidden; margin-bottom: 1rem; }
+        .block_body .invl-toolbar {
+            display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+            padding: 14px 18px; border-bottom: 1px solid var(--tb-line-soft, #edf3f1);
+            background: linear-gradient(180deg, #fbfdfc 0%, #fff 100%);
+        }
+        .block_body .invl-toolbar__title { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; color: var(--tb-ink, #10201d); }
+        .block_body .invl-toolbar__title i { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; color: var(--tb-primary, #0f766e); background: var(--tb-primary-50, #effaf7); border: 1px solid var(--tb-primary-100, #e0f2ee); }
+        .block_body .invl-toolbar__title small { display: block; font-size: 11.5px; font-weight: 500; color: var(--tb-muted, #6b7c78); }
+        .block_body .invl-search { display: flex; align-items: center; gap: 0; height: 42px; padding: 4px; border: 1px solid var(--tb-line, #dfe9e6); border-radius: 13px; background: #fff; box-shadow: 0 1px 2px rgba(16,32,29,.05); transition: border-color .15s ease, box-shadow .15s ease; }
+        .block_body .invl-search:focus-within { border-color: var(--tb-primary-400, #14a394); box-shadow: 0 0 0 3px rgba(20,163,148,.16); }
+        .block_body .invl-search > i { font-size: 18px; color: var(--tb-muted, #6b7c78); padding: 0 6px 0 10px; }
+        .block_body .invl-search #id_search_phone_no {
+            width: 22rem; max-width: 52vw; height: 32px; border: 0 !important; outline: 0; box-shadow: none !important; background: transparent !important;
+            padding: 0 8px !important; font-size: 13px !important; color: var(--tb-ink, #10201d);
+        }
+        .block_body .invl-search #id_searchPhoneBtn {
+            display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 16px !important; margin: 0 !important;
+            border-radius: 10px !important; font-size: 13px !important; font-weight: 700 !important; line-height: 1 !important;
+            color: #fff !important; border: 0 !important;
+            background: linear-gradient(180deg, #149a8c 0%, #0f766e 100%) !important;
+            box-shadow: 0 6px 14px -6px rgba(15,118,110,.65) !important;
+        }
+        .block_body .invl-search #id_searchPhoneBtn:hover { filter: brightness(1.06); }
+        .block_body .invl-search #id_searchPhoneBtn i { font-size: 15px; }
+
+        .block_body .invl .table-body { width: 100% !important; margin: 0 !important; padding: 12px 14px 6px; }
+
+        /* DataTables controls */
+        .block_body .invl .dataTables_wrapper .dataTables_length,
+        .block_body .invl .dataTables_wrapper .dataTables_filter,
+        .block_body .invl .dataTables_wrapper .dataTables_info,
+        .block_body .invl .dataTables_wrapper .dataTables_paginate { margin-left: 0 !important; font-size: 12.5px !important; color: var(--tb-muted, #6b7c78) !important; }
+        .block_body .invl div.dataTables_wrapper div.dataTables_filter { margin-right: 0 !important; }
+        .block_body .invl .dataTables_wrapper .dataTables_length select { width: auto !important; min-width: 64px; height: 34px; margin: 0 6px 10px !important; border-radius: 10px !important; border: 1px solid var(--tb-line, #dfe9e6) !important; font-weight: 600; }
+        .block_body .invl .dataTables_wrapper .dataTables_filter input { height: 34px; min-width: 220px; margin-left: 8px !important; border-radius: 10px !important; border: 1px solid var(--tb-line, #dfe9e6) !important; }
+
+        /* table */
+        .block_body .invl table.table { border: 0 !important; margin: 0 !important; font-variant-numeric: tabular-nums; }
+        .block_body .invl .dataTables_scroll { border: 1px solid var(--tb-line, #dfe9e6); border-radius: 12px; overflow: hidden; }
+        .block_body .invl .dataTables_scrollBody table { border-bottom: 0 !important; }
+        .block_body .invl thead.table-header,
+        .block_body .invl thead.table-header tr,
+        .block_body .invl .dataTables_scrollHead thead tr { background: linear-gradient(180deg, var(--tb-primary-50, #effaf7) 0%, #e6f5f1 100%) !important; }
+        .block_body .invl thead.table-header th,
+        .block_body .invl .dataTables_scrollHead thead th {
+            background: transparent !important; color: var(--tb-primary-700, #0b5a54) !important;
+            font-size: 10.5px !important; font-weight: 800 !important; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+            padding: 11px 10px !important; border-bottom: 1px solid var(--tb-primary-200, #c5e6df) !important;
+        }
+        .block_body .invl tbody.table-body-row td,
+        .block_body .invl table.dataTable tbody td {
+            font-size: 12.5px !important; color: var(--tb-text, #33433f); padding: 9px 10px !important;
+            border-bottom: 1px solid var(--tb-line-soft, #edf3f1) !important; border-style: solid !important; border-width: 0 0 1px 0 !important;
+            vertical-align: middle !important;
+        }
+        .block_body .invl .table-striped tbody tr:nth-child(odd) { background-color: #fff !important; }
+        .block_body .invl .table-striped tbody tr:nth-child(even) { background-color: #f8fbfa !important; }
+        .block_body .invl .table-striped > tbody > tr > * { --bs-table-accent-bg: transparent !important; box-shadow: none !important; }
+        .block_body .invl table.dataTable tbody tr { transition: background-color .12s ease; }
+        .block_body .invl table.dataTable tbody tr:hover { background-color: #eef8f5 !important; }
+        .block_body .invl table.dataTable tbody td:nth-child(3) { font-family: var(--tb-mono, ui-monospace, monospace); font-weight: 500; color: #64748b; }
+        .block_body .invl table.dataTable tbody td:nth-child(4) { font-family: var(--tb-mono, ui-monospace, monospace); font-weight: 500; color: var(--tb-primary-700, #0b5a54); }
+        .block_body .invl table.dataTable tbody td:nth-child(5) { font-weight: 600; color: var(--tb-ink, #10201d); }
+        .block_body .invl table.dataTable tbody td:nth-child(12) { font-weight: 700; color: var(--tb-ink, #10201d); }
+        .block_body .invl table.dataTable tbody td:nth-child(13) { color: #0f8a5f; font-weight: 600; }
+        .block_body .invl table.dataTable tbody td:nth-child(15) { color: var(--tb-ink, #10201d); font-weight: 700; }
+        /* hidden sizing header that DataTables keeps inside the scroll body */
+        .block_body .invl .dataTables_scrollBody thead tr { background: transparent !important; }
+        .block_body .invl .dataTables_scrollBody thead th { padding-top: 0 !important; padding-bottom: 0 !important; border: 0 !important; height: 0 !important; line-height: 0 !important; }
+        .block_body .invl .dataTables_wrapper .dataTables_filter label,
+        .block_body .invl .dataTables_wrapper .dataTables_length label { display: inline-flex; align-items: center; white-space: nowrap; margin-bottom: 10px; }
+        .block_body .invl .dataTables_wrapper .dataTables_filter input,
+        .block_body .invl .dataTables_wrapper .dataTables_length select { margin-bottom: 0 !important; }
+        .block_body .invl td.dataTables_empty { padding: 34px 10px !important; color: var(--tb-muted, #6b7c78) !important; font-size: 13px !important; background: #fff !important; }
+
+        .block_body .invl .view-data.btn {
+            width: 32px; height: 30px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 9px !important; font-size: 16px !important;
+            color: var(--tb-primary, #0f766e) !important; background: var(--tb-primary-50, #effaf7) !important; border: 1px solid var(--tb-primary-200, #c5e6df) !important; box-shadow: none !important;
+        }
+        .block_body .invl .view-data.btn:hover { color: #fff !important; background: var(--tb-primary, #0f766e) !important; border-color: var(--tb-primary, #0f766e) !important; }
+
+        /* pagination */
+        .block_body .invl .dataTables_wrapper .dataTables_paginate { padding-top: 12px !important; margin-right: 0 !important; }
+        .block_body .invl .dataTables_wrapper .dataTables_info { padding-top: 16px !important; }
+        .block_body .invl .dataTables_wrapper .dataTables_paginate .paginate_button { border-radius: 9px !important; min-width: 34px; margin: 0 2px; }
+
+        /* Options column stays fixed at the right edge while the table scrolls sideways */
+        .block_body .invl table.dataTable thead th:last-child,
+        .block_body .invl .dataTables_scrollHead thead th:last-child,
+        .block_body .invl table.dataTable tbody td:last-child:not(.dataTables_empty) {
+            position: sticky; right: 0; z-index: 2;
+            border-left: 1px solid var(--tb-primary-200, #c5e6df) !important;
+            box-shadow: -8px 0 10px -8px rgba(15, 60, 54, .28) !important;
+        }
+        .block_body .invl thead.table-header th:last-child,
+        .block_body .invl .dataTables_scrollHead thead th:last-child { background: #e6f5f1 !important; z-index: 3; }
+        .block_body .invl .table-striped tbody tr:nth-child(odd) > td:last-child { background: #fff !important; }
+        .block_body .invl .table-striped tbody tr:nth-child(even) > td:last-child { background: #f8fbfa !important; }
+        .block_body .invl table.dataTable tbody tr:hover > td:last-child { background: #eef8f5 !important; }
+        .block_body .invl .dataTables_scrollBody thead th:last-child { box-shadow: none !important; border: 0 !important; }
+
+        @media (max-width: 1100px) {
+            .block_body .invl-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 640px) {
+            .block_body .invl-filters { grid-template-columns: 1fr; }
+            .block_body .invl-actions { width: 100%; }
+            .block_body .invl-actions .invl-btn { flex: 1 1 auto; justify-content: center; }
+            .block_body .invl-search { width: 100%; }
+            .block_body .invl-search #id_search_phone_no { width: 100%; max-width: none; flex: 1 1 auto; }
+        }
+    </style>
+
+    <section class="container-fluid invl" style="margin-top: 0.5rem; margin-bottom:0.5rem;">
+        <section class="tb-page-shell">
+            <!-- ===== Header ===== -->
+            <div class="invl-hero">
+                <div class="invl-title">
+                    <span class="invl-title__icon"><i class='bx bx-receipt'></i></span>
+                    <div>
+                        <span class="invl-eyebrow">Sales</span>
+                        <h1>Invoice List</h1>
+                        <p>Search, print and manage every bill</p>
+                    </div>
+                </div>
+                <div class="invl-actions">
+                    {% if billingBtn_access %}
+                    <button type="button" class="btn btn-primary invBtn invl-btn invl-btn--billing" onClick="navigateTo('/item_pos_billing/')" title="Open POS billing">
+                        <i class='bx bx-plus'></i>Billing
+                    </button>
+                    {% endif %}
+                    <button type="button" id="id_invBtn" class="btn btn-warning invBtn invl-btn invl-btn--preview" title="Load invoices for the selected filters">
+                        <i class='bx bx-show'></i>Preview
+                    </button>
+                    <button type="button" id="generatePDF" class="btn btn-info invBtn invl-btn invl-btn--print" title="Download the invoice report as PDF">
+                        <i class='bx bx-printer'></i>Print Report
+                    </button>
+                </div>
+            </div>
+
+            <!-- ===== Filters ===== -->
+            <section>
+                <div class="invl-card invl-filters report-filter date-range">
+                    <div class="invl-field">
+                        <label for="id_filter_org">Organization</label>
+                        <div class="invl-control">
+                            <i class='bx bx-buildings invl-ico'></i>
+                            <select id="id_filter_org" name="filter_org" class="form-control item_inputbox" aria-label="Organization">
+                                {% for org in org_list %}
+                                <option id="{{org.org_id}}" value="{{org.org_id}}">
+                                    {{org.org_name}}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="invl-field">
+                        <label for="id_filter_branch">Branch</label>
+                        <div class="invl-control">
+                            <i class='bx bx-store-alt invl-ico'></i>
+                            <select id="id_filter_branch" name="filter_branch" class="form-control item_inputbox" aria-label="Branch">
+                                <!--  -->
+                            </select>
+                        </div>
+                    </div>
+                    <div class="invl-field">
+                        <label for="inv_start">From date</label>
+                        <div class="invl-control">
+                            <input type="text" class="form-control item_inputbox datepicker" id="inv_start" name="inv_start" autocomplete="off" required>
+                        </div>
+                    </div>
+                    <div class="invl-field">
+                        <label for="inv_end">To date</label>
+                        <div class="invl-control">
+                            <input type="text" class="form-control item_inputbox datepicker" id="inv_end" name="inv_end" autocomplete="off" required>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== Table ===== -->
+            <section>
+                <div class="invl-card invl-table-card">
+                    <div class="invl-toolbar">
+                        <div class="invl-toolbar__title">
+                            <i class='bx bx-list-ul'></i>
+                            <div>Invoices<small>Bills for the selected branch and dates</small></div>
+                        </div>
+                        <div class="invl-search">
+                            <i class='bx bx-search'></i>
+                            <input type="text" inputmode="numeric" class="form-control" id="id_search_phone_no" name="search_phone_no" placeholder="Search by Mobile No / Invoice No">
+                            <button type="button" id="id_searchPhoneBtn" class="btn btn-success searchPhoneBtn">
+                                <i class='bx bx-search-alt'></i>Search
+                            </button>
+                        </div>
+                    </div>
+                    <form action="" method="" onsubmit="return false;">
+                        <div class="table-body">
+                            <table id="invList" class="table table-striped" style="width: 100%;">
+                                <thead class="text-center table-header">
+                                    <tr style="border-style: hidden!important;">
+                                        <th style="text-align:center;">SL</th>
+                                        <th style="text-align:center;">Invoice Date</th>
+                                        <th style="text-align:center;">Inv ID</th>
+                                        <th style="text-align:center;">Invoice No</th>
+                                        <th style="text-align:center;">Customer Name</th>
+                                        <th style="text-align:center;">Mobile</th>
+                                        <th style="text-align:center;">Total Bill</th>
+                                        <th style="text-align:center;">C. Cost</th>
+                                        <th style="text-align:center;">Discount</th>
+                                        <th style="text-align:center;">VAT Tax</th>
+                                        <th style="text-align:center;">Cancel</th>
+                                        <th style="text-align:center;">Net Total</th>
+                                        <th style="text-align:center;">Paid</th>
+                                        <th style="text-align:center;">Refund</th>
+                                        <th style="text-align:center;">Due</th>
+                                        <th style="text-align:center;">Options</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="table-body-row" id="invTablebody">
+                                    <!-- load table body value with Ajax -->
+
+                                </tbody>
+                            </table>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </section>
+    </section>
+    </section>
+    <!--  -->
+    <!-- containt end  -->
+    <script>
+        $(document).ready(function () {
+
+            $('#id_filter_org').change(function () {
+                OrgWiseUpdateFilterOptions();
+            });
+
+            $('#id_filter_branch').change(function () {
+                // Trigger the click event on the #id_invBtn button
+                $('#id_invBtn').click();
+            });
+    
+            OrgWiseUpdateFilterOptions();
+    
+            function OrgWiseUpdateFilterOptions() {
+                var selectedOrgId = $('#id_filter_org').val();
+    
+                // Branch option value
+                $.ajax({
+                    url: '/get_branch_options/',
+                    method: 'GET',
+                    data: { org_id: selectedOrgId },
+                    success: function (data) {
+                        $('#id_filter_branch').empty();
+                        $.each(data.branch_list, function (index, branch) {
+                            $('#id_filter_branch').append('<option value="' + branch.branch_id + '">' + branch.branch_name + '</option>');
+                        });
+                        $('#id_filter_branch').trigger('change');
+                        $("#id_invBtn").click();
+                    },
+                    error: function (error) {
+                        console.error('Error fetching branch options:', error);
+                    }
+                });
+            }
+        });
+
+        $(function () {
+            $(document).on('click', '.view-data', function () {
+                var org_id = $('#id_filter_org').val();
+                lineloaderstart();
+                var receiptUrl = "{% url 'receipt_modal' %}?id=" + $(this).attr('data-id') + "&org_id=" + org_id;
+                modal_lg("Invoice Receipt", receiptUrl);
+                lineloaderstop();
+            });
+
+
+            $(document).on('click', '.view-chalan', function () {
+                var org_id = $('#id_filter_org').val();
+                var isCreateID = $(this).attr('data-is_create');
+                var isModifyID = $(this).attr('data-is_modify');
+                var dataId = $(this).attr('data-id'); // Store the data-id in a variable
+            
+                if (isCreateID === 'true') {
+                    lineloaderstart();
+                    var chalanUrl = "{% url 'chalan_modal' %}?id=" + dataId + "&org_id=" + org_id;
+                    modal_lg("Chalan Receipt", chalanUrl);
+                    lineloaderstop();
+                } else {
+                    toastr.warning("Delivery Chalan is Not Created.. Please Create First !..");
+                }
+            
+                // Remove any previous hide event to prevent multiple triggers
+                $('#modal_lg').off('hide.bs.modal');
+            
+                // Attach hide event handler for the first modal
+                $('#modal_lg').one('hide.bs.modal', function () {
+                    if (isModifyID === 'true') {
+                        if (isCreateID === 'true') {
+                            lineloaderstart();
+                            
+                            // Open the Chalan Modify modal
+                            var chalanModifyUrl = "{% url 'delivery_chalan_modified_items' %}?id=" + dataId;
+                            modal_lg("Chalan Modify Receipt", chalanModifyUrl);
+                            lineloaderstop();
+            
+                            // Detach event to prevent reopening the modal in a loop
+                            $('#modal_lg').off('hide.bs.modal');
+            
+                            // Optionally, perform any action after the second modal closes
+                            $('#modal_lg').one('hide.bs.modal', function () {
+                                console.log('Modified items modal closed.');
+                            });
+                        } else {
+                            toastr.warning("Delivery Chalan is Not Created.. Please Create First !..");
+                        }
+                    }
+                });
+            });
+        })
+
+
+        // AJAX request
+        $(document).ready(function () {
+            let sortDirection = 'desc';
+
+            // Current filters, read by the server-side DataTable on every page / search / length change
+            window.invlFilters = null;
+
+            function invlEsc(v) {
+                if (v === null || v === undefined) return '';
+                return String(v).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+
+            // ✅ Server-side paging: the backend sends only the rows of the visible page
+            function initInvTable() {
+                return $('#invList').DataTable({
+                    serverSide: true,
+                    processing: true,
+                    searching: true,
+                    ordering: false,
+                    scrollX: true,
+                    scrollY: '100vh',
+                    paging: true,
+                    pageLength: 50,
+                    searchDelay: 500,
+                    deferRender: true,
+                    lengthMenu: [
+                        [50, 75, 100, 150, -1],
+                        [50, 75, 100, 150, 'All']
+                    ],
+                    language: {
+                        processing: 'Loading...',
+                        search: 'Search:',
+                        searchPlaceholder: 'Invoice No / Mobile / Name'
+                    },
+                    ajax: function (dtParams, callback) {
+                        const f = window.invlFilters;
+                        if (!f) {
+                            callback({ draw: dtParams.draw, recordsTotal: 0, recordsFiltered: 0, data: [] });
+                            return;
+                        }
+                        const dataToSend = $.extend({}, f, {
+                            draw: dtParams.draw,
+                            start: dtParams.start,
+                            length: dtParams.length,
+                            'search[value]': (dtParams.search && dtParams.search.value) || ''
+                        });
+                        $.ajax({
+                            headers: { "X-CSRFToken": '{{csrf_token}}' },
+                            url: '/get_Invoice_list/',
+                            type: 'POST',
+                            data: dataToSend,
+                            dataType: 'json',
+                            success: function (response) {
+                                if (!response || !Array.isArray(response.data)) {
+                                    console.error('Unexpected data format:', response);
+                                    callback({ draw: dtParams.draw, recordsTotal: 0, recordsFiltered: 0, data: [] });
+                                    return;
+                                }
+                                callback(response);
+                            },
+                            error: function (xhr) {
+                                console.log('Error during AJAX call:', xhr);
+                                const msg = (xhr.responseJSON && xhr.responseJSON.error) || 'Invoice list load failed.';
+                                if (window.toastr) toastr.error(msg);
+                                callback({ draw: dtParams.draw, recordsTotal: 0, recordsFiltered: 0, data: [] });
+                            }
+                        });
+                    },
+                    columns: [
+                        { data: null, render: function (d, t, r, meta) { return meta.row + meta.settings._iDisplayStart + 1; } },
+                        { data: 'invoice.invoice_date', defaultContent: '' },
+                        { data: 'invoice.inv_id', defaultContent: '' },
+                        { data: null, render: function (d, t, r) { return invlEsc(r.invoice.inv_no || r.invoice.inv_id); } },
+                        { data: 'invoice.customer_name', defaultContent: '', render: function (d) { return invlEsc(d); } },
+                        { data: 'invoice.mobile_number', defaultContent: '', render: function (d) { return invlEsc(d); } },
+                        { data: 'grand_total', defaultContent: '' },
+                        { data: 'total_cost_amt', defaultContent: '', render: function (d) { return d || ''; } },
+                        { data: 'total_discount_sum', defaultContent: '', render: function (d) { return d || ''; } },
+                        { data: 'grand_vat_tax', defaultContent: '' },
+                        { data: 'grand_cancel_amt', defaultContent: '' },
+                        { data: 'total_net_bill', defaultContent: '' },
+                        { data: 'total_payment_collection', defaultContent: '' },
+                        { data: 'total_refund_amt', defaultContent: '' },
+                        { data: 'total_due_amount', defaultContent: '' },
+                        {
+                            data: null, render: function (d, t, r) {
+                                return '<button type="button" class="btn btn-success btn-xs text-white view-data" data-id="' + invlEsc(r.invoice.inv_id) + '">' +
+                                    "<i class='bx bxs-receipt'></i></button>";
+                            }
+                        }
+                    ],
+                    columnDefs: [
+                        { targets: '_all', createdCell: function (td, cellData, rowData, row, col) { td.style.textAlign = (col === 4) ? 'left' : 'center'; } }
+                    ]
+                });
+            }
+
+            // ✅ Unified call: set the filters and load page 1 from the server
+            function updateTable(startDate, endDate, sortDir, filterOrg, filterBranch, searchPhone = '') {
+                if (!filterBranch || String(filterBranch).trim() === '' || isNaN(filterBranch)) {
+                    console.warn("⚠️ Branch ID missing. Skipping get_Invoice_list call.");
+                    return;
+                }
+
+                const f = {
+                    'inv_start': startDate,
+                    'inv_end': endDate,
+                    'org_id': filterOrg,
+                    'branch_id': filterBranch,
+                    'sort_direction': sortDir
+                };
+                if (searchPhone && String(searchPhone).trim() !== '') {
+                    f['search_phone_no'] = String(searchPhone).trim();
+                }
+                window.invlFilters = f;
+
+                if ($.fn.DataTable.isDataTable('#invList')) {
+                    $('#invList').DataTable().ajax.reload(null, true);   // back to page 1
+                } else {
+                    initInvTable();
+                }
+            }
+
+            // 🔍 Search Button Click
+            $('#id_searchPhoneBtn').on('click', function () {
+                const startDate = $('#inv_start').val();
+                const endDate = $('#inv_end').val();
+                const filterOrg = $('#id_filter_org').val();
+                const filterBranch = $('#id_filter_branch').val();
+                const searchPhone = $('#id_search_phone_no').val().trim();
+
+                if (!filterBranch || filterBranch.trim() === '' || isNaN(filterBranch)) {
+                    toastr.warning("⚠️ Please select a valid branch before searching.");
+                    return;
+                }
+
+                updateTable(startDate, endDate, sortDirection, filterOrg, filterBranch, searchPhone);
+            });
+
+            // ⏎ Enter in the search box = click Search
+            $('#id_search_phone_no').on('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); $('#id_searchPhoneBtn').click(); }
+            });
+
+            // 🧭 Sort Button (optional)
+            $('.invBtn').click(function () {
+                const startDate = $('#inv_start').val();
+                const endDate = $('#inv_end').val();
+                const filterOrg = $('#id_filter_org').val();
+                const filterBranch = $('#id_filter_branch').val();
+
+                sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+                updateTable(startDate, endDate, sortDirection, filterOrg, filterBranch, null);
+            });
+
+            // 📅 Date setup
+            function getTodayDate() {
+                const now = new Date();
+                return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            }
+
+            $('#inv_start').val(getTodayDate());
+            $('#inv_end').val(getTodayDate());
+
+            $('#inv_start, #inv_end').datepicker({
+                dateFormat: 'yy-mm-dd',
+                changeMonth: true,
+                changeYear: true,
+                maxDate: new Date(),
+            });
+
+            // ✅ Auto-load today's data after 700ms (when branch/org dropdowns finish loading)
+            setTimeout(() => {
+                const startDate = $('#inv_start').val();
+                const endDate = $('#inv_end').val();
+                const filterOrg = $('#id_filter_org').val();
+                const filterBranch = $('#id_filter_branch').val();
+
+                if (filterBranch && filterBranch.trim() !== '' && !isNaN(filterBranch)) {
+                    updateTable(startDate, endDate, sortDirection, filterOrg, filterBranch);
+                } else {
+                    console.warn("Branch not ready yet, skipping initial call.");
+                }
+            }, 700);
+        });
+
+
+        // loader scrt
+        window.addEventListener("load", () => {
+            const loader = document.querySelector(".loader");
+
+            loader.classList.add("loader-hidden");
+
+            loader.addEventListener("transitionend", () => {
+                // document.body.removeChild("loader");
+            });
+        });
+
+
+        //<!-- currect date -->
+        $(function () {
+            // Get present date
+            const currentDate = new Date();
+
+            // Set today's date in the input fields
+            $('#inv_start, #inv_end').datepicker({
+                dateFormat: 'yy-mm-dd',
+                changeMonth: true,
+                changeYear: true,
+                maxDate: currentDate,
+            });
+
+            // Set the present date in the input fields
+            $('#inv_start').datepicker('setDate', currentDate);
+            $('#inv_end').datepicker('setDate', currentDate);
+        });
+
+
+        $(document).ready(function () {
+            let companyInfo;
+            // Make Ajax request to get user information
+            $.ajax({
+                type: 'GET',
+                url: '/get_user_org_informations/',  // URL mapped in your Django urlpatterns
+                success: function (response) {
+                    companyInfo = response;
+                },
+                error: function (error) {
+                    console.error('Error fetching user information:', error);
+                }
+            });
+
+            //======================================  XX  Report  XX    ==================================
+            //<!-- report js code -->
+            // Event listener for the Generate PDF button
+            $('#generatePDF').on('click', function () {
+                // TBOX shared report layout: static/report_print/js/tbox_report.js
+                // The screen table holds only one page now, so the report asks the server for all rows of the current filters
+                if (!window.invlFilters) { toastr.warning("Please Preview the invoice list first."); return; }
+                const start_from = $('#inv_start').val();
+                const end_from = $('#inv_end').val();
+                const searchVal = $.fn.DataTable.isDataTable('#invList') ? $('#invList').DataTable().search() : '';
+                const btn = $(this).prop('disabled', true);
+                $.ajax({
+                    headers: { "X-CSRFToken": '{{csrf_token}}' },
+                    url: '/get_Invoice_list/',
+                    type: 'POST',
+                    data: $.extend({}, window.invlFilters, { draw: 1, start: 0, length: -1, 'search[value]': searchVal || '' }),
+                    dataType: 'json',
+                    success: function (response) {
+                        btn.prop('disabled', false);
+                        const rows = (response && response.data) || [];
+                        const esc = function (v) { return v === null || v === undefined ? '' : String(v).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
+                        // print table without the last (action) column
+                        const table = document.createElement('table');
+                        const head = document.querySelectorAll('#invList thead th');
+                        let html = '<thead><tr>';
+                        for (let i = 0; i < 15 && i < head.length; i++) html += '<th>' + esc(head[i].textContent.trim()) + '</th>';
+                        html += '</tr></thead><tbody>';
+                        rows.forEach(function (item, index) {
+                            const v = [index + 1, item.invoice.invoice_date, item.invoice.inv_id, item.invoice.inv_no || item.invoice.inv_id,
+                                item.invoice.customer_name, item.invoice.mobile_number, item.grand_total, item.total_cost_amt || '',
+                                item.total_discount_sum || '', item.grand_vat_tax, item.grand_cancel_amt, item.total_net_bill,
+                                item.total_payment_collection, item.total_refund_amt, item.total_due_amount];
+                            html += '<tr>' + v.map(function (x) { return '<td>' + esc(x) + '</td>'; }).join('') + '</tr>';
+                        });
+                        html += '</tbody>';
+                        table.innerHTML = html;
+                        const doc = new jsPDF('landscape');
+                        TboxPdf.report(doc, companyInfo, {
+                            title: 'Invoice Report',
+                            sub: 'From ' + start_from + ' To ' + end_from,
+                            bar: [['Organization', $('#id_filter_org option:selected').text().trim()], ['Branch', $('#id_filter_branch option:selected').text().trim()], ['Period', start_from + ' to ' + end_from]],
+                            table: {
+                                html: table,
+                                styles: { fontSize: 7.5 },
+                                columnStyles: {
+                                    0: { halign: 'center' },
+                                    1: { halign: 'center' },
+                                    2: { halign: 'center' },
+                                    3: { halign: 'left' },
+                                    4: { halign: 'center' },
+                                    5: { halign: 'center' },
+                                    6: { halign: 'center' },
+                                    7: { halign: 'center' },
+                                    8: { halign: 'center' },
+                                    9: { halign: 'center' },
+                                    10: { halign: 'center' },
+                                    11: { halign: 'center' },
+                                    12: { halign: 'center' },
+                                    13: { halign: 'center' },
+                                    // Add more column styles as needed
+                                }
+                            }
+                        });
+                    },
+                    error: function (xhr) {
+                        btn.prop('disabled', false);
+                        toastr.error((xhr.responseJSON && xhr.responseJSON.error) || 'Report data load failed.');
+                    }
+                });
+            });
+        });
+    </script>
+
+</main>
+{% endblock %}

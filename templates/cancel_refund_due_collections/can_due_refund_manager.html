@@ -1,0 +1,75 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'due_refund_style/css/due_refund.css' %}">
+<!--========== from User setup js file ==========-->
+<script src="{% static 'due_refund_style/js/due_refund.js' %}"></script>
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<main>
+    <section style="margin-top: 10px; position: relative;">
+        {% if fa_cash_points %}
+        <div style="position:absolute;right:12px;top:4px;z-index:5;display:flex;align-items:center;gap:10px;white-space:nowrap">
+            <span style="display:inline-block;width:auto!important;white-space:nowrap!important;margin:0;padding:0;font-size:14px;line-height:34px;font-weight:600;color:#0f766e">Cash Point</span>
+            <select id="fa_cash_point_pick" class="form-select form-select-sm" style="width:auto;min-width:170px;height:34px;margin:0" onchange="document.cookie='fa_cp='+this.value+';path=/;max-age=86400;samesite=lax'">
+                {% for c in fa_cash_points %}<option value="{{ c.pk }}" {% if c.pk|stringformat:'s' == fa_cp_chosen %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            </select>
+            <script>(function(){var s=document.getElementById('fa_cash_point_pick');if(s){document.cookie='fa_cp='+s.value+';path=/;max-age=86400;samesite=lax';}})();</script>
+        </div>
+        {% endif %}
+        <ul class="nav nav-tabs" id="myTab" role="tablist">
+            <!--  -->
+            <li class="nav-item" role="presentation">
+                <a class="nav-link active" id="invoice_cancel-tab" href="#invoice_cancel" type="button" role="tab">Invoice Cancel</a>
+            </li>
+            <!--  -->
+            <!--  -->
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" id="item_wise_invoice_cancel-tab" href="#item_wise_invoice_cancel" type="button" role="tab">Item Wise Invoice Cancel</a>
+            </li>
+            <!--  -->
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" id="refund_amounts-tab" href="#refund_amounts" type="button" role="tab">Refund</a>
+            </li>
+            <!--  -->
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" id="due_refund_col-tab" href="#due_refund_collection" type="button" role="tab">Due Collection</a>
+            </li>
+        </ul>
+        <div class="tab-content" id="myTabContent">
+            {% for template_set in templates %}
+                <div class="tab-pane show active" id="invoice_cancel" role="tabpanel">
+                    {% include template_set.invCantemps %}
+                </div>
+                
+                <div class="tab-pane" id="item_wise_invoice_cancel" role="tabpanel">
+                    {% include template_set.itemCantemps %}
+                </div>
+                
+                <div class="tab-pane" id="refund_amounts" role="tabpanel">
+                    {% include template_set.refundtemps %}
+                </div>
+                
+                <div class="tab-pane" id="due_refund_collection" role="tabpanel">
+                    {% include template_set.dueColltemps %}
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+</main>
+
+<!-- multi pay mode for Refund + Due Collection -->
+<script src="{% static 'due_refund_style/js/multi_paymode.js' %}?v=2"></script>
+<!-- Bank Name -> bank / mobile banking account dropdown by Pay Mode (Due Collection + Refund) -->
+<script src="{% static 'due_refund_style/js/pay_account.js' %}?v=2"></script>
+<!-- clear layout: 1st Payment / More Pay Modes / Summary + colourful buttons -->
+<script src="{% static 'due_refund_style/js/pay_layout.js' %}?v=1"></script>
+<!-- bill hisab at a glance: Due Collection / Refund -->
+<script src="{% static 'due_refund_style/js/due_refund_breakdown.js' %}?v=1"></script>
+<script>
+
+</script>
+{% endblock %}

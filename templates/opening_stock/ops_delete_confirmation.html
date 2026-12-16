@@ -1,0 +1,65 @@
+{% load static %}
+<div class="col-sm-12">
+    <div class="card main-card">
+        <div class="card-body card-body_item_setup">
+            <div class="itemsetup_container" style="border: 0;">
+                <form id="opsConfirmForm">
+                    <input type="hidden" name="op_st_id" value="{% if ops_data.pk %}{{ ops_data.pk }}{% endif %}">
+                    <div class="alert_box">
+                        <div class="icon" style="display: flex; justify-content: space-evenly; align-items: center;">
+                            {% if mode == 'delete' %}
+                            <i class='bx bx-trash' style="font-size: 4.5rem; color: #e11d48;"></i>
+                            {% else %}
+                            <i class='bx bx-undo' style="font-size: 4.5rem; color: #d97706;"></i>
+                            {% endif %}
+                        </div>
+                        <header style="color: red;">Confirm</header>
+                        {% if not ops_data %}
+                        <p>Opening Stock not found.</p>
+                        {% elif mode == 'delete' %}
+                        <p>Are you sure want to delete Opening Stock <b>{{ ops_data.op_no }}</b>?
+                            {% if ops_data.is_approved %}<br><small>Approved chilo, tai er item gulor stock komiye deya hobe.</small>{% endif %}</p>
+                        {% else %}
+                        <p>Are you sure want to unapprove Opening Stock <b>{{ ops_data.op_no }}</b>?
+                            <br><small>Er item gulor stock komiye deya hobe; pore edit kore abar approve korte parben.</small></p>
+                        {% endif %}
+                        <div class="btns">
+                            {% if ops_data %}
+                            <button id="opsConfirmBtn" type="submit" class="btn {% if mode == 'delete' %}btn-danger{% else %}btn-warning{% endif %}">
+                                {% if mode == 'delete' %}Delete Opening Stock{% else %}Unapprove Opening Stock{% endif %}
+                            </button>
+                            {% endif %}
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(function () {
+        $('#opsConfirmForm').submit(function (e) {
+            e.preventDefault();
+            var $btn = $('#opsConfirmBtn').prop('disabled', true);   // double click e 2 bar jabe na
+            $.ajax({
+                headers: { "X-CSRFToken": '{{ csrf_token }}' },
+                url: "{% if mode == 'delete' %}{% url 'delete_opening_stock_details' %}{% else %}{% url 'unapproved_opening_stock_details' %}{% endif %}",
+                data: new FormData(this),
+                cache: false, contentType: false, processData: false,
+                type: 'POST', dataType: 'json',
+                success: function (resp) {
+                    if (resp.success) {
+                        toastr.success(resp.msg);
+                        location.reload();
+                    } else {
+                        toastr.error(resp.errmsg || 'Failed');
+                        $btn.prop('disabled', false);
+                    }
+                },
+                error: function () { toastr.error('Server error'); $btn.prop('disabled', false); }
+            });
+        });
+    });
+</script>

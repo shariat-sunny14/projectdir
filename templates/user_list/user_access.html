@@ -1,0 +1,143 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'user_setup_style/css/user_access_modern.css' %}?v=1">
+<div class="uac">
+    <!-- header -->
+    <div class="uac-header">
+        <div class="uac-header-icon"><i class='bx bxs-shield'></i></div>
+        <div class="uac-header-text">
+            <h2 class="uac-title">User Access Control Information</h2>
+            <p class="uac-subtitle">Choose which modules and screens this user can open.</p>
+        </div>
+        <button type="button" class="uac-close" data-bs-dismiss="modal" aria-label="Close">
+            <i class='bx bx-x'></i>
+        </button>
+    </div>
+
+    <div class="uac-body">
+        <!-- user chips -->
+        <input type="hidden" class="form-control" value="{{access.user_id}}" id="user_id" name="user_id">
+        <div class="uac-chips">
+            <span class="uac-chip uac-chip-mono">
+                <span class="uac-chip-icon"><i class='bx bx-hash'></i></span>
+                {% if access.user_id %}{{access.user_id}}{% else %}&mdash;{% endif %}
+            </span>
+            <span class="uac-chip">
+                <span class="uac-chip-icon"><i class='bx bx-user'></i></span>
+                {% if access.first_name or access.last_name %}{{access.first_name|default:''}} {{access.last_name|default:''}}{% else %}&mdash;{% endif %}
+            </span>
+            <span class="uac-chip">
+                <span class="uac-chip-icon"><i class='bx bx-briefcase'></i></span>
+                {% if access.designation %}{{access.designation}}{% else %}&mdash;{% endif %}
+            </span>
+        </div>
+
+        <!-- section label -->
+        <div class="uac-section">
+            <i class='bx bxs-cog'></i>
+            <span class="uac-section-name">Access Control</span>
+            <span class="uac-section-hint">
+                {% if access.is_superuser %}Every feature (platform administrator){% else %}Features in this organization's package{% endif %}
+                &mdash; tick a screen to grant it
+            </span>
+            <span class="uac-section-line"></span>
+        </div>
+
+        <!-- tabs card -->
+        <div class="uac-panel">
+            <ul class="nav uac-tabs" id="myTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link active" id="access-cont-tab" data-bs-toggle="tab" href="#accessCon"
+                        type="button" role="tab" aria-controls="access-cont" aria-selected="true">
+                        <i class='bx bx-grid-alt'></i> Access Modules &amp; Features
+                    </a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link" id="access-store-tab" data-bs-toggle="tab" href="#accessStore"
+                        type="button" role="tab" aria-controls="access-store" aria-selected="false">
+                        <i class='bx bx-store'></i> Store Access
+                    </a>
+                </li>
+                <!-- Open All toggle -->
+                <li class="uac-openall">
+                    <label class="uac-switch" for="openAll">
+                        <input class="form-check-input" type="checkbox" id="openAll" value="option1">
+                        <span class="uac-switch-track"><span class="uac-switch-thumb"></span></span>
+                        <span class="uac-switch-text">Open All</span>
+                    </label>
+                </li>
+            </ul>
+
+            <div class="tab-content uac-tab-content" id="myTabContent">
+                <!-- 1st tab -->
+                <div class="tab-pane fade show active" id="accessCon" role="tabpanel"
+                    aria-labelledby="access-cont-tab" tabindex="0">
+                    {% include 'user_list/feature_access_list.html' %}
+                </div>
+                <!-- 2nd tab -->
+                <div class="tab-pane fade" id="accessStore" role="tabpanel"
+                    aria-labelledby="access-store-tab" tabindex="0">
+                    {% include 'user_list/store_access_list.html' %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    $(document).ready(function () {
+        // visible checkbox -> hidden feature_<id> checkbox (same as before)
+        document.querySelectorAll('.uac .form-check-input').forEach(function (checkbox2) {
+            checkbox2.addEventListener("change", function () {
+                const checkbox1 = document.getElementById("feature_" + this.id);
+                if (checkbox1) {
+                    checkbox1.checked = this.checked;
+                }
+            });
+        });
+
+        // tab active state (only inside this modal; colours come from CSS)
+        $('.uac-tabs').on('click', '.nav-link', function () {
+            $('.uac-tabs .nav-link').removeClass('active');
+            $(this).addClass('active');
+        });
+
+        // module card count badge: ticked / total
+        function uacRefreshCounts(root) {
+            $(root || '.uac').find('.uac-module').each(function () {
+                var $m = $(this);
+                var $boxes = $m.find('.uac-pill input.form-check-input');
+                var total = $boxes.length;
+                var on = $boxes.filter(':checked').length;
+                var $c = $m.find('.uac-count').first();
+                var txt = on + '/' + total;
+                if ($c.text() !== txt) { $c.text(txt); }   // no-op when unchanged (avoids observer loop)
+                $c.toggleClass('is-full', total > 0 && on === total)
+                    .toggleClass('is-empty', on === 0);
+            });
+        }
+        uacRefreshCounts();
+        $(document).off('change.uac').on('change.uac', '.uac .uac-pill input.form-check-input', function () {
+            uacRefreshCounts($(this).closest('.uac-module'));
+        });
+
+        // Replica Access tab is added later by the replica app: give it an icon + count badges
+        var tabsEl = document.getElementById('myTab');
+        var contentEl = document.getElementById('myTabContent');
+        function uacDecorateReplica() {
+            var a = document.getElementById('access-replica-tab');
+            if (a && !a.querySelector('i')) {
+                a.removeAttribute('style');
+                a.insertAdjacentHTML('afterbegin', "<i class='bx bx-copy-alt'></i> ");
+                // keep the Open All toggle at the far right
+                var oa = tabsEl.querySelector('.uac-openall');
+                if (oa) tabsEl.appendChild(oa);
+            }
+        }
+        if (window.MutationObserver) {
+            new MutationObserver(uacDecorateReplica).observe(tabsEl, { childList: true, subtree: true });
+            new MutationObserver(function () {
+                uacRefreshCounts('#accessReplica');
+            }).observe(contentEl, { childList: true, subtree: true });
+        }
+        setTimeout(uacDecorateReplica, 0);
+    });
+</script>

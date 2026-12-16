@@ -1,0 +1,1923 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<style>
+  /* ── Root Tokens (Light Theme) ───────────────────────── */
+  :root {
+    --bg-page:        var(--tbc-f4faf9, #f4faf9);
+    --bg-card:        #ffffff;
+    --bg-card-alt:    #fafdfd;
+    --border:         var(--tbc-e4f0ee, #e4f0ee);
+    --border-light:   var(--tbc-edf7f5, #edf7f5);
+
+    --blue:           var(--tbc-20c2ad, #20c2ad);
+    --blue-dim:       rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .08);
+    --blue-mid:       rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .15);
+    --blue-glow:      rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .22);
+
+    --teal:           var(--tbc-0891b2, #0891b2);
+    --teal-dim:       rgba(var(--tbc-rgb-0891b2, 8, 145, 178),.09);
+
+    --red:            #ef4444;
+    --red-dim:        rgba(239,68,68,.09);
+    --red-mid:        rgba(239,68,68,.15);
+
+    --green:          #16a34a;
+    --green-dim:      rgba(22,163,74,.09);
+    --green-mid:      rgba(22,163,74,.15);
+
+    --amber:          #d97706;
+    --amber-dim:      rgba(217,119,6,.09);
+    --amber-mid:      rgba(217,119,6,.15);
+
+    --violet:         var(--tbc-23d6be, #23d6be);
+    --violet-dim:     rgba(var(--tbc-rgb-23d6be, 35, 214, 190), .09);
+
+    --orange:         #ea580c;
+    --orange-dim:     rgba(234,88,12,.09);
+
+    /* bonus accent colour */
+    --pink:           #db2777;
+    --pink-dim:       rgba(219,39,119,.09);
+    --pink-mid:       rgba(219,39,119,.15);
+
+    /* loan-deduction accent colour */
+    --loan-clr:       var(--tbc-22cdb6, #22cdb6);
+    --loan-dim:       rgba(var(--tbc-rgb-22cdb6, 34, 205, 182), .09);
+    --loan-mid:       rgba(var(--tbc-rgb-22cdb6, 34, 205, 182), .18);
+
+    --text-primary:   var(--tbc-122623, #122623);
+    --text-secondary: #4b5563;
+    --text-muted:     #9ca3af;
+
+    --radius-sm:      6px;
+    --radius-md:      10px;
+    --radius-lg:      14px;
+    --shadow-card:    0 2px 12px rgba(0,0,0,.07), 0 1px 3px rgba(0,0,0,.05);
+    --shadow-hover:   0 8px 28px rgba(0,0,0,.10);
+
+    --font-body:      'DM Sans', sans-serif;
+    --font-mono:      'DM Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg-page);
+    color: var(--text-primary);
+  }
+
+  /* ── Page Header ─────────────────────────────────────── */
+  .page-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  .btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 14px;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all .18s ease;
+    box-shadow: var(--shadow-card);
+  }
+  .btn-back:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: var(--blue-dim);
+  }
+  .page-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 3px;
+  }
+  .page-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -.3px;
+    margin: 0;
+  }
+
+  /* ── Section Card ────────────────────────────────────── */
+  .sec-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    animation: fadeUp .3s ease both;
+  }
+  .sec-card:nth-child(1) { animation-delay: .04s; }
+  .sec-card:nth-child(2) { animation-delay: .08s; }
+  .sec-card:nth-child(3) { animation-delay: .12s; }
+  .sec-card:nth-child(4) { animation-delay: .16s; }
+  .sec-card:nth-child(5) { animation-delay: .20s; }
+  .sec-card:nth-child(6) { animation-delay: .24s; }
+
+  .sec-header {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 13px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card-alt);
+  }
+  .sec-header-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .icon-blue   { background: var(--blue-dim);   color: var(--blue); }
+  .icon-green  { background: var(--green-dim);  color: var(--green); }
+  .icon-red    { background: var(--red-dim);    color: var(--red); }
+  .icon-amber  { background: var(--amber-dim);  color: var(--amber); }
+  .icon-violet { background: var(--violet-dim); color: var(--violet); }
+  .icon-pink   { background: var(--pink-dim);   color: var(--pink); }
+  .icon-loan   { background: var(--loan-dim);   color: var(--loan-clr); }
+
+  .sec-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: .01em;
+  }
+
+  /* Bonus badge next to section title */
+  .bonus-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--pink-dim);
+    color: var(--pink);
+    border: 1px solid var(--pink-mid);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    margin-left: 6px;
+  }
+  .loan-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--loan-dim);
+    color: var(--loan-clr);
+    border: 1px solid var(--loan-mid);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    margin-left: 6px;
+  }
+
+  .sec-body { padding: 20px; }
+
+  /* ── Form Controls ───────────────────────────────────── */
+  .f-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    display: block;
+  }
+  .f-label .req { color: var(--red); margin-left: 2px; }
+
+  select.form-select,
+  input.form-control,
+  textarea.form-control {
+    background: var(--bg-page) !important;
+    border: 1.5px solid var(--border) !important;
+    color: var(--text-primary) !important;
+    border-radius: var(--radius-sm) !important;
+    font-size: 13px !important;
+    font-family: var(--font-body) !important;
+    box-shadow: none !important;
+    transition: border-color .15s, box-shadow .15s, background .15s !important;
+    width: 100%;
+  }
+  select.form-select,
+  input.form-control { height: 40px !important; padding: 0 12px !important; }
+  textarea.form-control { padding: 10px 12px !important; resize: vertical !important; }
+
+  select.form-select:focus,
+  input.form-control:focus,
+  textarea.form-control:focus {
+    border-color: var(--blue) !important;
+    box-shadow: 0 0 0 3px var(--blue-dim) !important;
+    outline: none !important;
+    background: var(--tb-card, #fff) !important;
+  }
+
+  /* Bonus input: pink accent on focus */
+  input.bonus-field:focus {
+    border-color: var(--pink) !important;
+    box-shadow: 0 0 0 3px var(--pink-dim) !important;
+  }
+  /* Loan-deduction input: violet accent on focus */
+  input.loan-deduction-field:focus {
+    border-color: var(--loan-clr) !important;
+    box-shadow: 0 0 0 3px var(--loan-dim) !important;
+  }
+  /* Basic Amount is auto-adjusted — subtle visual cue */
+  input#id_basic_amount {
+    background: var(--blue-dim) !important;
+    font-weight: 700;
+  }
+
+  /* NEW: invalid state for the loan-ref select (Fix #3) */
+  #salaryForm .form-control.is-invalid,
+  select.form-select.is-invalid {
+    border-color: var(--red) !important;
+    box-shadow: 0 0 0 3px var(--red-dim) !important;
+  }
+
+  /* Input with currency prefix */
+  .input-currency {
+    position: relative;
+  }
+  .input-currency .prefix {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    pointer-events: none;
+    z-index: 2;
+    font-family: var(--font-mono);
+  }
+  .input-currency input {
+    padding-left: 28px !important;
+  }
+
+  .field-hint {
+    font-size: 11px;
+    font-weight: 500;
+    margin-top: 4px;
+    color: var(--text-muted);
+  }
+
+  /* ── Submit Buttons ──────────────────────────────────── */
+  .form-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 4px;
+    margin-bottom: 2rem;
+    justify-content: flex-end;
+  }
+  .btn-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 24px;
+    background: var(--blue);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13.5px;
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all .2s ease;
+    box-shadow: 0 2px 8px var(--blue-glow);
+    text-decoration: none;
+  }
+  .btn-save:hover { background: var(--tbc-1ea997, #1ea997); color: #fff; transform: translateY(-2px); box-shadow: 0 6px 20px var(--blue-glow); }
+
+  .btn-save-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 20px;
+    background: transparent;
+    color: var(--green);
+    font-weight: 700;
+    font-size: 13px;
+    border: 1.5px solid var(--green);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all .2s ease;
+    text-decoration: none;
+  }
+  .btn-save-add:hover { background: var(--green-dim); color: var(--green); }
+
+  .btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    background: transparent;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 13px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all .2s ease;
+    text-decoration: none;
+  }
+  .btn-cancel:hover { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+
+  /* ── Right Panel ─────────────────────────────────────── */
+  .right-panel {
+    position: sticky;
+    top: 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Employee Info Box */
+  .emp-info-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    display: none;
+    animation: fadeUp .25s ease both;
+  }
+  .emp-info-box.visible { display: block; }
+  .emp-info-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 18px;
+    background: var(--blue-dim);
+    border-bottom: 1px solid var(--blue-mid);
+  }
+  .emp-avatar {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: var(--blue);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .emp-name-wrap .emp-name { font-size: 13.5px; font-weight: 700; color: var(--text-primary); line-height: 1.2; }
+  .emp-name-wrap .emp-code { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+  .emp-info-body { padding: 14px 18px; }
+  .emp-stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 12.5px;
+  }
+  .emp-stat-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .emp-stat-label { color: var(--text-muted); font-weight: 500; }
+  .emp-stat-value { font-weight: 700; font-family: var(--font-mono); font-size: 13px; }
+
+  /* Remaining allowance bar */
+  .allowance-bar-wrap { margin-top: 12px; }
+  .allowance-bar-labels {
+    display: flex; justify-content: space-between;
+    font-size: 10.5px; font-weight: 600; margin-bottom: 5px;
+  }
+  .bar-track {
+    height: 7px; background: var(--border); border-radius: 10px; overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%; border-radius: 10px;
+    transition: width .4s ease, background .3s;
+    background: var(--green);
+  }
+  .bar-fill.warn { background: var(--amber); }
+  .bar-fill.full { background: var(--red); }
+
+  /* Summary Card */
+  .summary-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    animation: fadeUp .28s .05s ease both;
+  }
+  .summary-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card-alt);
+    font-size: 13px; font-weight: 700; color: var(--text-primary);
+  }
+  .summary-header i { color: var(--blue); font-size: 17px; }
+  .summary-body { padding: 14px 18px; }
+
+  .sum-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0;
+    font-size: 12.5px;
+  }
+  .sum-row-label { color: var(--text-muted); font-weight: 500; }
+  .sum-row-value { font-weight: 600; font-family: var(--font-mono); font-size: 12.5px; }
+  .sum-divider { height: 1px; background: var(--border); margin: 6px 0; }
+  .sum-row.total-gross .sum-row-label { font-weight: 700; color: var(--text-primary); }
+  .sum-row.total-gross .sum-row-value { color: var(--amber); font-size: 14px; font-weight: 800; }
+  .sum-row.bonus-row   .sum-row-label { font-weight: 600; color: var(--pink); }
+  .sum-row.bonus-row   .sum-row-value { color: var(--pink); font-weight: 700; }
+  .sum-row.deduction   .sum-row-value { color: var(--red); }
+  .sum-row.loan-row    .sum-row-label { font-weight: 600; color: var(--loan-clr); }
+  .sum-row.loan-row    .sum-row-value { color: var(--loan-clr); font-weight: 700; }
+  .sum-row.net-pay     .sum-row-label { font-weight: 700; font-size: 14px; color: var(--text-primary); }
+  .sum-row.net-pay     .sum-row-value { color: var(--blue); font-size: 18px; font-weight: 800; letter-spacing: -.5px; }
+
+  /* ── Advance Breakdown Panel ─────────────────────────── */
+  .advance-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--orange-dim, rgba(234,88,12,.2));
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    display: none;
+    animation: fadeUp .25s ease both;
+  }
+  .advance-panel.visible { display: block; }
+  .advance-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 13px 18px;
+    background: var(--orange-dim);
+    border-bottom: 1px solid rgba(234,88,12,.15);
+    font-size: 13px; font-weight: 700; color: var(--orange);
+  }
+  .advance-header i { font-size: 17px; }
+  .advance-body { padding: 12px 18px; }
+  .advance-row {
+    display: flex; align-items: center;
+    padding: 8px 10px; margin-bottom: 6px;
+    background: var(--bg-card-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    gap: 10px;
+  }
+  .advance-row:last-child { margin-bottom: 0; }
+  .adv-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    background: var(--orange);
+  }
+  .adv-period { flex: 1; font-weight: 600; color: var(--text-primary); }
+  .adv-amount { font-family: var(--font-mono); font-weight: 700; color: var(--orange); }
+
+  /* ── Alert Toast ─────────────────────────────────────── */
+  .val-alert {
+    display: none;
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    font-size: 12.5px;
+    font-weight: 600;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+    border: 1.5px solid;
+    animation: fadeUp .2s ease;
+  }
+  .val-alert.show { display: flex; }
+  .val-alert.error { background: var(--red-dim); border-color: rgba(239,68,68,.25); color: var(--red); }
+  .val-alert.warn  { background: var(--amber-dim); border-color: rgba(217,119,6,.25); color: var(--amber); }
+  .val-alert.info  { background: var(--blue-dim); border-color: rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .2); color: var(--blue); }
+  .val-alert i { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .val-alert-text .val-alert-title { font-weight: 700; margin-bottom: 2px; }
+  .val-alert-text .val-alert-sub   { font-weight: 500; font-size: 11.5px; opacity: .85; }
+
+  /* ── Animations ──────────────────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Responsive ──────────────────────────────────────── */
+  @media (max-width: 768px) {
+    .right-panel { position: static; }
+    .page-title  { font-size: 18px; }
+  }
+
+  /* ══ Premium / user-friendly layer (TBOX teal) ══════════════════════ */
+  .sx-head {
+    position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    margin: 1rem 0 14px; padding: 18px 22px; background: #fff; border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 10px 26px -16px rgba(11,90,84,.35);
+  }
+  .sx-head::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
+    background: linear-gradient(90deg, var(--tbc-0f766e, #0f766e), var(--tbc-14a394, #14a394) 60%, #e8a33d); }
+  .sx-head-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .sx-head-icon { flex: 0 0 auto; width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center; font-size: 26px; color: #fff;
+    background: linear-gradient(135deg, var(--tbc-14a394, #14a394), var(--tbc-0f766e, #0f766e)); box-shadow: 0 8px 18px rgba(15,118,110,.28); }
+  .sx-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--tbc-0f766e, #0f766e); }
+  .sx-title { margin: 2px 0 3px; font-size: 21px; font-weight: 800; letter-spacing: -.015em; color: var(--text-primary); }
+  .sx-sub { font-size: 13px; color: var(--text-secondary); }
+  .sx-back { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 10px; font-weight: 700; font-size: 13px;
+    text-decoration: none; color: var(--tbc-0f766e, #0f766e); background: #e9f6f3; border: 1px solid #cbe9e2; transition: all .15s; }
+  .sx-back:hover { background: var(--tbc-0f766e, #0f766e); color: #fff; border-color: var(--tbc-0f766e, #0f766e); }
+
+  .sx-steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .sx-steps li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid var(--border);
+    border-radius: 12px; transition: all .2s; }
+  .sx-steps li b { display: block; font-size: 12.5px; color: var(--text-primary); }
+  .sx-steps li small { display: block; font-size: 11px; color: var(--text-muted); }
+  .sx-dot { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 12.5px;
+    color: #64748b; background: #f1f5f9; border: 2px solid #e2e8f0; transition: all .2s; }
+  .sx-steps li.is-current { border-color: #9fd8cb; box-shadow: 0 0 0 3px rgba(20,163,148,.10); }
+  .sx-steps li.is-current .sx-dot { color: var(--tbc-0f766e, #0f766e); border-color: var(--tbc-14a394, #14a394); background: #e9f6f3; }
+  .sx-steps li.is-done { background: #f3fbf9; border-color: #cbe9e2; }
+  .sx-steps li.is-done .sx-dot { color: #fff; background: var(--tbc-0f766e, #0f766e); border-color: var(--tbc-0f766e, #0f766e); font-size: 0; }
+  .sx-steps li.is-done .sx-dot::before { content: "\2713"; font-size: 14px; }
+
+  .sec-card { border-radius: 16px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 22px -16px rgba(11,90,84,.30); }
+  .sec-header { align-items: flex-start; padding: 14px 20px; background: linear-gradient(180deg, #fbfefd, #f6fbfa); }
+  .sec-header-icon { width: 36px; height: 36px; border-radius: 10px; font-size: 19px; }
+  .sx-sec-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .sec-title { font-size: 14.5px; font-weight: 800; display: inline-flex; align-items: center; }
+  .sx-num { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 6px; font-size: 11px; font-weight: 800;
+    color: #fff; background: var(--tbc-0f766e, #0f766e); }
+  .sx-sec-desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; }
+  .sx-opt { margin-left: 8px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #64748b;
+    background: #f1f5f9; border-radius: 20px; padding: 2px 8px; }
+  .f-label { font-size: 11px; color: #3f5753; margin-bottom: 6px; }
+  .f-label .req { color: var(--red); font-size: 13px; }
+  #salaryForm .form-control, #salaryForm .form-select { border-radius: 10px; min-height: 40px; }
+  #salaryForm .form-control:focus, #salaryForm .form-select:focus { border-color: var(--tbc-14a394, #14a394) !important;
+    box-shadow: 0 0 0 4px rgba(20,163,148,.14) !important; }
+  #salaryForm .form-control.is-invalid, #salaryForm .form-select.is-invalid { background-color: #fff7f7 !important; }
+  .sx-hint { margin-top: 6px; font-size: 11.5px; color: var(--text-secondary); }
+  .sx-hint summary { cursor: pointer; color: var(--tbc-0f766e, #0f766e); font-weight: 600; list-style: none; }
+  .sx-hint summary::-webkit-details-marker { display: none; }
+  .sx-hint[open] { background: #f3fbf9; border: 1px solid #d5ede7; border-radius: 8px; padding: 6px 9px; }
+
+  .sx-actions { position: sticky; bottom: 10px; z-index: 20; justify-content: flex-end; padding: 12px 14px; margin-bottom: 1.5rem;
+    background: rgba(255,255,255,.96); backdrop-filter: blur(6px); border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: 0 16px 34px -18px rgba(15,23,42,.45); }
+  .sx-net { margin-right: auto; display: flex; flex-direction: column; line-height: 1.15; }
+  .sx-net span { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+  .sx-net b { font-size: 20px; font-weight: 800; color: var(--tbc-0f766e, #0f766e); font-family: var(--font-mono); }
+  .btn-save { background: linear-gradient(135deg, var(--tbc-14a394, #14a394), var(--tbc-0f766e, #0f766e)); box-shadow: 0 8px 16px -8px rgba(15,118,110,.8); }
+  .btn-save:hover { background: linear-gradient(135deg, var(--tbc-0f766e, #0f766e), var(--tbc-0b5a54, #0b5a54)); }
+  .btn-save-add { color: var(--tbc-0f766e, #0f766e); border-color: #9fd8cb; background: #f3fbf9; }
+  .btn-save-add:hover { background: var(--tbc-0f766e, #0f766e); color: #fff; border-color: var(--tbc-0f766e, #0f766e); }
+  .btn-save:disabled, .btn-save-add:disabled { opacity: .7; cursor: wait; transform: none; }
+
+  @media (max-width: 992px) { .sx-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 576px) { .sx-steps { grid-template-columns: 1fr; } .sx-actions { flex-wrap: wrap; } .sx-net { width: 100%; } }
+</style>
+{% endblock %}
+
+
+{% block body %}
+
+<!-- ── Page Header ───────────────────────────────────── -->
+<div class="sx-head">
+  <div class="sx-head-left">
+    <span class="sx-head-icon"><i class='bx bx-money-withdraw'></i></span>
+    <div>
+      <div class="sx-eyebrow">Human Resource · Salary</div>
+      <h1 class="sx-title">{% if action == 'Save' %}Add New Salary Entry{% else %}Edit Salary Entry{% endif %}</h1>
+      <div class="sx-sub">Employee select korun, mash ar payment thik korun, amount din, tarpor Save. Dan pashe sathe sathe hisab dekhben.</div>
+    </div>
+  </div>
+  <a href="{% url 'hrm:salary_list' %}" class="sx-back"><i class='bx bx-list-ul'></i> Salary List</a>
+</div>
+
+<!-- Steps: light up as each part is filled -->
+<ol class="sx-steps" id="sxSteps">
+  <li data-step="1"><span class="sx-dot">1</span><span><b>Employee</b><small>Kake salary diben</small></span></li>
+  <li data-step="2"><span class="sx-dot">2</span><span><b>Period &amp; Payment</b><small>Kon mash, kivabe dicchen</small></span></li>
+  <li data-step="3"><span class="sx-dot">3</span><span><b>Amount</b><small>Earnings, bonus, deduction</small></span></li>
+  <li data-step="4"><span class="sx-dot">4</span><span><b>Check &amp; Save</b><small>Net salary dekhe save</small></span></li>
+</ol>
+
+<form method="post" id="salaryForm" novalidate>
+  {% csrf_token %}
+  <div class="row g-3 align-items-start">
+
+    <!-- ═══════════════════════════════════════════
+         LEFT COLUMN — Form sections
+    ═══════════════════════════════════════════ -->
+    <div class="col-12 col-md-8">
+
+      <!-- 1. Employee Selection -->
+      <div class="sec-card">
+        <div class="sec-header">
+          <span class="sec-header-icon icon-blue"><i class='bx bx-user-circle'></i></span>
+          <div class="sx-sec-text"><span class="sec-title"><span class="sx-num">1</span>Employee Selection</span>
+          <span class="sx-sec-desc">Organization ar Branch bechhe nin, tarpor je employee ke salary diben take select korun.</span></div>
+        </div>
+        <div class="sec-body">
+          <div class="row g-3">
+            <div class="col-12 col-md-4">
+              <label class="f-label">Organization <span class="req">*</span></label>
+              {{ form.org_id }}
+              {% if form.org_id.errors %}
+                <div class="text-danger small mt-1">{{ form.org_id.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="f-label">Branch <span class="req">*</span></label>
+              {{ form.branch_id }}
+              {% if form.branch_id.errors %}
+                <div class="text-danger small mt-1">{{ form.branch_id.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+            <div class="col-12 col-md-4">
+              <label class="f-label">Employee <span class="req">*</span></label>
+              {{ form.emp_id }}
+              {% if form.emp_id.errors %}
+                <div class="text-danger small mt-1">{{ form.emp_id.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Salary Period & Payment -->
+      <div class="sec-card">
+        <div class="sec-header">
+          <span class="sec-header-icon icon-blue"><i class='bx bx-calendar-alt'></i></span>
+          <div class="sx-sec-text"><span class="sec-title"><span class="sx-num">2</span>Salary Period &amp; Payment</span>
+          <span class="sx-sec-desc">Kon mash er salary, kon dhoron (Monthly / Advance …), kivabe dicchen (Cash / Bank …) ar kobe dicchen.</span></div>
+        </div>
+        <div class="sec-body">
+          <div class="row g-3">
+            <div class="col-6 col-md-3">
+              <label class="f-label">Year <span class="req">*</span></label>
+              {{ form.salary_year }}
+              {% if form.salary_year.errors %}
+                <div class="text-danger small mt-1">{{ form.salary_year.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="f-label">Month <span class="req">*</span></label>
+              {{ form.salary_month }}
+              {% if form.salary_month.errors %}
+                <div class="text-danger small mt-1">{{ form.salary_month.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="f-label">Salary Type</label>
+              {{ form.salary_type }}
+              {% if form.salary_type.errors %}
+                <div class="text-danger small mt-1">{{ form.salary_type.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="f-label">Payment Mode <span class="req">*</span></label>
+              {{ form.payment_mode }}
+              {% if form.payment_mode.errors %}
+                <div class="text-danger small mt-1">{{ form.payment_mode.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+            <div class="col-12 col-md-5" id="sal_pay_account_box" style="display:none">
+              <label class="f-label" id="sal_pay_account_lbl">Bank Account <span class="req">*</span></label>
+              <select name="pay_account" id="sal_pay_account" class="form-select" data-initial="{{ form.pay_account.value|default_if_none:'' }}"></select>
+              {% if form.pay_account.errors %}
+                <div class="text-danger small mt-1">{{ form.pay_account.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="f-label">Payment Date <span class="req">*</span></label>
+              {{ form.payment_date }}
+              {% if form.payment_date.errors %}
+                <div class="text-danger small mt-1">{{ form.payment_date.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Earnings -->
+      <div class="sec-card">
+        <div class="sec-header">
+          <span class="sec-header-icon icon-green"><i class='bx bx-plus-circle'></i></span>
+          <div class="sx-sec-text"><span class="sec-title"><span class="sx-num">3</span>Earnings</span>
+          <span class="sx-sec-desc">Basic ar allowance gulo likhun. Basic nije nije hisab hoy, chaile bodlate paren.</span></div>
+        </div>
+        <div class="sec-body">
+          <div class="row g-3">
+            <div class="col-6 col-md-4">
+              <label class="f-label">Basic Amount <span class="req">*</span></label>
+              <div class="input-currency" id="basic_wrap">
+                <span class="prefix">৳</span>
+                {{ form.basic_amount }}
+              </div>
+              <details class="sx-hint">
+                <summary><i class='bx bx-refresh'></i> Nije nije hisab hoy — kivabe?</summary>
+                Allowance (House Rent / Medical / Transport / Other) ar ei mash e age deya salary bad diye basic salary limit er moddhe rakha hoy.
+                Apni nije bodle dile ar automatic bodlabe na.
+              </details>
+              {% if form.basic_amount.errors %}
+                <div class="text-danger small mt-1">{{ form.basic_amount.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="f-label">House Rent</label>
+              <div class="input-currency">
+                <span class="prefix">৳</span>
+                {{ form.house_rent }}
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="f-label">Medical Allowance</label>
+              <div class="input-currency">
+                <span class="prefix">৳</span>
+                {{ form.medical_allowance }}
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="f-label">Transport Allowance</label>
+              <div class="input-currency">
+                <span class="prefix">৳</span>
+                {{ form.transport_allowance }}
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="f-label">Other Allowance</label>
+              <div class="input-currency">
+                <span class="prefix">৳</span>
+                {{ form.other_allowance }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Bonus (separate section — not subject to basic-salary cap) -->
+      <div class="sec-card">
+        <div class="sec-header">
+          <span class="sec-header-icon icon-pink"><i class='bx bx-gift'></i></span>
+          <div class="sx-sec-text"><span class="sec-title"><span class="sx-num">4</span>Bonus <span class="bonus-tag">Cap-free</span></span>
+          <span class="sx-sec-desc">Bonus thakle likhun (na thakle khali rakhun). Eta basic salary limit e dhora hoy na.</span></div>
+        </div>
+        <div class="sec-body">
+          <div class="row g-3">
+            <div class="col-12 col-md-5">
+              <label class="f-label">Bonus Amount</label>
+              <div class="input-currency">
+                <span class="prefix" style="color:var(--pink);">৳</span>
+                {{ form.bonus }}
+              </div>
+              <div style="margin-top:6px;font-size:11px;color:var(--text-muted);font-weight:500;">
+                <i class='bx bx-info-circle' style="font-size:12px;vertical-align:middle;"></i>
+                Bonus is added to net salary but is <strong>not</strong> counted
+                against the basic-salary cap.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Deductions (incl. Loan Deduction) -->
+      <div class="sec-card">
+        <div class="sec-header">
+          <span class="sec-header-icon icon-red"><i class='bx bx-minus-circle'></i></span>
+          <div class="sx-sec-text"><span class="sec-title"><span class="sx-num">5</span>Deductions</span>
+          <span class="sx-sec-desc">Ja kete rakhben. Loan Deduction dile niche kon loan theke katbe seta select korte hobe.</span></div>
+        </div>
+        <div class="sec-body">
+          <div class="row g-3">
+            <div class="col-6 col-md-4">
+              <label class="f-label">Income Tax</label>
+              <div class="input-currency">
+                <span class="prefix">৳</span>
+                {{ form.income_tax }}
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="f-label">Provident Fund</label>
+              <div class="input-currency">
+                <span class="prefix">৳</span>
+                {{ form.provident_fund }}
+              </div>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="f-label">Other Deduction</label>
+              <div class="input-currency">
+                <span class="prefix">৳</span>
+                {{ form.other_deduction }}
+              </div>
+            </div>
+
+            <!-- ── Loan Deduction ─────────────────────────── -->
+            <div class="col-6 col-md-4">
+              <label class="f-label">
+                <i class='bx bx-wallet-alt' style="color:var(--loan-clr);vertical-align:middle;"></i>
+                Loan Deduction
+                <span class="loan-tag">Linked to Loan</span>
+              </label>
+              <div class="input-currency">
+                <span class="prefix" style="color:var(--loan-clr);">৳</span>
+                {{ form.loan_deduction }}
+              </div>
+            </div>
+
+            <!-- Loan reference picker — shown only when Loan Deduction > 0 -->
+            <div class="col-12" id="loan_ref_wrap" data-initial="{{ form.loan_ref.value|default:'' }}" style="display:none;">
+              <label class="f-label">Deduct From Loan <span class="req">*</span></label>
+              {{ form.loan_ref }}
+              <div class="field-hint">
+                <i class='bx bx-info-circle' style="font-size:12px;vertical-align:middle;"></i>
+                এমপ্লয়ির active loan থেকে যেটি deduct হবে সেটি সিলেক্ট করুন। এই এন্ট্রি সেভ হলে
+                Loan Management-এ একটি Salary Deduction transaction তৈরি/আপডেট হবে।
+              </div>
+              {% if form.loan_ref.errors %}
+                <div class="text-danger small mt-1">{{ form.loan_ref.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+            {% if form.loan_deduction.errors %}
+              <div class="col-12"><div class="text-danger small mt-1">{{ form.loan_deduction.errors|join:", " }}</div></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Remarks -->
+      <div class="sec-card">
+        <div class="sec-header">
+          <span class="sec-header-icon icon-violet"><i class='bx bx-note'></i></span>
+          <div class="sx-sec-text"><span class="sec-title"><span class="sx-num">6</span>Remarks <span class="sx-opt">optional</span></span>
+          <span class="sx-sec-desc">Dorkar hole kono note likhe rakhun.</span></div>
+        </div>
+        <div class="sec-body">
+          {{ form.remarks }}
+        </div>
+      </div>
+
+      {% now "Y-m-d" as cdc_today %}
+      {% if action == 'Update' and salary and salary.payment_date|date:"Y-m-d" < cdc_today %}
+      <!-- Earlier day's salary being edited: wrong entry put right (default) or money changing hands today -->
+      <div class="sec-card" style="border:1px solid #fdba74;background:#fff7ed">
+        <div class="sec-body">
+          <div style="font-weight:600;margin-bottom:6px">আগের তারিখের Edit — হিসাব কোথায় যাবে?</div>
+          <div class="form-check"><input class="form-check-input" type="radio" name="cdc_mode" id="cdc_fix" value="fix" checked>
+            <label class="form-check-label" for="cdc_fix">ভুল entry ঠিক করছি — হিসাব আগের তারিখেই ঠিক হবে (আজকের cash এ লাগবে না)</label></div>
+          <div class="form-check"><input class="form-check-input" type="radio" name="cdc_mode" id="cdc_today" value="today">
+            <label class="form-check-label" for="cdc_today">আজকে টাকা লেনদেন হচ্ছে — আজকের report এ "Previous Day Salary / Loan Correction" হবে</label></div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Submit -->
+      <div class="form-actions sx-actions">
+        <div class="sx-net"><span>Net Salary</span><b id="sxNet">৳0.00</b></div>
+        <button type="submit" name="save" class="btn-save" id="submitBtn">
+          <i class='bx bx-check-circle'></i> {{ action }} Salary
+        </button>
+        <button type="submit" name="save_and_add" class="btn-save-add" id="saveAddBtn">
+          <i class='bx bx-plus'></i> Save &amp; Add Another
+        </button>
+        <a href="{% url 'hrm:salary_list' %}" class="btn-cancel">
+          <i class='bx bx-x'></i> Cancel
+        </a>
+      </div>
+
+    </div><!-- /left col -->
+
+
+    <!-- ═══════════════════════════════════════════
+         RIGHT COLUMN — Summary & Validation
+    ═══════════════════════════════════════════ -->
+    <div class="col-12 col-md-4">
+      <div class="right-panel">
+
+        <!-- Validation Alert -->
+        <div class="val-alert" id="valAlert">
+          <i class='bx bx-error-circle'></i>
+          <div class="val-alert-text">
+            <div class="val-alert-title" id="valAlertTitle"></div>
+            <div class="val-alert-sub"   id="valAlertSub"></div>
+          </div>
+        </div>
+
+        <!-- Employee Info Box -->
+        <div class="emp-info-box" id="empInfoBox">
+          <div class="emp-info-header">
+            <div class="emp-avatar"><i class='bx bx-user'></i></div>
+            <div class="emp-name-wrap">
+              <div class="emp-name" id="empNameDisplay">—</div>
+              <div class="emp-code" id="empCodeDisplay">—</div>
+            </div>
+          </div>
+          <div class="emp-info-body">
+            <div class="emp-stat-row">
+              <span class="emp-stat-label">Basic Salary</span>
+              <span class="emp-stat-value" id="empBasicDisplay" style="color:var(--amber);">৳0.00</span>
+            </div>
+            <div class="emp-stat-row">
+              <span class="emp-stat-label">Already Paid <span id="periodLabel" style="font-size:10px;"></span></span>
+              <span class="emp-stat-value" id="alreadyPaidDisplay" style="color:var(--text-secondary);">৳0.00</span>
+            </div>
+            <div class="emp-stat-row">
+              <span class="emp-stat-label">Remaining</span>
+              <span class="emp-stat-value" id="remainingDisplay" style="color:var(--green);">৳0.00</span>
+            </div>
+            <!-- Progress bar -->
+            <div class="allowance-bar-wrap">
+              <div class="allowance-bar-labels">
+                <span style="color:var(--text-muted);font-size:10px;font-weight:600;">Used</span>
+                <span style="color:var(--text-muted);font-size:10px;font-weight:600;" id="barPct">0%</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" id="barFill" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Salary Summary -->
+        <div class="summary-card">
+          <div class="summary-header">
+            <i class='bx bx-calculator'></i> Live Summary
+          </div>
+          <div class="summary-body">
+
+            <div class="sum-row">
+              <span class="sum-row-label">Basic</span>
+              <span class="sum-row-value" id="sum_basic">৳0.00</span>
+            </div>
+            <div class="sum-row">
+              <span class="sum-row-label">House Rent</span>
+              <span class="sum-row-value" id="sum_house">৳0.00</span>
+            </div>
+            <div class="sum-row">
+              <span class="sum-row-label">Medical</span>
+              <span class="sum-row-value" id="sum_medical">৳0.00</span>
+            </div>
+            <div class="sum-row">
+              <span class="sum-row-label">Transport</span>
+              <span class="sum-row-value" id="sum_transport">৳0.00</span>
+            </div>
+            <div class="sum-row">
+              <span class="sum-row-label">Other Allow.</span>
+              <span class="sum-row-value" id="sum_other_allow">৳0.00</span>
+            </div>
+
+            <div class="sum-divider"></div>
+
+            <div class="sum-row total-gross">
+              <span class="sum-row-label">Gross Salary</span>
+              <span class="sum-row-value" id="sum_gross">৳0.00</span>
+            </div>
+
+            <!-- Bonus row — always visible, pink accent -->
+            <div class="sum-row bonus-row">
+              <span class="sum-row-label"><i class='bx bx-gift' style="font-size:13px;vertical-align:middle;margin-right:3px;"></i>Bonus</span>
+              <span class="sum-row-value" id="sum_bonus">+৳0.00</span>
+            </div>
+
+            <div class="sum-divider"></div>
+
+            <div class="sum-row deduction">
+              <span class="sum-row-label">Income Tax</span>
+              <span class="sum-row-value" id="sum_tax">-৳0.00</span>
+            </div>
+            <div class="sum-row deduction">
+              <span class="sum-row-label">Provident Fund</span>
+              <span class="sum-row-value" id="sum_pf">-৳0.00</span>
+            </div>
+            <!-- Loan Deduction row -->
+            <div class="sum-row loan-row">
+              <span class="sum-row-label"><i class='bx bx-wallet-alt' style="font-size:13px;vertical-align:middle;margin-right:3px;"></i>Loan Deduction</span>
+              <span class="sum-row-value" id="sum_loan">-৳0.00</span>
+            </div>
+            <div class="sum-row deduction">
+              <span class="sum-row-label">Other Deduction</span>
+              <span class="sum-row-value" id="sum_other_ded">-৳0.00</span>
+            </div>
+
+            <div class="sum-divider"></div>
+
+            <div class="sum-row net-pay">
+              <span class="sum-row-label">Net Salary</span>
+              <span class="sum-row-value" id="sum_net">৳0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Advance Installment Breakdown -->
+        <div class="advance-panel" id="advancePanel">
+          <div class="advance-header">
+            <i class='bx bx-transfer-alt'></i>
+            Advance Installment Plan
+          </div>
+          <div class="advance-body" id="advanceBody">
+            <!-- Rows generated by JS -->
+          </div>
+        </div>
+
+      </div><!-- /right-panel -->
+    </div><!-- /right col -->
+
+  </div>
+</form>
+
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   SALARY FORM JS
+   • bonus tracked separately, excluded from cap check
+   • loan_deduction tracked separately, included in totalDed,
+     requires a linked loan (loan_ref) whenever > 0
+   • basic_amount auto-adjusts based on house/medical/transport/other
+     AND on any salary already paid for this employee this period
+     (Fix #1) — BUT once the user has typed into Basic Amount
+     themselves, it is locked and never auto-recalculated again,
+     including across a validation-error re-render (Fix: Basic
+     Amount persistence)
+   • loan_ref selection is now validated live, not just on submit
+     (Fix #3)
+   • Organisation & Branch are auto-selected from the chosen
+     Employee, and the "-- Select --" placeholder option is removed
+     once a real value is set (Fix: Org/Branch auto-select)
+   • Branch options load correctly on initial page load whenever
+     Organisation already has a value (Fix: Branch not loading on
+     page load)
+   • FIX (this update): removed a stray/orphan syncOrgBranchFromEmployee(...)
+     call that was accidentally left OUTSIDE any function, directly in
+     the top-level script body, referencing undefined variables
+     (`data`, `empId`) at that scope. That line threw a ReferenceError
+     the moment the script ran, which stopped EVERY event binding below
+     it (sal_org_id change, sal_branch_id change, init(), etc.) from
+     ever being registered — this is why sal_emp_id was not filtering
+     by sal_org_id / sal_branch_id at all. Its correct 6-argument call
+     is now made from inside fetchEmployeeData()'s .then() callback,
+     where `data` and `empId` actually exist.
+   ═══════════════════════════════════════════════════════ */
+
+/* ── State ────────────────────────────────────────────── */
+const STATE = {
+  empBasic:            0,
+  empName:             '',
+  empCode:              '',
+  alreadyPaid:          0,
+  blockSubmit:          false,
+  basicManuallyEdited:  false,
+};
+
+/* ── Helpers ──────────────────────────────────────────── */
+const MONTHS = ['','January','February','March','April','May','June',
+                'July','August','September','October','November','December'];
+
+const fmt  = v => '৳' + parseFloat(v || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const fmtN = v =>       parseFloat(v || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const getVal = name => parseFloat(document.querySelector(`[name="${name}"]`)?.value || 0) || 0;
+const sel    = id   => document.getElementById(id);
+
+/* ── DOM refs ─────────────────────────────────────────── */
+const empSel     = document.querySelector('[name="emp_id"]');
+const yearSel    = document.getElementById('id_salary_year');
+const monthSel   = document.getElementById('id_salary_month');
+const typeSel    = document.querySelector('[name="salary_type"]');
+const basicInput = document.querySelector('[name="basic_amount"]');
+const loanDedInput = document.querySelector('[name="loan_deduction"]');
+const loanRefSel   = document.getElementById('sal_loan_ref');
+const submitBtn  = sel('submitBtn');
+const saveAddBtn = sel('saveAddBtn');
+
+/* For edit view: exclude the current record from paid-check */
+const EDIT_SALARY_ID = "{{ salary.pk|default:'' }}";
+
+/* Fix (Basic Amount persistence): true when this page is a
+   validation-error re-render of the form (e.g. Payment Mode was left
+   empty). Django re-populates every field — including Basic Amount —
+   from the exact values the user submitted. We use this flag to stop
+   the AJAX-driven auto-adjust logic below from silently overwriting
+   whatever the user actually typed. */
+const FORM_HAS_ERRORS = {% if form.errors %}true{% else %}false{% endif %};
+
+/* ── Validation alert ─────────────────────────────────── */
+function showAlert(type, title, sub) {
+  const box = sel('valAlert');
+  box.className = `val-alert show ${type}`;
+  const icons = { error: 'bx-error-circle', warn: 'bx-error', info: 'bx-info-circle' };
+  box.querySelector('i').className = `bx ${icons[type] || 'bx-info-circle'}`;
+  sel('valAlertTitle').textContent = title;
+  sel('valAlertSub').textContent   = sub;
+}
+function hideAlert() { sel('valAlert').className = 'val-alert'; }
+
+/* ── Progress bar ─────────────────────────────────────── */
+function updateBar(paid, basic) {
+  const pct  = basic > 0 ? Math.min((paid / basic) * 100, 100) : 0;
+  const fill = sel('barFill');
+  fill.style.width = pct + '%';
+  fill.className   = 'bar-fill' +
+    (pct >= 100 ? ' full' : pct >= 75 ? ' warn' : '');
+  sel('barPct').textContent = Math.round(pct) + '%';
+}
+
+/* ── Employee info panel ──────────────────────────────── */
+function updateEmpPanel() {
+  const basic     = STATE.empBasic;
+  const paid      = STATE.alreadyPaid;
+  const remaining = Math.max(basic - paid, 0);
+
+  sel('empBasicDisplay').textContent    = fmt(basic);
+  sel('alreadyPaidDisplay').textContent = fmt(paid);
+  sel('remainingDisplay').textContent   = fmt(remaining);
+  sel('remainingDisplay').style.color   =
+    remaining === 0 ? 'var(--red)' :
+    remaining < basic * 0.25 ? 'var(--amber)' : 'var(--green)';
+
+  const year  = yearSel?.value  || '';
+  const month = monthSel?.value || '';
+  sel('periodLabel').textContent =
+    year && month ? `(${MONTHS[+month] || ''} ${year})` : '';
+
+  updateBar(paid, basic);
+}
+
+/* ── Fetch already-paid amount ────────────────────────── */
+function fetchPaid() {
+  const empId = empSel?.value;
+  const year  = yearSel?.value;
+  const month = monthSel?.value;
+  if (!empId || !year || !month) {
+    STATE.alreadyPaid = 0;
+    updateEmpPanel();
+    adjustBasicAmount();
+    calcSalary();
+    return;
+  }
+
+  const excludeParam = EDIT_SALARY_ID ? `&exclude_pk=${EDIT_SALARY_ID}` : '';
+
+  fetch(`{% url 'hrm:ajax_salary_check' %}?emp_id=${empId}&salary_year=${year}&salary_month=${month}${excludeParam}`)
+    .then(r => r.json())
+    .then(data => {
+      STATE.alreadyPaid = parseFloat(data.total_gross || 0);
+      updateEmpPanel();
+      adjustBasicAmount();
+      calcSalary();
+    })
+    .catch(() => {
+      STATE.alreadyPaid = 0;
+      updateEmpPanel();
+      adjustBasicAmount();
+      calcSalary();
+    });
+}
+
+/* ── Fetch employee's active/outstanding loans ────────── */
+function fetchEmployeeLoans(empId) {
+  if (!empId || !loanRefSel) return;
+  const wrap = sel('loan_ref_wrap');
+  const initialLoanId = wrap ? wrap.dataset.initial : '';
+  const includeParam = initialLoanId ? `&include_id=${initialLoanId}` : '';
+
+  fetch(`{% url 'hrm:ajax_employee_loans' %}?emp_id=${empId}${includeParam}`)
+    .then(r => r.json())
+    .then(data => {
+      loanRefSel.innerHTML = '<option value="">— Select Loan to Deduct From —</option>';
+      (data.loans || []).forEach(loan => {
+        const opt = new Option(loan.label, loan.loan_trans_id);
+        opt.dataset.outstanding = loan.outstanding;
+        loanRefSel.add(opt);
+      });
+      if (initialLoanId) {
+        loanRefSel.value = initialLoanId;
+      }
+      toggleLoanRefVisibility();
+      checkLoanRefRequired();
+    })
+    .catch(() => {});
+}
+
+/* ── Show/hide Loan reference picker ──────────────────── */
+function toggleLoanRefVisibility() {
+  const wrap = sel('loan_ref_wrap');
+  if (!wrap) return;
+  const amt = getVal('loan_deduction');
+  wrap.style.display = amt > 0 ? 'block' : 'none';
+}
+
+/* ── FIX #3: Live check — loan_deduction entered but no loan selected ── */
+function checkLoanRefRequired() {
+  const loanAmt = getVal('loan_deduction');
+  if (loanAmt > 0 && (!loanRefSel || !loanRefSel.value)) {
+    loanRefSel?.classList.add('is-invalid');
+    showAlert('error',
+      'Loan reference required',
+      'Loan Deduction amount দিলে অবশ্যই একটি Loan সিলেক্ট করতে হবে।');
+    return false;
+  }
+  loanRefSel?.classList.remove('is-invalid');
+  return true;
+}
+
+/* ── FIX #1 (+ Basic Amount persistence): Auto-adjust Basic Amount,
+   factoring in what's already been paid this period (STATE.alreadyPaid),
+   not just the other allowance fields. Never runs once the user has
+   manually set the value (STATE.basicManuallyEdited). ─────────────── */
+function adjustBasicAmount() {
+  if (!basicInput || !STATE.empBasic) return;
+  if ((typeSel?.value || '') === 'advance') return; // advance: user controls basic_amount manually
+  if (STATE.basicManuallyEdited) return; // NEW: never auto-overwrite once the user (or a failed submit) has set it
+
+  const house      = getVal('house_rent');
+  const medical    = getVal('medical_allowance');
+  const transport  = getVal('transport_allowance');
+  const otherAllow = getVal('other_allowance');
+  const others = house + medical + transport + otherAllow;
+
+  // Remaining cap for THIS period = empBasic minus whatever has already
+  // been paid (alreadyPaid excludes the current record itself in edit mode).
+  const remainingCap = Math.max(STATE.empBasic - STATE.alreadyPaid, 0);
+
+  const newBasic = Math.max(remainingCap - others, 0);
+  basicInput.value = newBasic.toFixed(2);
+}
+
+/* ── Live summary calculation ─────────────────────────── */
+function calcSalary() {
+  const basic      = getVal('basic_amount');
+  const house      = getVal('house_rent');
+  const medical    = getVal('medical_allowance');
+  const transport  = getVal('transport_allowance');
+  const otherAllow = getVal('other_allowance');
+  const bonus      = getVal('bonus');          // separate — not in gross
+  const tax        = getVal('income_tax');
+  const pf         = getVal('provident_fund');
+  const loanDed    = getVal('loan_deduction'); // separate — linked to a Loan
+  const otherDed   = getVal('other_deduction');
+
+  const gross    = basic + house + medical + transport + otherAllow;
+  const totalDed = tax + pf + loanDed + otherDed;
+
+  const net = Math.max(gross + bonus - totalDed, 0);
+
+  sel('sum_basic').textContent       = fmt(basic);
+  sel('sum_house').textContent       = fmt(house);
+  sel('sum_medical').textContent     = fmt(medical);
+  sel('sum_transport').textContent   = fmt(transport);
+  sel('sum_other_allow').textContent = fmt(otherAllow);
+  sel('sum_gross').textContent       = fmt(gross);
+  sel('sum_bonus').textContent       = '+' + fmt(bonus);
+  sel('sum_tax').textContent         = '-' + fmt(tax);
+  sel('sum_pf').textContent          = '-' + fmt(pf);
+  sel('sum_loan').textContent        = '-' + fmt(loanDed);
+  sel('sum_other_ded').textContent   = '-' + fmt(otherDed);
+  sel('sum_net').textContent         = fmt(net);
+
+  toggleLoanRefVisibility();
+
+  /* FIX #3: run the loan-ref check on every recalculation. If it fails,
+     keep its alert visible instead of letting validateAmount() override it. */
+  const loanOk = checkLoanRefRequired();
+  if (loanOk) {
+    validateAmount();
+  }
+}
+
+/* ── Advance plan builder ─────────────────────────────── */
+function buildAdvancePlan(totalAdvance, basicSalary, startYear, startMonth) {
+  const plan = [];
+  let remaining = totalAdvance;
+  let y = parseInt(startYear), m = parseInt(startMonth);
+
+  while (remaining > 0.009) {
+    const installment = Math.min(remaining, basicSalary);
+    plan.push({ year: y, month: m, amount: parseFloat(installment.toFixed(2)) });
+    remaining = parseFloat((remaining - installment).toFixed(2));
+    m++;
+    if (m > 12) { m = 1; y++; }
+  }
+  return plan;
+}
+
+function renderAdvancePlan(plan) {
+  const panel = sel('advancePanel');
+  const body  = sel('advanceBody');
+  body.innerHTML = '';
+
+  plan.forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.className = 'advance-row';
+    row.innerHTML = `
+      <div class="adv-dot" style="background:${idx === 0 ? 'var(--orange)' : 'var(--text-muted)'}"></div>
+      <div class="adv-period">${MONTHS[item.month]} ${item.year}</div>
+      <div class="adv-amount">${fmt(item.amount)}</div>
+    `;
+    body.appendChild(row);
+  });
+
+  panel.classList.add('visible');
+
+  let hiddenField = document.getElementById('advance_plan_json');
+  if (!hiddenField) {
+    hiddenField = document.createElement('input');
+    hiddenField.type = 'hidden';
+    hiddenField.name = 'advance_plan_json';
+    hiddenField.id   = 'advance_plan_json';
+    document.getElementById('salaryForm').appendChild(hiddenField);
+  }
+  hiddenField.value = JSON.stringify(plan);
+}
+
+/* ── Core validation (bonus & loan deduction excluded from cap check) ─── */
+function validateAmount() {
+  hideAlert();
+  sel('advancePanel').classList.remove('visible');
+  const hiddenPlan = document.getElementById('advance_plan_json');
+  if (hiddenPlan) hiddenPlan.value = '';
+
+  STATE.blockSubmit = false;
+
+  const empBasic    = STATE.empBasic;
+  const alreadyPaid = STATE.alreadyPaid;
+  const salaryType  = typeSel?.value || '';
+
+  const basic      = getVal('basic_amount');
+  const house      = getVal('house_rent');
+  const medical    = getVal('medical_allowance');
+  const transport  = getVal('transport_allowance');
+  const otherAllow = getVal('other_allowance');
+  const gross      = basic + house + medical + transport + otherAllow;
+
+  const year  = parseInt(yearSel?.value  || 0);
+  const month = parseInt(monthSel?.value || 0);
+
+  if (!empBasic || empBasic === 0) return;
+  if (!year || !month) return;
+
+  /* ─── ADVANCE TYPE ─────────────────────────────────── */
+  if (salaryType === 'advance') {
+    if (gross === 0) return;
+
+    if (gross <= empBasic) {
+      showAlert('info',
+        'Advance within limit',
+        `৳${fmtN(gross)} advance for ${MONTHS[month]} ${year}. Within basic salary (৳${fmtN(empBasic)}) limit.`);
+      return;
+    }
+
+    const plan = buildAdvancePlan(gross, empBasic, year, month);
+    renderAdvancePlan(plan);
+    showAlert('warn',
+      `Advance split into ${plan.length} installments`,
+      `৳${fmtN(gross)} exceeds basic salary (৳${fmtN(empBasic)}). Installments will be created as shown below.`);
+    return;
+  }
+
+  /* ─── ALL OTHER SALARY TYPES ──────────────────────── */
+  const totalAfter = alreadyPaid + gross;
+  if (gross === 0) return;
+
+  if (totalAfter > empBasic) {
+    const excess   = totalAfter - empBasic;
+    const maxAllow = Math.max(empBasic - alreadyPaid, 0);
+    STATE.blockSubmit = true;
+    showAlert('error',
+      'Exceeds basic salary limit!',
+      `Already paid ৳${fmtN(alreadyPaid)} for ${MONTHS[month]} ${year}. ` +
+      `Adding ৳${fmtN(gross)} would exceed by ৳${fmtN(excess)}. ` +
+      `Max allowed: ৳${fmtN(maxAllow)}.`);
+  } else if (totalAfter === empBasic) {
+    showAlert('info',
+      'Full month salary reached',
+      `This entry completes the ৳${fmtN(empBasic)} salary for ${MONTHS[month]} ${year}.`);
+  } else if (totalAfter > empBasic * 0.75) {
+    showAlert('warn',
+      'Approaching salary limit',
+      `After this entry: ৳${fmtN(totalAfter)} / ৳${fmtN(empBasic)}. ` +
+      `Remaining: ৳${fmtN(empBasic - totalAfter)}.`);
+  }
+
+  updateBar(alreadyPaid + gross, empBasic);
+}
+
+/* ── Fix (Org/Branch auto-select): remove the "-- Select --" placeholder
+   option once a real value is (or gets) selected on that <select>. We
+   only remove it when the currently selected value is NOT blank, so we
+   never leave a dropdown pointing at nothing or silently jump to
+   whatever the first real option happens to be. ─────────────────────── */
+function stripBlankOption(selectEl) {
+  if (!selectEl) return;
+  const blank = selectEl.querySelector('option[value=""]');
+  if (blank && selectEl.value && selectEl.value !== '') {
+    blank.remove();
+  }
+}
+
+/* Ensure a <select> has an <option> for `value` (adding one with `label`
+   if it's missing — e.g. the employee's branch is inactive and so wasn't
+   returned by the active-branches AJAX call). */
+function ensureOption(selectEl, value, label) {
+  if (!selectEl || value === null || value === undefined || value === '') return null;
+  let opt = selectEl.querySelector(`option[value="${value}"]`);
+  if (!opt) {
+    opt = new Option(label || `#${value}`, value);
+    selectEl.add(opt);
+  }
+  return opt;
+}
+
+/* ── FIX (Branch not loading on page load): single reusable function
+   that fetches active branches for a given org and repopulates the
+   Branch <select>. Optionally re-selects `preselectBranchId` afterwards
+   so a branch that Django (or a previous state) already had selected
+   isn't lost. Used by:
+     1) syncOrgBranchFromEmployee()  — employee picked -> org+branch known
+     2) sal_org_id 'change' handler  — user manually changes org
+     3) init()                       — page load, org already has a value
+   ─────────────────────────────────────────────────────────────────── */
+function populateBranchSelect(orgId, preselectBranchId, preselectLabel) {
+  const branchSel = document.getElementById('sal_branch_id');
+  if (!branchSel || !orgId) return Promise.resolve();
+
+  return fetch(`{% url 'hrm:ajax_branches' %}?org_id=${orgId}`)
+    .then(r => r.json())
+    .then(data => {
+      branchSel.innerHTML = '';
+      (data.branches || []).forEach(b => branchSel.add(new Option(b.branch_name, b.branch_id)));
+
+      if (preselectBranchId) {
+        ensureOption(branchSel, preselectBranchId, preselectLabel);
+        branchSel.value = String(preselectBranchId);
+        stripBlankOption(branchSel);
+      }
+    })
+    .catch(() => {
+      // Branch list fetch failed — still make sure a previously known
+      // branch stays selectable so the form isn't left silently wrong.
+      if (preselectBranchId) {
+        ensureOption(branchSel, preselectBranchId, preselectLabel);
+        branchSel.value = String(preselectBranchId);
+      }
+    });
+}
+
+/* ── FIX: employee <select> কে org_id + branch_id (দুটোই বা যেকোনো একটা)
+   অনুযায়ী populate করে। আগে emp_id কখনোই org/branch অনুযায়ী filter হতো
+   না, এবং page load-এ Django-এর render করা unfiltered (সব active
+   employee) list-ই থেকে যেত। এই ফাংশনটা সব জায়গা থেকে reuse হবে। ───── */
+function populateEmployeeSelect(orgId, branchId, preselectEmpId, preselectLabel) {
+  const empSelect = document.getElementById('sal_emp_id');
+  if (!empSelect) return Promise.resolve();
+
+  if (!orgId && !branchId) {
+    empSelect.innerHTML = '<option value="">— Select Employee —</option>';
+    return Promise.resolve();
+  }
+
+  const params = new URLSearchParams();
+  if (orgId) params.set('org_id', orgId);
+  if (branchId) params.set('branch_id', branchId);
+
+  return fetch(`{% url 'hrm:ajax_employees' %}?${params.toString()}`)
+    .then(r => r.json())
+    .then(data => {
+      empSelect.innerHTML = '<option value="">— Select Employee —</option>';
+      (data.employees || []).forEach(e => empSelect.add(new Option(e.name, e.emp_id)));
+      if (preselectEmpId) {
+        ensureOption(empSelect, preselectEmpId, preselectLabel);
+        empSelect.value = String(preselectEmpId);
+      }
+    })
+    .catch(() => {
+      if (preselectEmpId) {
+        ensureOption(empSelect, preselectEmpId, preselectLabel);
+        empSelect.value = String(preselectEmpId);
+      }
+    });
+}
+
+/* Fix (Org/Branch auto-select): once an Employee is chosen, pull that
+   employee's Organisation & Branch and select them automatically, then
+   drop the placeholder options so "-- Select Organisation --" /
+   "-- Select Branch --" are no longer shown. Also re-populates the
+   Employee <select> itself with the org+branch-filtered list, keeping
+   this same employee preselected. */
+function syncOrgBranchFromEmployee(orgId, orgName, branchId, branchName, empId, empLabel) {
+  const orgSel = document.getElementById('sal_org_id');
+  if (!orgSel || !orgId) return;
+
+  ensureOption(orgSel, orgId, orgName);
+  orgSel.value = String(orgId);
+  stripBlankOption(orgSel);
+
+  populateBranchSelect(orgId, branchId, branchName).then(() => {
+    populateEmployeeSelect(orgId, branchId, empId, empLabel);
+  });
+}
+
+/* ── FIX (Branch not loading on page load): if the Organisation
+   <select> already has a real value when the page first renders —
+   e.g. a superuser's blank Add form auto-selects the first org in
+   the list (there's no blank placeholder option to fall back to
+   anymore), or a non-superuser's org is locked/preset — populate the
+   Branch dropdown for that org right away. Whatever branch Django
+   already rendered as selected (edit mode, or a preset org) is
+   preserved via `preselectBranchId`. ─────────────────────────────── */
+function syncBranchesForCurrentOrg() {
+  const orgSel    = document.getElementById('sal_org_id');
+  const branchSel = document.getElementById('sal_branch_id');
+  if (!orgSel || !branchSel) return Promise.resolve();
+
+  const orgId = orgSel.value;
+  if (!orgId) return Promise.resolve();
+
+  const preselectedBranch = branchSel.value;
+  return populateBranchSelect(orgId, preselectedBranch, null);
+}
+
+/* ── Fetch employee data ──────────────────────────────── */
+function fetchEmployeeData(empId) {
+  if (!empId) {
+    sel('empInfoBox').classList.remove('visible');
+    STATE.empBasic = 0;
+    STATE.empName  = '';
+    STATE.empCode  = '';
+    calcSalary();
+    return;
+  }
+  fetch(`{% url 'hrm:ajax_employee_salary' %}?emp_id=${empId}`)
+    .then(r => r.json())
+    .then(data => {
+      STATE.empBasic = parseFloat(data.basic_salary || 0);
+      STATE.empName  = data.full_name || '';
+      STATE.empCode  = data.emp_code  || '';
+
+      sel('empNameDisplay').textContent = STATE.empName;
+      sel('empCodeDisplay').textContent = STATE.empCode;
+      sel('empInfoBox').classList.add('visible');
+
+      /* FIX #1: only pre-fill an empty Basic Amount here with the raw
+         employee basic figure, and only if the user hasn't already
+         manually set it. The real, alreadyPaid-aware adjustment happens
+         inside fetchPaid()'s response handler below, once we actually
+         know how much has been paid this period. */
+      if (basicInput && !STATE.basicManuallyEdited &&
+          (!basicInput.value || parseFloat(basicInput.value) === 0)) {
+        basicInput.value = STATE.empBasic.toFixed(2);
+      }
+
+      /* FIX: this call was accidentally duplicated as a stray top-level
+         statement elsewhere in a previous version (referencing `data`
+         and `empId` outside any function, which threw a ReferenceError
+         and broke every event handler below it). The ONLY correct place
+         for this call is right here, inside this .then() callback,
+         where `data` (the AJAX response) and `empId` (this function's
+         parameter) both actually exist. It syncs Org, Branch, AND
+         re-filters/re-selects this same Employee in the emp_id dropdown. */
+      syncOrgBranchFromEmployee(
+        data.org_id, data.org_name,
+        data.branch_id, data.branch_name,
+        empId, `${STATE.empName} [${STATE.empCode}]`
+      );
+
+      fetchPaid();
+      fetchEmployeeLoans(empId);
+      calcSalary();
+    })
+    .catch(() => {
+      sel('empInfoBox').classList.remove('visible');
+      calcSalary();
+    });
+}
+
+/* ── Org → Branch cascade ──────────────────────────────── */
+document.getElementById('sal_org_id')?.addEventListener('change', function () {
+  const orgId = this.value;
+  stripBlankOption(this);
+  const branchSel = document.getElementById('sal_branch_id');
+  const emp2 = document.getElementById('sal_emp_id');
+
+  if (!orgId) {
+    if (branchSel) branchSel.innerHTML = '<option value="">— Select Branch —</option>';
+    if (emp2) emp2.innerHTML = '<option value="">— Select Employee —</option>';
+    STATE.empBasic = 0;
+    sel('empInfoBox').classList.remove('visible');
+    calcSalary();
+    return;
+  }
+
+  if (branchSel) branchSel.innerHTML = '<option value="">— Select Branch —</option>';
+  populateBranchSelect(orgId, null, null).then(() => {
+    // branch এখনো unknown/blank -> শুধু org অনুযায়ী employee filter করা
+    populateEmployeeSelect(orgId, null, null).then(() => {
+      STATE.empBasic = 0;
+      sel('empInfoBox').classList.remove('visible');
+      calcSalary();
+    });
+  });
+});
+
+/* ── Branch → Employee cascade ─────────────────────────── */
+document.getElementById('sal_branch_id')?.addEventListener('change', function () {
+  const branchId = this.value;
+  stripBlankOption(this);
+  const orgId = document.getElementById('sal_org_id')?.value || null;
+
+  populateEmployeeSelect(orgId, branchId || null, null).then(() => {
+    STATE.empBasic = 0;
+    sel('empInfoBox').classList.remove('visible');
+    calcSalary();
+  });
+});
+
+/* ── Event bindings ─────────────────────────────────────── */
+empSel?.addEventListener('change', () => {
+  STATE.basicManuallyEdited = false; // a freshly picked employee gets a fresh auto-suggested Basic Amount
+  fetchEmployeeData(empSel.value);
+});
+yearSel?.addEventListener('change',  () => { fetchPaid(); });
+monthSel?.addEventListener('change', () => { fetchPaid(); });
+typeSel?.addEventListener('change',  () => { adjustBasicAmount(); calcSalary(); });
+
+/* Fix (Basic Amount persistence): the moment the user types into Basic
+   Amount themselves, lock it — it will never be recalculated/overwritten
+   automatically again (not by other earning fields changing, not by a
+   validation-error re-render, not by re-fetching already-paid amounts). */
+basicInput?.addEventListener('input', () => {
+  STATE.basicManuallyEdited = true;
+});
+
+// Earnings fields that drive the Basic Amount auto-adjustment
+const OTHER_EARNING_FIELDS = ['house_rent', 'medical_allowance', 'transport_allowance', 'other_allowance'];
+OTHER_EARNING_FIELDS.forEach(name => {
+  const el = document.querySelector(`[name="${name}"]`);
+  if (el) el.addEventListener('input', () => { adjustBasicAmount(); calcSalary(); });
+});
+
+// Earnings + bonus + deduction fields (incl. loan_deduction) drive the Live Summary
+const AMOUNT_FIELDS = [
+  'basic_amount', 'bonus',
+  'income_tax', 'provident_fund', 'loan_deduction', 'other_deduction',
+];
+AMOUNT_FIELDS.forEach(name => {
+  const el = document.querySelector(`[name="${name}"]`);
+  if (el) {
+    el.addEventListener('input',  calcSalary);
+    el.addEventListener('change', calcSalary);
+  }
+});
+
+/* FIX #3: clear the loan alert / invalid state as soon as a loan is picked */
+loanRefSel?.addEventListener('change', () => {
+  if (loanRefSel.value) {
+    loanRefSel.classList.remove('is-invalid');
+    hideAlert();
+    validateAmount();
+  } else {
+    checkLoanRefRequired();
+  }
+});
+
+/* ── Block submit on validation error / missing loan ref ─ */
+document.getElementById('salaryForm')?.addEventListener('submit', function (e) {
+  const loanAmt = getVal('loan_deduction');
+  if (loanAmt > 0 && (!loanRefSel || !loanRefSel.value)) {
+    e.preventDefault();
+    loanRefSel?.classList.add('is-invalid');
+    showAlert('error',
+      'Loan reference required',
+      'Loan Deduction amount দিলে অবশ্যই একটি Loan সিলেক্ট করতে হবে।');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return false;
+  }
+
+  if (STATE.blockSubmit) {
+    e.preventDefault();
+    showAlert('error',
+      'Cannot submit — salary limit exceeded!',
+      'Please reduce the amount to stay within the basic salary limit for this month.');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return false;
+  }
+});
+
+/* ── Steps + net salary in the save bar ─────────────────── */
+(function sxGuide() {
+  const form = document.getElementById('salaryForm');
+  const steps = document.querySelectorAll('#sxSteps li');
+  if (!form || !steps.length) return;
+  const val = n => { const el = form.querySelector('[name="' + n + '"]'); return el ? String(el.value || '').trim() : ''; };
+  const num = n => parseFloat(val(n)) || 0;
+  function refresh() {
+    const s1 = !!val('emp_id');
+    const s2 = !!(val('salary_year') && val('salary_month') && val('payment_mode') && val('payment_date'));
+    const s3 = (num('basic_amount') + num('house_rent') + num('medical_allowance') + num('transport_allowance') + num('other_allowance') + num('bonus')) > 0;
+    const done = [s1, s2, s3, s1 && s2 && s3];
+    let current = done.indexOf(false); if (current < 0) current = 3;
+    steps.forEach((li, i) => {
+      li.classList.toggle('is-done', i < 3 ? done[i] : false);
+      li.classList.toggle('is-current', i === current);
+    });
+    const net = document.getElementById('sum_net'), out = document.getElementById('sxNet');
+    if (net && out) out.textContent = net.textContent;
+  }
+  form.addEventListener('input', refresh);
+  form.addEventListener('change', refresh);
+  const net = document.getElementById('sum_net');
+  if (net && window.MutationObserver) new MutationObserver(refresh).observe(net, { childList: true, characterData: true, subtree: true });
+  setTimeout(refresh, 300); setTimeout(refresh, 1500);
+})();
+
+/* ── Save without reloading the page (AJAX) ─────────────────
+   Required fields left empty turn red and the first one gets the focus; server errors come back as a toastr
+   message with the wrong fields marked red. On success the page goes on as before (list / new entry). */
+(function ajaxSave() {
+  const form = document.getElementById('salaryForm');
+  if (!form) return;
+  let lastBtn = null;
+  form.querySelectorAll('button[type="submit"]').forEach(b => b.addEventListener('click', () => { lastBtn = b; }));
+
+  function notify(type, msg, title) {
+    if (window.toastr) { toastr.options = Object.assign({ closeButton: true, progressBar: true, timeOut: 5000, positionClass: 'toast-top-right' }, toastr.options || {}); toastr[type](msg, title || ''); }
+    else if (typeof showAlert === 'function') { showAlert(type === 'success' ? 'success' : 'error', title || (type === 'success' ? 'Saved' : 'Error'), msg); }
+    else { alert(msg); }
+  }
+  function fieldEl(name) {
+    return form.querySelector('[name="' + name + '"]:not([type="hidden"])') || form.querySelector('[name="' + name + '"]');
+  }
+  function clearErrors() {
+    form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    form.querySelectorAll('.ajax-err').forEach(el => el.remove());
+  }
+  function markField(el, msg) {
+    if (!el) return;
+    el.classList.add('is-invalid');
+    if (msg) {
+      const d = document.createElement('div');
+      d.className = 'ajax-err text-danger small mt-1';
+      d.textContent = msg;
+      (el.closest('.input-currency') || el).insertAdjacentElement('afterend', d);
+    }
+  }
+  function focusField(el) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }, 250);
+  }
+  // typing / choosing clears the red mark of that field
+  form.addEventListener('input', e => { if (e.target.classList) { e.target.classList.remove('is-invalid'); const n = e.target.nextElementSibling; if (n && n.classList.contains('ajax-err')) n.remove(); } });
+  form.addEventListener('change', e => { if (e.target.classList) { e.target.classList.remove('is-invalid'); const n = e.target.nextElementSibling; if (n && n.classList.contains('ajax-err')) n.remove(); } });
+
+  form.addEventListener('submit', function (e) {
+    if (e.defaultPrevented) return;          // the page's own checks (loan ref, salary limit) already stopped it
+    e.preventDefault();
+    clearErrors();
+
+    // 1) required fields that are empty
+    const missing = Array.from(form.querySelectorAll('[required]')).filter(el =>
+      !el.disabled && el.offsetParent !== null && el.type !== 'hidden' &&
+      ((el.type === 'checkbox' || el.type === 'radio') ? !form.querySelector('[name="' + el.name + '"]:checked') : !String(el.value || '').trim()));
+    if (missing.length) {
+      missing.forEach(el => markField(el, 'This field is required.'));
+      const names = missing.map(el => { const col = el.closest('[class*="col-"]'); const l = form.querySelector('label[for="' + el.id + '"]') || (col && col.querySelector('.f-label')); return (l ? l.textContent : el.name).replace('*', '').replace(/\s+/g, ' ').trim(); });
+      notify('error', 'Please fill in: ' + names.join(', '), 'Required field missing');
+      focusField(missing[0]);
+      return;
+    }
+
+    // 2) send it
+    const fd = new FormData(form);
+    const btn = (e.submitter && e.submitter.name) ? e.submitter : lastBtn;
+    if (btn && btn.name) fd.append(btn.name, btn.value || '1');
+    const btns = form.querySelectorAll('button[type="submit"]');
+    btns.forEach(b => { b.disabled = true; b.dataset.html = b.dataset.html || b.innerHTML; });
+    if (btn) btn.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Saving…";
+
+    fetch(form.getAttribute('action') || window.location.href, {
+      method: 'POST', body: fd, credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    }).then(r => r.json().catch(() => ({ success: false, message: 'Server error (' + r.status + '). Please try again.' })))
+      .then(data => {
+        if (data && data.success) {
+          notify('success', data.message || 'Saved successfully.', 'Saved');
+          setTimeout(() => { window.location.href = data.redirect || window.location.href; }, 900);
+          return;
+        }
+        const errors = (data && data.errors) || {};
+        let first = null;
+        Object.keys(errors).forEach(name => {
+          if (name === '__all__') return;
+          const el = fieldEl(name);
+          markField(el, (errors[name] || []).join(' '));
+          if (!first && el) first = el;
+        });
+        notify('error', (data && (data.message || data.errmsg || data.error)) || 'Could not save. Please check the form.', 'Not saved');
+        focusField(first);
+        btns.forEach(b => { b.disabled = false; b.innerHTML = b.dataset.html; });
+      })
+      .catch(() => {
+        notify('error', 'Network error. Please check the connection and try again.', 'Not saved');
+        btns.forEach(b => { b.disabled = false; b.innerHTML = b.dataset.html; });
+      });
+  });
+})();
+
+/* ── Init ───────────────────────────────────────────────── */
+(function init() {
+  if (FORM_HAS_ERRORS) {
+    STATE.basicManuallyEdited = true;
+  }
+
+  stripBlankOption(document.getElementById('sal_org_id'));
+  stripBlankOption(document.getElementById('sal_branch_id'));
+
+  const empVal = empSel?.value;
+  if (empVal) {
+    // Employee আগে থেকে selected (edit mode / validation-error re-render):
+    // fetchEmployeeData() -> syncOrgBranchFromEmployee() ইতিমধ্যেই
+    // org+branch+emp_id তিনটাই সঠিকভাবে filter/preselect করে দেবে।
+    fetchEmployeeData(empVal);
+  } else {
+    // emp_id এখনো select করা নেই, কিন্তু org (সম্ভবত branch-ও)-এ আগে
+    // থেকেই একটা value থাকতে পারে (superuser default-first-org,
+    // locked/preset org, বা validation-error re-render)। এই org/branch
+    // অনুযায়ী branch + employee dropdown দুটোই এখনই filter করে replace
+    // করা হচ্ছে — Django-এর render করা unfiltered emp_id list রেখে
+    // দেওয়া হবে না।
+    syncBranchesForCurrentOrg().then(() => {
+      const orgSel      = document.getElementById('sal_org_id');
+      const branchSel   = document.getElementById('sal_branch_id');
+      const empSelInit  = document.getElementById('sal_emp_id');
+      const orgId       = orgSel?.value || null;
+      const branchId    = branchSel?.value || null;
+      const preselectEmp = empSelInit?.value || null;
+
+      populateEmployeeSelect(orgId, branchId, preselectEmp).then(() => {
+        calcSalary();
+      });
+    });
+  }
+  toggleLoanRefVisibility();
+  checkLoanRefRequired();
+})();
+</script>
+<script>
+/* Bank / Mobile Banking account the salary is paid from (Banks Setup > Banks / Mobile Banking).
+   Cheque / Card / Bank Deposit -> bank accounts, Bkash / Nagad / Upay / UCash -> mobile banking accounts. */
+(function () {
+  var modeSel = document.getElementById('id_payment_mode'), box = document.getElementById('sal_pay_account_box'),
+      sel = document.getElementById('sal_pay_account'), lbl = document.getElementById('sal_pay_account_lbl');
+  if (!modeSel || !box || !sel) { return; }
+  var cache = {}, want = sel.getAttribute('data-initial') || '';
+  function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+  function fill(r) {
+    var accs = (r && r.accounts) || [];
+    if (!accs.length) { box.style.display = 'none'; sel.innerHTML = ''; return; }
+    var keep = sel.value || want;
+    lbl.innerHTML = (r.kind === 'mobile' ? 'Mobile Banking Account' : 'Bank Account') + ' <span class="req">*</span>';
+    sel.innerHTML = (accs.length > 1 ? '<option value="">' + (r.kind === 'mobile' ? 'Select account' : 'Select bank') + '</option>' : '') +
+      accs.map(function (a) { return '<option value="' + a.id + '">' + esc(a.label) + '</option>'; }).join('');
+    if (keep && sel.querySelector('option[value="' + keep + '"]')) { sel.value = keep; }
+    want = '';
+    box.style.display = '';
+  }
+  function load() {
+    var mode = modeSel.value;
+    if (!mode || mode === '1') { fill(null); return; }
+    var org = (document.getElementById('sal_org_id') || {}).value || '', br = (document.getElementById('sal_branch_id') || {}).value || '';
+    var key = mode + '|' + org + '|' + br;
+    if (cache[key]) { fill(cache[key]); return; }
+    fetch('/get_pay_accounts/?org_id=' + encodeURIComponent(org) + '&branch_id=' + encodeURIComponent(br) + '&pay_mode=' + encodeURIComponent(mode),
+          { credentials: 'same-origin' })
+      .then(function (x) { return x.json(); })
+      .then(function (r) { cache[key] = r; if (modeSel.value === mode) { fill(r); } })
+      .catch(function () { fill(null); });
+  }
+  modeSel.addEventListener('change', load);
+  ['sal_org_id', 'sal_branch_id'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.addEventListener('change', load); } });
+  // the page saves by AJAX: stop here when an account is needed but not picked
+  var form = sel.closest('form');
+  if (form) {
+    // on document in the capture phase, so it runs before the page's own AJAX submit handler
+    document.addEventListener('submit', function (e) {
+      if (e.target === form && box.style.display !== 'none' && !sel.value) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        var msg = 'Please select the ' + lbl.textContent.replace('*', '').trim() + ' for this payment mode.';
+        if (window.toastr) { toastr.error(msg); } else { alert(msg); }
+        sel.focus();
+      }
+    }, true);
+  }
+  load();
+})();
+</script>
+{% endblock %}

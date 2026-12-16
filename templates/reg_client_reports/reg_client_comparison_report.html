@@ -1,0 +1,360 @@
+{% load static %}
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer Sales vs Purchase Comparison</title>
+<link rel="stylesheet" href="{% static 'assets/bootstrap-5.0.2/dist/css/bootstrap.min.css' %}">
+<link rel="stylesheet" href="{% static 'reg_client_reports/css/reg_reports.css' %}">
+<script src="{% static 'reg_client_reports/js/reg_reports.js' %}"></script>
+<script src="{% static 'assets/ajax_googleapis_2.1.1/js/ajax.googleapis.jquery.min.js' %}"></script>
+<style>
+    :root {
+        --ink: #0f172a; --ink-2: #334155; --mut: #64748b; --line: #e2e8f0; --line-2: #cbd5e1;
+        --bg: #f1f5f9; --navy: #1e293b;
+        --sales: #2563eb; --sales-bg: #eff6ff; --cancel: #dc2626; --cancel-bg: #fef2f2;
+        --lp: #059669; --lp-bg: #ecfdf5; --lpr: #d97706; --lpr-bg: #fffbeb;
+    }
+    body { background: var(--bg); font-size: 12.5px; color: var(--ink); }
+    .cmp-wrap { max-width: 1240px; margin: 16px auto; background: #fff; border: 1px solid var(--line);
+                border-radius: 14px; padding: 18px 26px 26px; box-shadow: 0 4px 24px rgba(15,23,42,.06); overflow-x: hidden; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .neg { color: var(--cancel); }
+    .pos { color: var(--lp); }
+
+    /* filter */
+    .rp-filter { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+    .rp-filter label { font-weight: 600; font-size: 11px; color: var(--mut); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 4px; }
+    .cus-search-wrap { position: relative; }
+    #cusResults { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid var(--line-2);
+                  border-radius: 8px; max-height: 260px; overflow-y: auto; display: none; box-shadow: 0 10px 24px rgba(15,23,42,.12); }
+    #cusResults div { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
+    #cusResults div:hover { background: var(--sales-bg); }
+
+    /* KPI tiles */
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .kpi { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; position: relative; overflow: hidden; background: #fff; }
+    .kpi::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--c); }
+    .kpi .k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--c); }
+    .kpi .v { font-size: 19px; font-weight: 800; color: var(--ink); margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+    .kpi .s { font-size: 11px; color: var(--mut); }
+    .kpi.sales { --c: var(--sales); } .kpi.cancel { --c: var(--cancel); } .kpi.lp { --c: var(--lp); } .kpi.lpr { --c: var(--lpr); }
+
+    /* comparison panels */
+    .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .panel { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .panel-h { padding: 8px 14px; font-weight: 700; font-size: 12px; display: flex; justify-content: space-between; }
+    .panel.sales .panel-h { background: var(--sales-bg); color: var(--sales); }
+    .panel.purchase .panel-h { background: var(--lp-bg); color: var(--lp); }
+    .panel-r { display: flex; justify-content: space-between; padding: 7px 14px; border-top: 1px solid #f1f5f9; }
+    .panel-r.net { border-top: 1px solid var(--line-2); font-weight: 800; font-size: 13.5px; background: #f8fafc; }
+    .net-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--navy); color: #fff;
+               border-radius: 10px; padding: 12px 18px; margin-bottom: 20px; }
+    .net-bar .k { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; opacity: .75; }
+    .net-bar .h { font-size: 12.5px; font-weight: 600; }
+    .net-bar .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .ratio { flex: 1; max-width: 380px; }
+    .ratio-track { display: flex; height: 8px; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.15); }
+    .ratio-track .a { background: #60a5fa; } .ratio-track .b { background: #34d399; }
+    .ratio-lg { display: flex; justify-content: space-between; font-size: 10.5px; opacity: .85; margin-top: 4px; }
+
+    /* type chips + notes (details table look comes from reg_reports.css) */
+    .chip { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+    .c-sales { background: var(--sales-bg); color: var(--sales); }
+    .c-cancel { background: var(--cancel-bg); color: var(--cancel); }
+    .c-lp { background: var(--lp-bg); color: var(--lp); }
+    .c-lpr { background: var(--lpr-bg); color: var(--lpr); }
+    table.rr-table td.amt { font-weight: 700; }
+    table.rr-table td { vertical-align: top; }
+    .note { font-size: 10.5px; color: var(--mut); margin-top: 10px; line-height: 1.5; }
+    .empty { text-align: center; color: var(--mut); padding: 40px 10px; }
+
+    @media print {
+        @page { size: legal landscape; }
+        body { background: #fff; font-size: 11px; }
+        .no-print { display: none !important; }
+        .cmp-wrap { margin: 0; max-width: 100%; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+        .kpi .v { font-size: 16px; }
+        .net-bar .v { font-size: 18px; }
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+</style>
+</head>
+<body>
+<main class="cmp-wrap">
+    {% if my_sign %}<img id="rr_my_sign" src="{{ my_sign }}" alt="" hidden>{% endif %}
+
+    <!-- Header: same legacy markup as Ledger Details report; report_print/assets.html turns it into the TBOX letterhead -->
+    <section style="margin-top: 0.5rem;">
+        <div id="outprint">
+            <section>
+                <table class="table" style="width: 100%; margin-bottom: 0.2rem!important; margin-top: 0.2rem!important;">
+                    {% if org %}
+                    <tr></tr>
+                    <tr>
+                        <center>
+                            <label class="com-name">{{ org.org_name }}</label>
+                        </center>
+                        <center class="sub-title1">
+                            <small>
+                                <span class="com-address">
+                                    <span class="com-address-title">Address: </span>
+                                    <span class="com-address-name">{{ org.address }}</span>
+                                </span>
+                            </small>
+                        </center>
+                        <center class="sub-title2">
+                            <small>
+                                <span class="email-address-title">Email: </span>
+                                <span class="com-address email-address-name">{{ org.email }}</span>
+                                <span class="website-title">Website: </span>
+                                <span class="website-name">{{ org.website }}</span>
+                            </small>
+                        </center>
+                        <center class="sub-title3">
+                            <small>
+                                <span class="com-hotline">
+                                    <span class="com-hotline-title">Hotline: </span>
+                                    <span class="com-hotline-name">{{ org.phone }}, {{ org.hotline }}</span>
+                                    <span class="com-fax-title">Fax: </span>
+                                    <span class="com-fax-name">{{ org.fax }}</span>
+                                </span>
+                            </small>
+                        </center>
+                        <center class="sub-title3" style="margin-top: 0.2rem;">
+                            <small>
+                                <span class="com-hotline">
+                                    <span class="com-hotline-title">From Date: </span>
+                                    <span class="fromDate">{{ from_date }}</span>
+                                    <span class="com-fax-title">To Date: </span>
+                                    <span class="toDate">{{ to_date }}</span>
+                                </span>
+                            </small>
+                        </center>
+                    </tr>
+                    {% endif %}
+                </table>
+            </section>
+        </div>
+    </section>
+    <div class="rr-title">
+        <span>Sales vs Purchase Comparison</span>
+        <small>Registered Customer Statement</small>
+    </div>
+    <!-- Filter -->
+    <form method="get" class="rp-filter no-print" id="cmpForm" autocomplete="off">
+        <input type="hidden" name="org_id" id="org_id" value="{{ org_id }}">
+        <input type="hidden" name="reg_id" id="reg_id" value="{{ reg_data.reg_id|default:'' }}">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-6 cus-search-wrap">
+                <label>Registered Customer</label>
+                <input type="text" id="cusSearch" class="form-control form-control-sm"
+                       placeholder="Name / Customer No / Mobile diye search korun"
+                       value="{% if reg_data %}{{ reg_data.full_name }} ({{ reg_data.customer_no }}){% endif %}">
+                <div id="cusResults"></div>
+            </div>
+            <div class="col-md-2">
+                <label>From Date</label>
+                <input type="date" name="from_date" class="form-control form-control-sm" value="{{ from_date }}" required>
+            </div>
+            <div class="col-md-2">
+                <label>To Date</label>
+                <input type="date" name="to_date" class="form-control form-control-sm" value="{{ to_date }}" required>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Show Report</button>
+            </div>
+        </div>
+    </form>
+
+    {% if searched %}
+    <!-- Customer -->
+    <div class="rr-cus">
+        <div><div class="k">Client Name</div><div class="v">{{ reg_data.full_name|default:'-' }}</div></div>
+        <div><div class="k">Client No</div><div class="v">{{ reg_data.customer_no }}</div></div>
+        <div><div class="k">Phone Number</div><div class="v">{{ reg_data.mobile_number|default:'-' }}</div></div>
+        <div><div class="k">Blood Group</div><div class="v">{{ reg_data.blood_group|default:'-' }}</div></div>
+        {% if reg_data.address %}<div class="wide"><div class="k">Address</div><div class="v" style="font-weight:600;">{{ reg_data.address }}</div></div>{% endif %}
+    </div>
+
+    <!-- KPI -->
+    <div class="kpis">
+        <div class="kpi sales"><div class="k">Sales</div><div class="v">{{ totals.sales|floatformat:2|intcomma }}</div><div class="s">{{ counts.sales }} invoice</div></div>
+        <div class="kpi cancel"><div class="k">Sales Cancel</div><div class="v">{{ totals.sales_cancel|floatformat:2|intcomma }}</div><div class="s">{{ counts.sales_cancel }} invoice</div></div>
+        <div class="kpi lp"><div class="k">Local Purchase</div><div class="v">{{ totals.lp|floatformat:2|intcomma }}</div><div class="s">{{ counts.lp }} entry</div></div>
+        <div class="kpi lpr"><div class="k">Local Purchase Return</div><div class="v">{{ totals.lp_return|floatformat:2|intcomma }}</div><div class="s">{{ counts.lp_return }} entry</div></div>
+    </div>
+
+    <!-- Comparison -->
+    <div class="rr-sec">Comparison Summary</div>
+    <div class="panels">
+        <div class="panel sales">
+            <div class="panel-h"><span>Sales Side</span><span>Customer ke bikri</span></div>
+            <div class="panel-r"><span>Sales</span><span class="num">{{ totals.sales|floatformat:2|intcomma }}</span></div>
+            <div class="panel-r"><span>Less: Sales Cancel</span><span class="num neg">({{ totals.sales_cancel|floatformat:2|intcomma }})</span></div>
+            <div class="panel-r net"><span>Net Sales</span><span class="num">{{ net_sales|floatformat:2|intcomma }}</span></div>
+        </div>
+        <div class="panel purchase">
+            <div class="panel-h"><span>Purchase Side</span><span>Customer theke kena</span></div>
+            <div class="panel-r"><span>Local Purchase</span><span class="num">{{ totals.lp|floatformat:2|intcomma }}</span></div>
+            <div class="panel-r"><span>Less: Local Purchase Return</span><span class="num neg">({{ totals.lp_return|floatformat:2|intcomma }})</span></div>
+            <div class="panel-r net"><span>Net Purchase</span><span class="num">{{ net_purchase|floatformat:2|intcomma }}</span></div>
+        </div>
+    </div>
+    <div class="net-bar">
+        <div>
+            <div class="k">Difference (Net Sales &minus; Net Purchase)</div>
+            <div class="h">{% if difference > 0 %}Sales beshi{% elif difference < 0 %}Purchase beshi{% else %}Soman soman{% endif %}</div>
+        </div>
+        <div class="ratio">
+            <div class="ratio-track"><div class="a" style="width: {{ sales_share }}%"></div><div class="b" style="width: {{ purchase_share }}%"></div></div>
+            <div class="ratio-lg"><span>Net Sales {{ sales_share }}%</span><span>Net Purchase {{ purchase_share }}%</span></div>
+        </div>
+        <div class="v">{{ difference|floatformat:2|intcomma }}</div>
+    </div>
+
+    <!-- Details -->
+    <div class="rr-sec">Transaction Details</div>
+    <table class="rr-table" data-tb-keep>
+        <colgroup>
+            <col style="width:8%"><col style="width:13%"><col style="width:12%"><col>
+            <col style="width:7%"><col style="width:9%"><col style="width:6%"><col style="width:10.5%"><col style="width:10.5%">
+        </colgroup>
+        <thead>
+            <tr>
+                <th>Date</th><th>Transaction</th><th>Type</th><th>Item Details</th>
+                <th class="n">Qty</th><th class="n">Rate</th><th class="n">Dis %</th>
+                <th class="n">Sales Amt</th><th class="n">Purchase Amt</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            {% for it in r.items %}
+            <tr class="{% if forloop.first %}g-first{% endif %}">
+                {% if forloop.first %}
+                <td class="grp" rowspan="{{ r.span }}">{{ r.date|date:"d M Y" }}</td>
+                <td class="grp" rowspan="{{ r.span }}"><span class="rr-doc">{{ r.doc_no }}</span><br><span class="rr-pm">{{ r.pay_mode|default:'N/A' }}</span></td>
+                <td class="grp" rowspan="{{ r.span }}">
+                    <span class="chip {% if r.type == 'Sales' %}c-sales{% elif r.type == 'Sales Cancel' %}c-cancel{% elif r.type == 'Local Purchase' %}c-lp{% else %}c-lpr{% endif %}">{{ r.type }}</span>
+                    <span class="rr-sub">{{ r.branch }}</span>
+                </td>
+                {% endif %}
+                <td class="rr-item">{{ forloop.counter }}. {{ it.name }}</td>
+                <td class="n">{{ it.qty|floatformat:"-2" }} {{ it.uom }}</td>
+                <td class="n">{{ it.rate|floatformat:2|intcomma }}</td>
+                <td class="n">{{ it.dis|floatformat:"-2" }}</td>
+                {% if forloop.first %}
+                <td class="n amt grp {% if r.type == 'Sales Cancel' %}neg{% endif %}" rowspan="{{ r.span }}">{% if r.side == 'sales' %}{% if r.type == 'Sales Cancel' %}({{ r.amount|floatformat:2|intcomma }}){% else %}{{ r.amount|floatformat:2|intcomma }}{% endif %}{% endif %}</td>
+                <td class="n amt grp {% if r.type == 'Local Purchase Return' %}neg{% endif %}" rowspan="{{ r.span }}">{% if r.side == 'purchase' %}{% if r.type == 'Local Purchase Return' %}({{ r.amount|floatformat:2|intcomma }}){% else %}{{ r.amount|floatformat:2|intcomma }}{% endif %}{% endif %}</td>
+                {% endif %}
+            </tr>
+            {% empty %}
+            <tr class="g-first">
+                <td class="grp">{{ r.date|date:"d M Y" }}</td>
+                <td class="grp"><span class="rr-doc">{{ r.doc_no }}</span><br><span class="rr-pm">{{ r.pay_mode|default:'N/A' }}</span></td>
+                <td class="grp"><span class="chip c-sales">{{ r.type }}</span><span class="rr-sub">{{ r.branch }}</span></td>
+                <td class="rr-item rr-muted">No item lines</td><td></td><td></td><td></td>
+                <td class="n amt">{% if r.side == 'sales' %}{{ r.amount|floatformat:2|intcomma }}{% endif %}</td>
+                <td class="n amt">{% if r.side == 'purchase' %}{{ r.amount|floatformat:2|intcomma }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+            {% if r.carrying and r.items %}
+            <tr>
+                <td class="rr-item rr-muted">Carrying + Lifting Cost</td>
+                <td></td>
+                <td class="n">{{ r.carrying|floatformat:2|intcomma }}</td>
+                <td></td>
+            </tr>
+            {% endif %}
+            {% empty %}
+            <tr><td colspan="9" class="rr-empty">Ei date range e kono transaction nai.</td></tr>
+            {% endfor %}
+            {% if rows %}
+            <tr class="rr-total">
+                <td colspan="7" class="lbl">Net Total</td>
+                <td class="n">{{ net_sales|floatformat:2|intcomma }}</td>
+                <td class="n">{{ net_purchase|floatformat:2|intcomma }}</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+    <div class="note">
+        Sales = net bill (VAT o carrying cost soho, discount bade). Sales Cancel = cancel qty er net amount, invoice date onujayi.
+        Local Purchase = approved LP, discount bade. Local Purchase Return = return theke return cancel bade, return entry date onujayi.
+        Bracket ( ) er amount minus hisebe dhora.
+    </div>
+    {% else %}
+    <div class="empty no-print">Upore customer select kore date range diye <b>Show Report</b> chapun.</div>
+    {% endif %}
+</main>
+<section class="no-print" style="position: absolute; right: 1rem; top: 0; width: 10%;">
+    <div class="clear-fix py-3"></div>
+    <div class="d-flex w-100 justify-content-end">
+        <button class="btn btn-primary bg-gradient border rounded-0 btn-sm me-1 printPOBtn" type="button" onclick="window.print()" id="receipt_print">Print</button>
+    </div>
+</section>
+
+<script>
+$(function () {
+    let timer = null;
+    const $inp = $('#cusSearch'), $res = $('#cusResults');
+
+    $inp.on('input', function () {
+        $('#reg_id').val('');
+        const q = $(this).val().trim();
+        clearTimeout(timer);
+        if (q.length < 2) { $res.hide().empty(); return; }
+        timer = setTimeout(function () {
+            $.getJSON("{% url 'search_registration_for_billing' %}", { query: q, org_filter: $('#org_id').val() }, function (res) {
+                $res.empty();
+                const list = (res.data || []).slice(0, 50);
+                if (!list.length) { $res.append('<div class="text-muted">Kono customer pawa jay nai</div>').show(); return; }
+                list.forEach(function (c) {
+                    const label = (c.full_name || '') + ' (' + (c.customer_no || '') + ')' + (c.mobile_number ? ' - ' + c.mobile_number : '');
+                    $('<div>').text(label).attr('data-id', c.reg_id)
+                        .attr('data-label', (c.full_name || '') + ' (' + (c.customer_no || '') + ')')
+                        .appendTo($res);
+                });
+                $res.show();
+            });
+        }, 300);
+    });
+
+    $res.on('click', 'div[data-id]', function () {
+        $('#reg_id').val($(this).data('id'));
+        $inp.val($(this).data('label'));
+        $res.hide().empty();
+    });
+
+    $(document).on('click', function (e) {
+        if (!$(e.target).closest('.cus-search-wrap').length) $res.hide();
+    });
+
+    $('#cmpForm').on('submit', function (e) {
+        if (!$('#reg_id').val()) {
+            e.preventDefault();
+            alert('Age list theke ekjon registered customer select korun.');
+        }
+    });
+});
+</script>
+<script>
+    // printing user's digital signature above "Prepared By" (shared signature row)
+    function addMySign() {
+        const el = document.getElementById('rr_my_sign');
+        const box = document.querySelector('main .tb-sign > div');
+        if (!el || !box || box.querySelector('.rr-sign-img')) return;
+        const img = document.createElement('img');
+        img.className = 'rr-sign-img';
+        img.src = el.getAttribute('src');
+        img.alt = '';
+        box.prepend(img);
+    }
+    window.addEventListener('load', addMySign);
+    window.addEventListener('beforeprint', addMySign);
+</script>
+{% include 'report_print/assets.html' %}
+</body>
+</html>

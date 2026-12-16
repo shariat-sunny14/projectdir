@@ -1,0 +1,348 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'drivers_setup/css/drivers_setup.css' %}">
+<!--========== from js file ==========-->
+<script src="{% static 'drivers_setup/js/drivers_setup.js' %}"></script>
+<style>
+    /* ---------- Banks Setup (premium) : everything scoped under .bsx ---------- */
+    .bsx { --bsx-teal: #0f766e; --bsx-teal-2: #14b8a6; --bsx-ink: #0f172a; --bsx-mute: #64748b; --bsx-line: #e2e8f0;
+           --bsx-soft: #f8fafc; --bsx-radius: 16px; padding: 0.75rem 0.75rem 1.5rem; color: var(--bsx-ink); }
+    .bsx * { box-sizing: border-box; }
+    .bsx-card { background: #fff; border: 1px solid var(--bsx-line); border-radius: var(--bsx-radius);
+                box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -12px rgba(15, 23, 42, .12); }
+
+    /* hero */
+    .bsx-hero { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between;
+                gap: 1rem; flex-wrap: wrap; padding: 1.25rem 1.5rem; }
+    .bsx-hero::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px;
+                        background: linear-gradient(90deg, var(--bsx-teal), var(--bsx-teal-2), #f59e0b); }
+    .bsx-hero::after { content: ""; position: absolute; right: -80px; top: -80px; width: 260px; height: 260px; border-radius: 50%;
+                       background: radial-gradient(circle, rgba(20, 184, 166, .12), transparent 70%); pointer-events: none; }
+    .bsx-hero-left { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+    .bsx-hero-icon { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 16px; display: grid; place-items: center;
+                     background: linear-gradient(135deg, var(--bsx-teal), var(--bsx-teal-2)); color: #fff; font-size: 1.7rem;
+                     box-shadow: 0 10px 20px -8px rgba(15, 118, 110, .6); }
+    .bsx-eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--bsx-teal); }
+    .bsx-title { margin: 0; font-size: 1.45rem; font-weight: 700; line-height: 1.2; color: var(--bsx-ink); }
+    .bsx-sub { margin: .15rem 0 0; font-size: .85rem; color: var(--bsx-mute); }
+    .bsx-actions { position: relative; z-index: 1; display: flex; gap: .6rem; flex-wrap: wrap; }
+    .bsx-btn { display: inline-flex; align-items: center; gap: .45rem; border: 0; border-radius: 12px; padding: .6rem 1rem;
+               font-size: .85rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform .15s, box-shadow .15s, background .15s; }
+    .bsx-btn i { font-size: 1.1rem; }
+    .bsx-btn:hover { transform: translateY(-1px); }
+    .bsx-btn-primary { background: linear-gradient(135deg, var(--bsx-teal), #0d9488); color: #fff; box-shadow: 0 8px 18px -8px rgba(15, 118, 110, .7); }
+    .bsx-btn-primary:hover { box-shadow: 0 12px 22px -8px rgba(15, 118, 110, .8); color: #fff; }
+    .bsx-btn-ghost { background: #fff; color: var(--bsx-teal); border: 1.5px solid rgba(15, 118, 110, .35); }
+    .bsx-btn-ghost:hover { background: #f0fdfa; }
+    .bsx-btn-sm { padding: .42rem .8rem; font-size: .8rem; border-radius: 10px; }
+
+    /* stats */
+    .bsx-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-top: .85rem; }
+    .bsx-stat { display: flex; align-items: center; gap: .85rem; padding: 1rem 1.1rem; }
+    .bsx-stat-ic { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 12px; display: grid; place-items: center; font-size: 1.35rem; }
+    .bsx-stat-label { font-size: .75rem; color: var(--bsx-mute); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+    .bsx-stat-val { font-size: 1.35rem; font-weight: 700; line-height: 1.2; color: var(--bsx-ink); }
+    .ic-teal { background: #ccfbf1; color: #0f766e; } .ic-pink { background: #fce7f3; color: #be185d; }
+    .ic-blue { background: #dbeafe; color: #1d4ed8; } .ic-amber { background: #fef3c7; color: #b45309; }
+
+    /* toolbar + tabs */
+    .bsx-panel { margin-top: .85rem; padding: 0; }
+    .bsx-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
+                   padding: .9rem 1.1rem; border-bottom: 1px solid var(--bsx-line); }
+    .bsx-tabs { display: inline-flex; gap: .25rem; padding: .3rem; background: var(--bsx-soft); border: 1px solid var(--bsx-line); border-radius: 12px; }
+    .bsx-tab { border: 0; background: transparent; color: var(--bsx-mute); font-weight: 600; font-size: .85rem; padding: .5rem .9rem;
+               border-radius: 9px; display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; transition: all .15s; }
+    .bsx-tab:hover { color: var(--bsx-ink); }
+    .bsx-tab.active { background: #fff; color: var(--bsx-teal); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+    .bsx-count { min-width: 22px; padding: 0 .4rem; height: 20px; border-radius: 999px; background: #e2e8f0; color: #334155;
+                 font-size: .7rem; display: inline-grid; place-items: center; }
+    .bsx-tab.active .bsx-count { background: #ccfbf1; color: var(--bsx-teal); }
+    .bsx-filters { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+    .bsx-seg { display: inline-flex; padding: .25rem; background: var(--bsx-soft); border: 1px solid var(--bsx-line); border-radius: 10px; }
+    .bsx-seg input { display: none; }
+    .bsx-seg label { margin: 0; padding: .35rem .8rem; border-radius: 7px; font-size: .8rem; font-weight: 600; color: var(--bsx-mute); cursor: pointer; }
+    .bsx-seg input:checked + label { background: #fff; color: var(--bsx-teal); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+    .bsx-select, .bsx-input { height: 38px; border: 1px solid var(--bsx-line); border-radius: 10px; padding: 0 .75rem; font-size: .85rem;
+                              background-color: #fff; color: var(--bsx-ink); min-width: 220px; }
+    .bsx-input { min-width: 150px; }
+    .bsx-select:focus, .bsx-input:focus { outline: none; border-color: var(--bsx-teal-2); box-shadow: 0 0 0 3px rgba(20, 184, 166, .18); }
+    .bsx-flabel { font-size: .78rem; font-weight: 600; color: var(--bsx-mute); margin: 0; }
+
+    .bsx-pane { display: none; padding: 1rem 1.1rem 1.2rem; }
+    .bsx-pane.active { display: block; }
+
+    /* tables */
+    .bsx table.bsx-table { width: 100% !important; border-collapse: separate !important; border-spacing: 0; border: 1px solid var(--bsx-line) !important;
+                           border-radius: 12px; overflow: hidden; font-size: .84rem; }
+    .bsx table.bsx-table thead th { background: #f1f5f9 !important; color: #475569 !important; font-size: .72rem; font-weight: 700;
+                                    text-transform: uppercase; letter-spacing: .06em; padding: .75rem .8rem !important; border-bottom: 1px solid var(--bsx-line) !important; text-align: left; }
+    .bsx table.bsx-table tbody td { padding: .7rem .8rem !important; border-top: 1px solid #f1f5f9; vertical-align: middle; text-align: left; background: #fff; }
+    .bsx table.bsx-table tbody tr:hover td { background: #f8fffe; }
+    .bsx table.bsx-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .bsx table.bsx-table tfoot td { padding: .75rem .8rem; background: #f8fafc; font-weight: 700; border-top: 1px solid var(--bsx-line); }
+    .bsx .dataTables_wrapper .dataTables_length, .bsx .dataTables_wrapper .dataTables_filter { margin-bottom: .6rem; font-size: .82rem; color: var(--bsx-mute); }
+    .bsx .dataTables_wrapper .dataTables_info, .bsx .dataTables_wrapper .dataTables_paginate { margin-top: .6rem; font-size: .8rem; }
+
+    .bsx-acc { display: flex; align-items: center; gap: .7rem; }
+    .bsx-avatar { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 11px; object-fit: cover; background: #f1f5f9; }
+    .bsx-mono { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 11px; display: grid; place-items: center; color: #fff;
+                font-weight: 700; font-size: .9rem; background: linear-gradient(135deg, #0f766e, #14b8a6); }
+    .bsx-acc-name { font-weight: 600; color: var(--bsx-ink); }
+    .bsx-acc-sub { font-size: .75rem; color: var(--bsx-mute); }
+    .bsx-acno { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .82rem; color: #334155;
+                background: #f8fafc; border: 1px solid var(--bsx-line); padding: .15rem .45rem; border-radius: 6px; }
+    .bsx-pill { display: inline-flex; align-items: center; gap: .35rem; padding: .22rem .6rem; border-radius: 999px; font-size: .74rem; font-weight: 600; }
+    .bsx-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .bsx-pill.on { background: #dcfce7; color: #15803d; } .bsx-pill.off { background: #fee2e2; color: #b91c1c; }
+    .bsx-tag { display: inline-block; padding: .2rem .55rem; border-radius: 7px; font-size: .74rem; font-weight: 600; background: #f1f5f9; color: #475569; }
+    .bsx-prov { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .65rem; border-radius: 8px; font-size: .78rem; font-weight: 700; color: #fff; }
+    .prov-5 { background: #e2136e; } .prov-6 { background: #f26522; } .prov-7 { background: #0a4ea3; } .prov-8 { background: #6d28d9; }
+    .kind-bank { background: #dbeafe; color: #1d4ed8; } .kind-mobile { background: #fce7f3; color: #be185d; } .kind-none { background: #fef3c7; color: #92400e; }
+    .bsx-edit { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--bsx-line); background: #fff; color: var(--bsx-teal);
+                display: inline-grid; place-items: center; font-size: 1.05rem; cursor: pointer; transition: all .15s; }
+    .bsx-edit:hover { background: var(--bsx-teal); color: #fff; border-color: var(--bsx-teal); }
+    .bsx-empty { text-align: center !important; padding: 2.2rem 1rem !important; color: var(--bsx-mute); }
+    .bsx-empty i { font-size: 2rem; display: block; margin-bottom: .4rem; color: #cbd5e1; }
+    .bsx-note { font-size: .78rem; color: var(--bsx-mute); margin: 0 0 .75rem; }
+    .bsx-range { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .9rem; }
+
+        @media (max-width: 600px) { .bsx-stats { grid-template-columns: 1fr; } .bsx-select { min-width: 0; width: 100%; } }
+</style>
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<main class="bsx">
+    <!-- hero -->
+    <section class="bsx-card bsx-hero">
+        <div class="bsx-hero-left">
+            <div class="bsx-hero-icon"><i class='bx bxs-bank'></i></div>
+            <div>
+                <div class="bsx-eyebrow">Banking</div>
+                <h1 class="bsx-title">Banks Setup</h1>
+                <p class="bsx-sub">Bank &amp; mobile banking accounts used for collections, deposits and payments</p>
+            </div>
+        </div>
+        <div class="bsx-actions">
+            <button type="button" id="addbanksetup" class="bsx-btn bsx-btn-primary"><i class='bx bx-plus'></i>Add Bank Account</button>
+            <button type="button" id="addmobilebank" class="bsx-btn bsx-btn-ghost"><i class='bx bx-mobile-alt'></i>Add Mobile Banking</button>
+        </div>
+    </section>
+
+    <!-- summary -->
+    <section class="bsx-stats">
+        <div class="bsx-card bsx-stat">
+            <div class="bsx-stat-ic ic-teal"><i class='bx bxs-bank'></i></div>
+            <div><div class="bsx-stat-label">Bank Accounts</div><div class="bsx-stat-val" id="st_banks">0</div></div>
+        </div>
+        <div class="bsx-card bsx-stat">
+            <div class="bsx-stat-ic ic-pink"><i class='bx bx-mobile-alt'></i></div>
+            <div><div class="bsx-stat-label">Mobile Banking</div><div class="bsx-stat-val" id="st_mobiles">0</div></div>
+        </div>
+    </section>
+
+    <!-- panel -->
+    <section class="bsx-card bsx-panel">
+        <div class="bsx-toolbar">
+            <div class="bsx-tabs" role="tablist">
+                <button type="button" class="bsx-tab active" data-pane="banksPane"><i class='bx bxs-bank'></i>Banks <span class="bsx-count" id="cnt_banks">0</span></button>
+                <button type="button" class="bsx-tab" data-pane="mobilePane"><i class='bx bx-mobile-alt'></i>Mobile Banking <span class="bsx-count" id="cnt_mobiles">0</span></button>
+            </div>
+            <div class="bsx-filters">
+                <div class="bsx-seg">
+                    <input type="radio" name="active_inactive" id="id_active" value="True" checked><label for="id_active">Active</label>
+                    <input type="radio" name="active_inactive" id="id_inactive" value="False"><label for="id_inactive">Inactive</label>
+                </div>
+                <label for="id_filter_org" class="bsx-flabel">Org</label>
+                <select id="id_filter_org" name="filter_org" class="bsx-select">
+                    {% for org in org_list %}
+                    <option value="{{org.org_id}}">{{org.org_name}}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Banks -->
+        <div class="bsx-pane active" id="banksPane">
+            <table id="bank_table" class="bsx-table">
+                <thead>
+                    <tr>
+                        <th style="width: 28%;">Bank</th>
+                        <th style="width: 16%;">Account No</th>
+                        <th style="width: 13%;">Bank Branch</th>
+                        <th style="width: 12%;">Phone</th>
+                        <th style="width: 19%;">Address</th>
+                        <th style="width: 7%;">Status</th>
+                        <th style="width: 5%; text-align:center;"></th>
+                    </tr>
+                </thead>
+                <tbody id="bankTB"></tbody>
+            </table>
+        </div>
+
+        <!-- Mobile Banking -->
+        <div class="bsx-pane" id="mobilePane">
+            <table id="mobile_bank_table" class="bsx-table">
+                <thead>
+                    <tr>
+                        <th style="width: 12%;">Provider</th>
+                        <th style="width: 24%;">Account Name</th>
+                        <th style="width: 15%;">Wallet No</th>
+                        <th style="width: 10%;">Type</th>
+                        <th style="width: 13%;">Branch</th>
+                        <th style="width: 14%;">Remarks</th>
+                        <th style="width: 7%;">Status</th>
+                        <th style="width: 5%; text-align:center;"></th>
+                    </tr>
+                </thead>
+                <tbody id="mobileBankTB"></tbody>
+            </table>
+        </div>
+
+    </section>
+</main>
+
+<script>
+    var BSX_USER_IMG = "{% static 'images/profile_img/user.png' %}";
+
+    function escHtml(v) {
+        return $('<div>').text(v == null ? '' : String(v)).html();
+    }
+    function fmtAmt(v) {
+        return (parseFloat(v) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function isoDate(d) {
+        var m = d.getMonth() + 1, day = d.getDate();
+        return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+    }
+    function statusPill(v) {
+        var on = String(v).toLowerCase() === 'true';
+        return '<span class="bsx-pill ' + (on ? 'on' : 'off') + '">' + (on ? 'Active' : 'Inactive') + '</span>';
+    }
+    function initial(name) {
+        var s = $.trim(name || '');
+        return escHtml(s ? s.charAt(0).toUpperCase() : 'B');
+    }
+    function emptyRow(cols, icon, text) {
+        return '<tr><td class="bsx-empty" colspan="' + cols + '"><i class="bx ' + icon + '"></i>' + text + '</td></tr>';
+    }
+    function resetDT(sel) {
+        if ($.fn.DataTable && $.fn.DataTable.isDataTable(sel)) { $(sel).DataTable().destroy(); }
+    }
+    function makeDT(sel, rows) {
+        if ($.fn.DataTable && rows > 0) { $(sel).DataTable({ "ordering": false, "pageLength": 10 }); }
+    }
+    function filterParams() {
+        return { 'is_active': $('input[name="active_inactive"]:checked').val(), 'org_id': $('#id_filter_org').val() };
+    }
+
+    // ---------------- Banks ----------------
+    function loadBanks() {
+        $.ajax({
+            url: '/get_banks_list/', type: 'GET', data: filterParams(), dataType: 'json',
+            success: function (data) {
+                var list = data.banklist_val || [];
+                resetDT('#bank_table');
+                var tb = $('#bankTB').empty();
+                $.each(list, function (i, b) {
+                    var avatar = b.bank_picture
+                        ? '<img src="' + escHtml(b.bank_picture) + '" alt="" class="bsx-avatar">'
+                        : '<div class="bsx-mono">' + initial(b.bank_name) + '</div>';
+                    tb.append('<tr>' +
+                        '<td><div class="bsx-acc">' + avatar + '<div><div class="bsx-acc-name">' + escHtml(b.bank_name) + '</div></div></div></td>' +
+                        '<td><span class="bsx-acno">' + escHtml(b.account_no) + '</span></td>' +
+                        '<td>' + escHtml(b.bank_branch) + '</td>' +
+                        '<td>' + escHtml(b.phone) + '</td>' +
+                        '<td>' + escHtml(b.address) + '</td>' +
+                        '<td>' + statusPill(b.is_active) + '</td>' +
+                        '<td style="text-align:center;"><button type="button" class="bsx-edit editbanksetup" title="Edit" data-id="' + b.bank_id + '"><i class="bx bx-edit-alt"></i></button></td>' +
+                        '</tr>');
+                });
+                if (!list.length) { tb.append(emptyRow(7, 'bxs-bank', 'No bank account found. Click "Add Bank Account" to add one.')); }
+                makeDT('#bank_table', list.length);
+                $('#cnt_banks').text(list.length);
+                if ($('input[name="active_inactive"]:checked').val() === 'True') { $('#st_banks').text(list.length); }
+            },
+            error: function (error) { console.error('Error fetching bank list:', error); }
+        });
+    }
+
+    // ---------------- Mobile Banking ----------------
+    function loadMobileBanks() {
+        $.ajax({
+            url: "{% url 'get_mobile_banks_list' %}", type: 'GET', data: filterParams(), dataType: 'json',
+            success: function (data) {
+                var list = data.mobile_banks || [];
+                resetDT('#mobile_bank_table');
+                var tb = $('#mobileBankTB').empty();
+                $.each(list, function (i, m) {
+                    tb.append('<tr>' +
+                        '<td><span class="bsx-prov prov-' + escHtml(m.provider) + '"><i class="bx bx-mobile-alt"></i>' + escHtml(m.provider_name) + '</span></td>' +
+                        '<td><div class="bsx-acc-name">' + escHtml(m.account_name) + '</div></td>' +
+                        '<td><span class="bsx-acno">' + escHtml(m.account_no) + '</span></td>' +
+                        '<td><span class="bsx-tag">' + escHtml(m.account_type) + '</span></td>' +
+                        '<td>' + escHtml(m.branch_name) + '</td>' +
+                        '<td>' + escHtml(m.remarks) + '</td>' +
+                        '<td>' + statusPill(m.is_active) + '</td>' +
+                        '<td style="text-align:center;"><button type="button" class="bsx-edit editmobilebank" title="Edit" data-id="' + m.mb_id + '"><i class="bx bx-edit-alt"></i></button></td>' +
+                        '</tr>');
+                });
+                if (!list.length) { tb.append(emptyRow(8, 'bx-mobile-alt', 'No mobile banking account found. Click "Add Mobile Banking" to add bKash / Nagad / Upay / UCash.')); }
+                makeDT('#mobile_bank_table', list.length);
+                $('#cnt_mobiles').text(list.length);
+                if ($('input[name="active_inactive"]:checked').val() === 'True') { $('#st_mobiles').text(list.length); }
+            },
+            error: function (error) { console.error('Error fetching mobile banking list:', error); }
+        });
+    }
+
+    function reloadAll() {
+        loadBanks();
+        loadMobileBanks();
+    }
+
+    $(document).ready(function () {
+        var debounceTimer;
+        $('input[name="active_inactive"], #id_filter_org').on('change', function () {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(reloadAll, 250);
+        });
+
+        // tabs
+        $('.bsx-tab').on('click', function () {
+            $('.bsx-tab').removeClass('active');
+            $(this).addClass('active');
+            $('.bsx-pane').removeClass('active');
+            $('#' + $(this).data('pane')).addClass('active');
+        });
+
+
+        // modals
+        $(document).on('click', '#addbanksetup', function () {
+            lineloaderstart();
+            modal_lg("Add New banks setup", "{% url 'add_banks_setup_modal' %}");
+            lineloaderstop();
+        });
+        $(document).on('click', '.editbanksetup', function () {
+            lineloaderstart();
+            modal_lg("edit bank setup", "{% url 'edit_banks_setup' %}?bank_id=" + $(this).attr('data-id'));
+            lineloaderstop();
+        });
+        $(document).on('click', '#addmobilebank', function () {
+            lineloaderstart();
+            modal_lg("Add Mobile Banking", "{% url 'mobile_bank_modal' %}");
+            lineloaderstop();
+        });
+        $(document).on('click', '.editmobilebank', function () {
+            lineloaderstart();
+            modal_lg("Edit Mobile Banking", "{% url 'mobile_bank_modal' %}?mb_id=" + $(this).attr('data-id'));
+            lineloaderstop();
+        });
+
+        reloadAll();
+    });
+</script>
+
+{% endblock %}

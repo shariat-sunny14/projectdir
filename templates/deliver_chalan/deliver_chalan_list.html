@@ -1,0 +1,1422 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+{% load humanize %}
+{% load pending_alerts %}
+
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'deliver_chalan/css/deliver_chalan.css' %}">
+
+{% include "premium_ui/tb_premium.html" %}
+<style>
+/* ── Delivery chalan list: clean standard table (scoped to the two tables) ── */
+#delivery_pending .table-body, #delivered_list .table-body { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 10px 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, .06); }
+#pendingList, #ChalanList { border-collapse: collapse !important; border-spacing: 0 !important; margin-top: 0 !important; }
+#pendingList thead th, #ChalanList thead th, #pendingList thead th.sorting, #ChalanList thead th.sorting {
+  background: #f8fafc !important; background-image: none !important; color: #334155 !important;
+  font-size: 0.7rem !important; letter-spacing: .05em; text-transform: uppercase; font-weight: 700;
+  padding: 11px 8px !important; border: none !important; border-bottom: 2px solid #0f766e !important;
+  border-radius: 0 !important; box-shadow: none !important; white-space: nowrap; vertical-align: middle;
+}
+#pendingList tbody tr > td, #ChalanList tbody tr > td {
+  background: #fff !important; padding: 10px 8px !important; font-size: 0.78rem; color: #1f2937;
+  border: none !important; border-bottom: 1px solid #eef2f6 !important; border-radius: 0 !important;
+  vertical-align: middle !important; transition: background-color .12s;
+}
+#pendingList tbody tr:nth-child(even) > td, #ChalanList tbody tr:nth-child(even) > td { background: #fafcfc !important; }
+#pendingList tbody tr:hover > td, #ChalanList tbody tr:hover > td { background: #f0fdfa !important; }
+#pendingList tbody tr > td:first-child, #ChalanList tbody tr > td:first-child { color: #94a3b8; font-weight: 600; }
+#pendingList tbody td.dc-empty, #ChalanList tbody td.dc-empty { color: #64748b; padding: 18px !important; }
+
+/* cell content */
+.dc-inv-id { font-weight: 700; font-size: 0.76rem; color: #4338ca; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dc-inv-no { font-weight: 600; color: #0f172a; white-space: nowrap; }
+.dc-chalan-no { font-weight: 600; color: #0f766e; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dc-date { color: #475569; white-space: nowrap; }
+.dc-customer { font-weight: 600; color: #111827; }
+.dc-mobile { color: #334155; font-variant-numeric: tabular-nums; }
+.dc-address { color: #64748b; }
+.dc-user { font-size: 0.76rem; font-weight: 600; color: #475569; text-transform: capitalize; }
+.dc-qty { font-weight: 700; color: #334155; font-variant-numeric: tabular-nums; }
+.dc-qty-done { color: #15803d; }
+.dc-qty-pending { color: #c2410c; }
+.dc-dash { color: #94a3b8; font-weight: 700; }
+.dc-pill { display: inline-block; min-width: 40px; padding: 2px 9px; border-radius: 6px; font-size: 0.7rem; font-weight: 700; line-height: 1.5; }
+.dc-pill-yes   { color: #15803d; background: #dcfce7; border: 1px solid #bbf7d0; }
+.dc-pill-no    { color: #b91c1c; background: #fee2e2; border: 1px solid #fecaca; }
+.dc-pill-warn  { color: #b45309; background: #fef3c7; border: 1px solid #fde68a; }
+.dc-pill-info  { color: #1d4ed8; background: #dbeafe; border: 1px solid #bfdbfe; }
+.dc-pill-muted { color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0; }
+
+/* colourful action buttons: solid colour + white icon + short label */
+/* Delivered List Options: fixed 4 slots (Update/History, Print, Unapprove, Delete) so every row lines up */
+.dc-actions.dc-actions-grid { display: grid; grid-template-columns: repeat(4, 32px); gap: 6px; justify-content: center; align-items: center; }
+.dc-actions-grid .dc-slot { display: block; width: 32px; height: 32px; }
+.dc-actions-grid .dc-slot-lock { grid-column: span 3; width: auto !important; }
+html.tbp .block_body main table .btn.dc-btn-unapprove, table .btn.dc-btn-unapprove { background-color: #ea580c !important; }
+.dc-actions { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: nowrap; }
+html.tbp .block_body main table .btn.dc-btn, table .btn.dc-btn {
+  width: 32px; height: 32px; padding: 0 !important; margin: 0 !important; display: inline-flex; align-items: center; justify-content: center;
+  border: none !important; border-radius: 8px !important; font-size: 0.74rem !important; font-weight: 700 !important;
+  letter-spacing: .02em; white-space: nowrap; opacity: 1 !important; filter: none;
+  color: #fff !important; -webkit-text-fill-color: #fff !important;
+  box-shadow: 0 2px 6px -2px rgba(15, 23, 42, .35) !important; background-image: none !important;
+}
+html.tbp .block_body main table .btn.dc-btn i, table .btn.dc-btn i, table .btn.dc-btn .printIcon {
+  color: #fff !important; -webkit-text-fill-color: #fff !important; opacity: 1 !important; font-size: 1.1rem !important; margin: 0 !important;
+}
+html.tbp .block_body main table .btn.dc-btn:hover, table .btn.dc-btn:hover { transform: translateY(-1px); filter: brightness(1.1); box-shadow: 0 6px 12px -6px rgba(15, 23, 42, .5) !important; }
+html.tbp .block_body main table .btn.dc-btn-edit,   table .btn.dc-btn-edit   { background-color: #ea580c !important; }
+html.tbp .block_body main table .btn.dc-btn-update, table .btn.dc-btn-update { background-color: #2563eb !important; }
+html.tbp .block_body main table .btn.dc-btn-danger, table .btn.dc-btn-danger { background-color: #dc2626 !important; }
+html.tbp .block_body main table .btn.dc-btn-print,  table .btn.dc-btn-print  { background-color: #059669 !important; }
+html.tbp .block_body main table .btn.dc-btn-history, table .btn.dc-btn-history { background-color: #7c3aed !important; border-color: #7c3aed !important; }
+html.tbp .block_body main table .btn.dc-btn-view, table .btn.dc-btn-view { background-color: #0284c7 !important; border-color: #0284c7 !important; }
+html.tbp .block_body main table .btn.dc-btn-lock, table .btn.dc-btn-lock { background-color: #cbd5e1 !important; border-color: #cbd5e1 !important; cursor: not-allowed; }
+html.tbp .block_body main table .btn.dc-btn-lock i, table .btn.dc-btn-lock i { color: #475569 !important; }
+html.tbp .block_body main table .btn.dc-btn-req, table .btn.dc-btn-req {
+    background: linear-gradient(135deg, #ef4444, #b91c1c) !important; border: 0 !important; width: auto !important; height: 28px !important;
+    padding: 0 10px !important; border-radius: 8px !important; font-size: .72rem !important; font-weight: 700; white-space: nowrap;
+    display: inline-flex !important; align-items: center; gap: 4px; box-shadow: 0 4px 10px -4px rgba(185, 28, 28, .6) !important; }
+html.tbp .block_body main table .btn.dc-btn-req i, table .btn.dc-btn-req i { font-size: .9rem !important; margin: 0 !important; }
+.dc-actions.dc-has-due { flex-wrap: wrap; row-gap: 5px; max-width: 124px; margin: 0 auto; }
+.dc-actions.dc-has-due .dc-btn-req { flex-basis: 100%; justify-content: center; }
+/* due chalan badge (invoice no er niche) */
+.dc-due { display: inline-flex; flex-direction: column; gap: 1px; margin-top: 4px; padding: 3px 9px 4px; border-radius: 8px;
+    background: linear-gradient(135deg, #fff1f2, #ffe4e6); border: 1px solid #fecdd3; border-left: 3px solid #e11d48; text-align: left; white-space: nowrap; }
+.dc-due .t1 { font-size: .68rem; font-weight: 800; color: #be123c; display: inline-flex; align-items: center; gap: 3px; }
+.dc-due .t2 { font-size: .7rem; font-weight: 600; color: #9f1239; }
+.dc-req { display: flex; gap: 4px; align-items: flex-start; margin-top: 4px; font-size: .66rem; font-weight: 600; color: #065f46; background: #ecfdf5;
+    border: 1px solid #a7f3d0; border-left: 3px solid #10b981; border-radius: 8px; padding: 3px 8px; max-width: 240px; white-space: normal; line-height: 1.4; text-align: left; }
+.dc-req i.bx { font-size: .85rem; margin-top: 1px; }
+.dc-req em { color: #047857; font-weight: 500; }
+/* Delivered List: due chalan row (print atkano) */
+#pendingList tbody tr.dc-row-due > td, #ChalanList tbody tr.dc-row-due > td { background: #fff1f2 !important; border-bottom-color: #fecdd3 !important; }
+#pendingList tbody tr.dc-row-due:hover > td, #ChalanList tbody tr.dc-row-due:hover > td { background: #ffe4e6 !important; }
+#pendingList tbody tr.dc-row-due > td:first-child, #ChalanList tbody tr.dc-row-due > td:first-child { box-shadow: inset 4px 0 0 #e11d48; color: #be123c; }
+html.tbp .block_body main table .btn.dc-btn-plock, table .btn.dc-btn-plock {
+    background: #fff1f2 !important; border: 1.5px solid #fda4af !important; color: #be123c !important; -webkit-text-fill-color: #be123c !important; width: auto !important; height: 34px !important;
+    padding: 0 12px !important; border-radius: 9px !important; font-size: .74rem !important; font-weight: 800; white-space: nowrap;
+    display: inline-flex !important; align-items: center; gap: 5px; cursor: not-allowed; box-shadow: none !important; }
+html.tbp .block_body main table .btn.dc-btn-plock i, table .btn.dc-btn-plock i { color: #e11d48 !important; -webkit-text-fill-color: #e11d48 !important; font-size: 1rem !important; margin: 0 !important; }
+html.tbp .block_body main table .btn.dc-btn-plock:hover, table .btn.dc-btn-plock:hover { background: #ffe4e6 !important; border-color: #fb7185 !important; }
+/* popups */
+.dcx-modal .modal-content { border: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 24px 60px -12px rgba(15, 23, 42, .35); }
+.dcx-modal .modal-header { border: 0; padding: .9rem 1.2rem; color: #fff; }
+.dcx-modal .modal-header .modal-title, .dcx-modal .modal-header .modal-title * { color: #fff !important; font-weight: 700; font-size: 1.02rem; display: flex; align-items: center; gap: .5rem; margin: 0; }
+.dcx-modal .modal-header .sub { display: block; font-size: .74rem; font-weight: 500; opacity: .85; }
+.dcx-modal .modal-header .ico { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.18); display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+.dcx-modal .dcx-x { margin-left: auto; width: 32px; height: 32px; border: 0; border-radius: 9px; background: rgba(255,255,255,.16); color: #fff; font-size: 1.3rem; display: inline-flex; align-items: center; justify-content: center; }
+.dcx-modal .dcx-x:hover { background: rgba(255,255,255,.3); }
+.dcx-modal .modal-footer { border-top: 1px solid #eef2f6; padding: .7rem 1.2rem; gap: .5rem; }
+.dcx-btn { border: 0; border-radius: 10px; height: 38px; padding: 0 18px; font-weight: 700; font-size: .86rem; display: inline-flex; align-items: center; gap: 6px; }
+.dcx-btn.ghost { background: #f1f5f9; color: #334155; } .dcx-btn.ghost:hover { background: #e2e8f0; }
+.dcx-btn.red { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; box-shadow: 0 6px 14px -6px rgba(185, 28, 28, .6); }
+.dcx-btn:disabled { opacity: .6; }
+.dcv-alert { display: flex; gap: .6rem; align-items: center; background: #fff1f2; border: 1px solid #fecdd3; border-left: 4px solid #e11d48; color: #9f1239; border-radius: 10px; padding: .55rem .9rem; margin-bottom: .8rem; font-size: .86rem; }
+.dcv-alert i { font-size: 1.3rem; }
+.dcv-alert.ok { background: #ecfdf5; border-color: #a7f3d0; border-left-color: #10b981; color: #065f46; }
+.dcv-head { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem 1rem; background: #f0fdfa; border: 1px solid #ccfbf1; border-radius: 12px; padding: .75rem 1rem; font-size: .86rem; margin-bottom: .9rem; }
+.dcv-head span { display: block; font-size: .66rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.dcv-t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .83rem; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+.dcv-t th { background: #f8fafc; color: #475569; border-bottom: 1px solid #e2e8f0; padding: .55rem .6rem; font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; text-align: center; white-space: nowrap; }
+.dcv-t td { border-bottom: 1px solid #f1f5f9; padding: .5rem .6rem; }
+.dcv-t tbody tr:hover td { background: #f0fdfa; }
+.dcv-t td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dcv-t td.c { text-align: center; color: #94a3b8; }
+.dcv-t tr.tot td { background: #ecfdf5; font-weight: 800; border-top: 2px solid #99f6e4; border-bottom: 0; }
+.dcv-t tr.ret td { color: #94a3b8; text-decoration: line-through; }
+.dcv-left { color: #b91c1c; font-weight: 800; } .dcv-done { color: #059669; font-weight: 800; }
+.dcv-pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: .72rem; font-weight: 800; }
+.dcv-pill.left { background: #fee2e2; color: #b91c1c; } .dcv-pill.done { background: #dcfce7; color: #15803d; }
+.dcv-code { font-size: .7rem; color: #64748b; background: #f1f5f9; border-radius: 5px; padding: 0 5px; margin-left: 4px; }
+.dcv-sec { font-weight: 800; font-size: .9rem; color: #0f766e; margin: 1rem 0 .5rem; display: flex; align-items: center; gap: .4rem; }
+.dcv-none { font-size: .84rem; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: .6rem .9rem; }
+@media (max-width: 768px) { .dcv-head { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* ---- Delivered List: History / Delete modal ---- */
+#dchModal .modal-content { border: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 48px -16px rgba(15,23,42,.35); }
+#dchModal .modal-header { background: linear-gradient(135deg, #1e293b, #334155); color: #fff; border: 0; padding: 14px 18px; }
+#dchModal .modal-header .btn-close { filter: invert(1); opacity: .85; }
+#dchModal .modal-header .modal-title, #dchModal .modal-header .modal-title * { color: #fff !important; font-size: 17px !important; font-weight: 700 !important; margin: 0; display: flex; align-items: center; gap: 8px; }
+#dchModal .modal-header .modal-title i { font-size: 20px !important; color: #fbbf24 !important; }
+#dchModal .modal-footer { display: flex; justify-content: flex-end; align-items: center; gap: 10px; background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 12px 18px; }
+#dchModal .modal-footer .dch-fbtn { display: inline-flex !important; align-items: center; gap: 6px; height: 38px !important; padding: 0 16px !important; font-size: 14px !important; font-weight: 600 !important; line-height: 1 !important; border-radius: 9px !important; width: auto !important; min-width: 0 !important; margin: 0 !important; box-shadow: none !important; cursor: pointer; }
+#dchModal .modal-footer .dch-fbtn i { font-size: 17px !important; }
+#dchModal .modal-footer .dch-close { background: #fff !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
+#dchModal .modal-footer .dch-close:hover { background: #f1f5f9 !important; }
+#dchModal .dch-lockbar { display: flex; gap: 8px; align-items: flex-start; background: #fff1f2; border: 1px solid #fecdd3; border-left: 4px solid #e11d48; color: #9f1239; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+#dchModal .dch-lockbar i { font-size: 18px; color: #e11d48; }
+#dchModal .dch-lk { width: 28px; height: 28px; border-radius: 8px; border: 1px solid #fecdd3; background: #fff1f2; color: #e11d48; display: inline-flex; align-items: center; justify-content: center; cursor: not-allowed; }
+#dchModal .dch-lk i { font-size: 15px; }
+#dchModal.is-locked.is-locked .modal-footer .dch-del-all, #dchModal.is-locked.is-locked .dch-warn { display: none !important; }
+#dchModal .modal-footer .dch-del-all { background: #dc2626 !important; color: #fff !important; border: 1px solid #dc2626 !important; }
+#dchModal .modal-footer .dch-del-all:hover { background: #b91c1c !important; }
+#dchModal .modal-footer .dch-del-all[disabled] { opacity: .55; cursor: not-allowed; }
+#dchModal .dch-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+#dchModal .dch-meta b { color: #0f172a; }
+#dchModal .dch-chalan { border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+#dchModal .dch-chalan.is-sel { border-color: #f97316; box-shadow: 0 0 0 3px rgba(249,115,22,.15); }
+#dchModal .dch-chead { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #f1f5f9; padding: 8px 12px; font-size: 13px; font-weight: 600; color: #0f172a; }
+#dchModal .dch-chalan.is-sel .dch-chead { background: #fff7ed; }
+#dchModal .dch-tag { font-size: 11px; font-weight: 700; color: #c2410c; background: #ffedd5; border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
+#dchModal table.dch-t { width: 100%; margin: 0; font-size: 13px; border-collapse: collapse; }
+#dchModal table.dch-t th { text-align: left; background: #fff; color: #64748b; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; padding: 7px 10px; border-bottom: 1px solid #e2e8f0; }
+#dchModal table.dch-t td { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+#dchModal table.dch-t td.num { text-align: right; font-weight: 700; white-space: nowrap; }
+#dchModal .dch-comp { margin-top: 4px; padding-left: 12px; border-left: 2px solid #c4b5fd; font-size: 12px; color: #475569; }
+#dchModal .dch-comp div { padding: 1px 0; }
+#dchModal .dch-pbadge { font-size: 10px; font-weight: 700; color: #6d28d9; background: #ede9fe; border-radius: 4px; padding: 1px 5px; margin-left: 4px; }
+#dchModal .dch-x { border: 0; background: #fee2e2; color: #dc2626; width: 28px; height: 28px; border-radius: 8px; font-size: 16px; line-height: 1; cursor: pointer; }
+#dchModal .dch-x:hover { background: #dc2626; color: #fff; }
+#dchModal .dch-x[disabled] { opacity: .5; cursor: wait; }
+#dchModal .dch-empty { text-align: center; color: #64748b; padding: 26px 10px; }
+#dchModal .dch-warn { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px; }
+#dchModal.mode-delete .dch-warn { display: block; }
+#dchModal .modal-footer .dch-del-all { display: none !important; }
+#dchModal.mode-delete .modal-footer .dch-del-all { display: inline-flex !important; }
+
+/* horizontal scroll with the Options column fixed on the right */
+.dc-scroll { width: 100%; overflow-x: auto; }
+#pendingList thead th:last-child, #ChalanList thead th:last-child,
+#pendingList tbody tr > td:last-child, #ChalanList tbody tr > td:last-child {
+  position: sticky; right: 0; z-index: 2; width: 130px; min-width: 130px; max-width: 130px;
+  box-shadow: -6px 0 8px -6px rgba(15, 23, 42, .18) !important;
+}
+#pendingList thead th:last-child, #ChalanList thead th:last-child { z-index: 3; }
+#pendingList tbody tr > td.dc-empty, #ChalanList tbody tr > td.dc-empty { position: static; max-width: none; box-shadow: none !important; }
+
+#pendingList tbody td, #ChalanList tbody td { text-align: center; }
+div.dataTables_processing { z-index: 5; background: transparent !important; box-shadow: none !important; border: none !important; }
+.dc-loading { display: inline-block; padding: 8px 18px; border-radius: 999px; background: #0f766e; color: #fff; font-weight: 700; font-size: .8rem;
+  box-shadow: 0 6px 16px -6px rgba(15, 118, 110, .6); }
+div.dataTables_processing > div:last-child { display: none; }
+
+/* search box */
+#pendingList_filter input, #ChalanList_filter input { min-width: 280px; }
+</style>
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<!-- loader start -->
+<div class="loader"></div>
+<!-- loader end -->
+<main>
+    <section class="container-fluid" style="margin-top: 0.5rem; margin-bottom:0.5rem;">
+        <section class="tb-page-shell">
+            <div class="tb-page-head">
+                <!-- Main Heading -->
+                <div class="row" style="display: flex; justify-content: space-between; text-align: center; align-items: center;">
+                    <div class="col col-md-4 col-md-6 dashboar-head tb-head" style="margin-left: 15px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; align-content: center;">
+                        <div class="d-sm-flex align-items-center mb-2">
+                            <i class='bx bx-clipboard text-white req-head-icon'></i>
+                            <h1 class="h3 text-white req-head" style="font-size: 0.95rem;"><span class="tb-eyebrow">Delivery</span>Delivery Chalan List<span class="tb-page-sub">Find, approve and print delivery chalans</span></h1>
+                        </div>
+                        <div style="position: absolute; right: 2rem;">
+                            <!-- Due Bill Chalan Approval (Billing form er moto same button access: DUECHALANAPPBTNACCSS) -->
+                            {% if pa.btn.due_chalan %}
+                            <span style="position: relative; display: inline-block;">
+                                <button type="button" onClick="navigateTo('/due_bill_chalan_approval/')"
+                                    class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn"
+                                    style="font-weight: bolder; box-shadow: 4px 2px 5px 2px #459793d7; border-radius: 0.7rem; border: 1.5px solid #fff;">
+                                    Due Chalan Approval
+                                </button>
+                                <span class="dca-badge" style="position: absolute; top: -9px; right: -7px; z-index: 5; background: #e11d48; color: #fff; border-radius: 999px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 0.7rem; font-weight: 700; line-height: 17px; text-align: center; border: 1.5px solid #fff; pointer-events: none;">{{ pa.count.due_chalan|pa99 }}</span>
+                            </span>
+                            {% endif %}
+                            <!--  -->
+                            {% if billingBtn_access %}
+                            <button type="button" onClick="navigateTo('/item_pos_billing/')"
+                                class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn"
+                                style="font-weight: bolder; box-shadow: 4px 2px 5px 2px #459793d7; border-radius: 0.7rem; border: 1.5px solid #fff;">
+                                Billing
+                            </button>
+                            {% endif %}
+                            <!--  -->
+                            {% if apppenlistbtn_access %}
+                            <span style="position: relative; display: inline-block;">
+                                <button type="button" onClick="navigateTo('/pending_approval_manual_chalan/')"
+                                    class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn"
+                                    style="font-weight: bolder; box-shadow: 4px 2px 5px 2px #459793d7; border-radius: 0.7rem; border: 1.5px solid #fff;">
+                                    Approve Pending List
+                                </button>
+                                <span class="dca-badge" style="position: absolute; top: -9px; right: -7px; z-index: 5; background: #e11d48; color: #fff; border-radius: 999px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 0.7rem; font-weight: 700; line-height: 17px; text-align: center; border: 1.5px solid #fff; pointer-events: none;">{{ pa.count.manual_chalan|pa99 }}</span>
+                            </span>
+                            {% endif %}
+                            <!--  -->
+                            <button type="button" onClick="navigateTo('/manual_delivery_chalan_service/')"
+                                class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn"
+                                style="font-weight: bolder; box-shadow: 4px 2px 5px 2px #459793d7; border-radius: 0.7rem; border: 1.5px solid #fff;">
+                                Manual delivery Chalan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!--  -->
+            <section>
+                <div class="card" style="margin-left: 0.5rem; margin-right: 0.5rem; margin-bottom: 0.5rem;">
+                    <div class="card-body">
+                        <div class="report-filter">
+                            <!-- Date Range Filter -->
+                            <div class="date-range">
+                                <div class="row date_range-body" style="display:flex; font-size: 0.8rem;">
+                                    <div class="col-sm-12" style="display:flex; align-items: center; flex-wrap: nowrap;">
+                                        <div class="col-sm-3"
+                                            style="display:flex; align-items: center; flex-wrap: nowrap;">
+                                            <div class="col-auto">
+                                                <label for="id_filter_org" class="col-form-label">Org :</label>
+                                            </div>
+                                            <div class="col-sm-10">
+                                                <select id="id_filter_org" name="filter_org"
+                                                    class="form-control item_inputbox"
+                                                    aria-label="Default select example">
+                                                    {% for org in org_list %}
+                                                    <option id="{{org.org_id}}" value="{{org.org_id}}">
+                                                        {{org.org_name}}
+                                                    </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                        <div class="col-sm-3"
+                                            style="display:flex; align-items: center; flex-wrap: nowrap;">
+                                            <div class="col-auto">
+                                                <label for="id_filter_branch" class="col-form-label">Branch :</label>
+                                            </div>
+                                            <div class="col-sm-10">
+                                                <select id="id_filter_branch" name="filter_branch"
+                                                    class="form-control item_inputbox"
+                                                    aria-label="Default select example">
+                                                    <!--  -->
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                        <!--  -->
+                                        <div class="col-sm-3"
+                                            style="display:flex; align-items: center; flex-wrap: nowrap; margin-left: 1rem;">
+                                            <div class="col-auto">
+                                                <label for="start_form" class="col-form-label">From :</label>
+                                            </div>
+                                            <div class="col-sm-10">
+                                                <input type="text" class="form-control item_inputbox datepicker"
+                                                    id="start_form" name="start_form" autocomplete="off">
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                        <div class="col-sm-3"
+                                            style="display:flex; align-items: center; flex-wrap: nowrap;">
+                                            <div class="col-auto">
+                                                <label for="end_to" class="col-form-label">To :</label>
+                                            </div>
+                                            <div class="col-sm-10">
+                                                <input type="text" class="form-control item_inputbox datepicker"
+                                                    id="end_to" name="end_to" autocomplete="off">
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                    </div>
+                                    <div class="col-sm-12" style="padding-top: 1rem; display:flex; align-items: center; flex-wrap: nowrap;">
+                                        <div class="expenselists">
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="radio" name="is_delivered" id="id_pending_list" value="1" checked>
+                                                <label class="form-check-label" for="id_pending_list">Pending List</label>
+                                            </div>
+                                            <!--  -->
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="radio" name="is_delivered" id="id_delivered_list" value="1">
+                                                <label class="form-check-label" for="id_delivered_list">Delivered List</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!--  -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- containt start -->
+            <!-- pending list -->
+             <section id="delivery_pending" style="display: none;">
+                <div class="col-sm-12">
+                    <div class="table-body" style="width: 99%; margin-left: 0.4rem;">
+                        <table id="pendingList" class="table table-striped" style="width: 100%;">
+                            <thead class="text-center table-header">
+                                <tr style="border-style: hidden!important;">
+                                    <th style="text-align:center;">SL</th>
+                                    <th style="text-align:center;">Invoice Date</th>
+                                    <th style="text-align:center;">Inv ID</th>
+                                    <th style="text-align:center;">Invoice No</th>
+                                    <th style="text-align:center;">Customer Name</th>
+                                    <th style="text-align:center;">Mobile</th>
+                                    <th style="text-align:center; width: 15%;">Adress</th>
+                                    <th style="text-align:center;">Item Modified</th>
+                                    <th style="text-align:center;">Is Created</th>
+                                    <th style="text-align:center;">Total Qty</th>
+                                    <th style="text-align:center;">Total Delivered Qty</th>
+                                    <th style="text-align:center;">Pending Qty</th>
+                                    <th class="dc-opt-col" style="text-align:center;">Options</th>
+                                </tr>
+                            </thead>
+                            <tbody class="table-body-row" id="pendingTBD">
+                                <!-- load table body value with Ajax -->
+
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            <!--  -->
+            <!-- delivered list -->
+            <section id="delivered_list" style="display: none;">
+                <div class="col-sm-12">
+                    <div class="table-body" style="width: 99%; margin-left: 0.4rem;">
+                        <table id="ChalanList" class="table table-striped" style="width: 100%;">
+                            <thead class="text-center table-header">
+                                <tr style="border-style: hidden!important;">
+                                    <th style="text-align:center;">SL</th>
+                                    <th style="text-align:center;">Invoice Date</th>
+                                    <th style="text-align:center;">Inv ID</th>
+                                    <th style="text-align:center;">Invoice No</th>
+                                    <th style="text-align:center;">Chalan No</th>
+                                    <th style="text-align:center;">Customer Name</th>
+                                    <th style="text-align:center;">Mobile</th>
+                                    <th style="text-align:center; width: 15%;">Adress</th>
+                                    <th style="text-align:center;">Item Modified</th>
+                                    <th style="text-align:center;">Manual Chalan</th>
+                                    <!-- <th style="text-align:center;">Is O/S</th>
+                                    <th style="text-align:center;">Direct/Hold</th>
+                                    <th style="text-align:center;">Hold Approve</th> -->
+                                    <th style="text-align:center;">Is Created</th>
+                                    <th style="text-align:center;">Approved</th>
+                                    <th class="dc-opt-col" style="text-align:center;">Options</th>
+                                </tr>
+                            </thead>
+                            <tbody class="table-body-row" id="chalanTBD">
+                                <!-- load table body value with Ajax -->
+
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </section>
+    </section>
+    <!--  -->
+    <!-- containt end  -->
+    <!-- Delivered List: History / Delete view -->
+    <div class="modal fade" id="dchModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class='bx bx-history'></i> <span id="dchTitle">Delivery History</span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="dch-warn"><i class='bx bx-error' style="vertical-align:-3px;"></i> নিচে <b>হাইলাইট করা চালানের</b> সব ডেলিভারি ডিলিট হবে। স্টক ওই স্টোরে ফেরত যাবে, আইটেমগুলো আবার Pending List-এ চলে যাবে।</div>
+                    <div id="dchBody"><div class="dch-empty">লোড হচ্ছে…</div></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="dch-fbtn dch-close" data-bs-dismiss="modal"><i class='bx bx-x'></i> Close</button>
+                    <button type="button" class="dch-fbtn dch-del-all" id="dchDelAll"><i class='bx bx-trash'></i> <span>Delete All Delivery of this Chalan</span></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        $('input[name="is_delivered"]').on('change', function() {
+            localStorage.setItem('is_delivered', $(this).attr('id')); // Save the id of selected radio
+        });
+
+        $(document).ready(function () {
+            // Restore radio selection from localStorage
+            var savedRadio = localStorage.getItem('is_delivered');
+            if (savedRadio) {
+                $('#' + savedRadio).prop('checked', true);
+            } else {
+                // যদি কোনো মান না থাকে, তাহলে ডিফল্ট select করা radio থেকে মান set করো
+                var defaultChecked = $('input[name="is_delivered"]:checked').attr('id');
+                if (defaultChecked) {
+                    localStorage.setItem('is_delivered', defaultChecked);
+                }
+            }
+
+            // Save on change
+            $('input[name="is_delivered"]').on('change', function() {
+                localStorage.setItem('is_delivered', $(this).attr('id'));
+            });
+        });
+        /////////////////////////////////////////////////////////////////////
+        // delivery pending and delivered list switching button controll
+        // Radio restore + toggle ফাংশন আগে define করো
+        function toggleDeliverySections() {
+            const pending = document.getElementById('id_pending_list').checked;
+            document.getElementById('delivery_pending').style.display = pending ? 'block' : 'none';
+            document.getElementById('delivered_list').style.display = pending ? 'none' : 'block';
+        }
+
+        // wait until window fully loaded
+        window.addEventListener('load', function() {
+            toggleDeliverySections();
+            $('#id_pending_list, #id_delivered_list').on('change', toggleDeliverySections);
+        });
+
+        // যদি AJAX reload হয় future এ
+        $(document).ajaxSuccess(function() {
+            toggleDeliverySections();
+        });
+        // delivery pending and delivered list switching button controll end
+
+        // row helpers (premium cells)
+        function dcText(v) {
+            if (v === null || v === undefined) return '';
+            return String(v).replace(/[&<>"']/g, function (c) {
+                return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+            });
+        }
+        function dcInvId(v) {
+            if (v === null || v === undefined || v === '') return '<span class="dc-dash">-</span>';
+            return `<span class="dc-inv-id">${dcText(v)}</span>`;
+        }
+        function dcPill(label, kind) {
+            return `<span class="dc-pill dc-pill-${kind}">${dcText(label)}</span>`;
+        }
+
+        // pending list
+        $(document).ready(function () {
+            // Get today's date
+            const today = new Date();
+
+            // Initialize datepickers
+            $('#start_form, #end_to').datepicker({
+                dateFormat: 'yy-mm-dd',
+                changeMonth: true,
+                changeYear: true,
+                maxDate: today,
+                onSelect: function () {
+                    // Save when user selects date
+                    localStorage.setItem('start_form', $('#start_form').val());
+                    localStorage.setItem('end_to', $('#end_to').val());
+
+                    // মূল জিনিস: manually trigger the change event
+                    $('#start_form, #end_to').trigger('change');
+                }
+            });
+
+            // Helper: convert yyyy-mm-dd string to Date object
+            function parseDate(str) {
+                const parts = str.split('-'); // ["2025","09","30"]
+                return new Date(parts[0], parts[1] - 1, parts[2]);
+            }
+
+            // Restore from localStorage or use today
+            let startFormVal = localStorage.getItem('start_form');
+            let endToVal = localStorage.getItem('end_to');
+
+            if (startFormVal) {
+                $('#start_form').datepicker('setDate', parseDate(startFormVal));
+            } else {
+                $('#start_form').datepicker('setDate', today);
+                startFormVal = $('#start_form').val();
+                localStorage.setItem('start_form', startFormVal);
+            }
+
+            if (endToVal) {
+                $('#end_to').datepicker('setDate', parseDate(endToVal));
+            } else {
+                $('#end_to').datepicker('setDate', today);
+                endToVal = $('#end_to').val();
+                localStorage.setItem('end_to', endToVal);
+            }
+
+            // Save on change
+            $('#start_form, #end_to').on('change', function () {
+                localStorage.setItem('start_form', $('#start_form').val());
+                localStorage.setItem('end_to', $('#end_to').val());
+            });
+
+            // ---------- shared: filters sent with every page request ----------
+            function dcFilters() {
+                return {
+                    filter_org: $('#id_filter_org').val(),
+                    filter_branch: $('#id_filter_branch').val(),
+                    start_form: localStorage.getItem('start_form'),
+                    end_to: localStorage.getItem('end_to'),
+                };
+            }
+            function dcFiltersReady(f) {
+                return f.filter_org && f.filter_branch && f.start_form && f.end_to;
+            }
+
+            // DataTables in server-side mode: the backend pages, searches and counts,
+            // so only one page of rows comes to the browser.
+            function dcServerTable(tableId, url, buildRow) {
+                var dt = $(tableId).DataTable({
+                    "serverSide": true,
+                    "processing": true,
+                    "searching": true,
+                    "ordering": false,
+                    "searchDelay": 450,
+                    "pageLength": 100,
+                    "lengthMenu": [ [10, 25, 50, 100, -1], [10, 25, 50, 100, "All"] ],
+                    "stateSave": true,      // page, show value, search – সবকিছু remember রাখবে
+                    "deferRender": true,
+                    "createdRow": function (row) { if ($(row).find('.dc-due').length) { $(row).addClass('dc-row-due'); } },
+                    "language": {
+                        "search": "Search:",
+                        "searchPlaceholder": "Inv ID, invoice, chalan, customer, mobile...",
+                        "processing": "<span class='dc-loading'>Loading...</span>",
+                        "emptyTable": "No records found",
+                        "zeroRecords": "No matching records found"
+                    },
+                    "ajax": function (dtReq, callback) {
+                        var f = dcFilters();
+                        if (!dcFiltersReady(f)) {
+                            callback({ draw: dtReq.draw, recordsTotal: 0, recordsFiltered: 0, data: [] });
+                            return;
+                        }
+                        $.ajax({
+                            url: url,
+                            type: "GET",
+                            data: $.extend({}, f, {
+                                draw: dtReq.draw,
+                                start: dtReq.start,
+                                length: dtReq.length,
+                                'search[value]': (dtReq.search && dtReq.search.value) || ''
+                            }),
+                            success: function (res) {
+                                var rows = $.map(res.data || [], function (item, i) {
+                                    return [ buildRow(item, dtReq.start + i + 1) ];
+                                });
+                                callback({
+                                    draw: res.draw,
+                                    recordsTotal: res.recordsTotal,
+                                    recordsFiltered: res.recordsFiltered,
+                                    data: rows
+                                });
+                                toggleDeliverySections();
+                            },
+                            error: function (xhr, status, error) {
+                                console.log("Error: " + error);
+                                callback({ draw: dtReq.draw, recordsTotal: 0, recordsFiltered: 0, data: [] });
+                            }
+                        });
+                    }
+                });
+                $(tableId).wrap('<div class="dc-scroll"></div>');
+                return dt;
+            }
+
+            // ---------- pending list row ----------
+            function buildPendingRow(pending, sl) {
+                var isItemModify = pending.is_modified ? 'Yes' : 'No';
+                var db = pending.due_block;   // due ache + ei user er chalan permission nai
+                window.dcPendRows = window.dcPendRows || {};
+                window.dcPendRows[pending.inv_id] = pending;
+                var dueInfo = '', reqBtn = '';
+                if (db) {
+                    dueInfo = `<br><span class="dc-due" title="Due Bill Chalan Not Allow: Admin approve না করা পর্যন্ত chalan করা যাবে না">
+                        <span class="t1"><i class='bx bxs-lock-alt'></i> Due ৳ ${Number(db.due || 0).toLocaleString('en-US')}</span>
+                        <span class="t2">চালান করার অনুমতি নেই</span></span>`;
+                    if (db.requested) {
+                        dueInfo += `<span class="dc-req"><i class='bx bxs-check-circle'></i><span>Approval request পাঠানো হয়েছে${db.requested_on ? '<br>' + dcText(db.requested_on) : ''}${db.requested_by ? ' &middot; ' + dcText(db.requested_by) : ''}${db.note ? '<br><em>"' + dcText(db.note) + '"</em>' : ''}</span></span>`;
+                    }
+                    if (pending.can_request) {
+                        reqBtn = `<button type="button" class="btn printBtn table-row-btn btn-xs text-white dc-btn dc-btn-req dc-due-req" data-id="${pending.inv_id}" title="Admin er kache Due Chalan approval request pathan">
+                            <i class='bx bx-send printIcon text-white'></i> ${db.requested ? 'আবার Request' : 'Approval Request'}
+                        </button>`;
+                    }
+                }
+                return [
+                    sl,
+                    `<span class="dc-date">${pending.invoice_date}</span>`,
+                    dcInvId(pending.inv_id),
+                    `<span class="dc-inv-no">${dcText(pending.inv_no)}</span>${dueInfo}`,
+                    `<span class="dc-customer">${dcText(pending.customer_name)}</span>`,
+                    `<span class="dc-mobile">${dcText(pending.mobile)}</span>`,
+                    `<span class="dc-address">${dcText(pending.address)}</span>`,
+                    dcPill(isItemModify, pending.is_modified ? 'yes' : 'warn'),
+                    `<span class="dc-user">${dcText(pending.ss_creator)}</span>`,
+                    `<span class="dc-qty">${pending.total_qty}</span>`,
+                    `<span class="dc-qty dc-qty-done">${pending.delivered_qty}</span>`,
+                    `<span class="dc-qty dc-qty-pending">${pending.pending_qty}</span>`,
+                    `<div class="dc-actions${db ? ' dc-has-due' : ''}">
+                        <button type="button" class="btn printBtn table-row-btn btn-xs text-white dc-btn dc-btn-view dc-inv-items" data-id="${pending.inv_id}" title="Ei invoice er item dekhun">
+                            <i class='bx bx-show printIcon text-white'></i>
+                        </button>
+                        <button type="button" class="btn btn-warning printBtn table-row-btn btn-xs text-white update-data dc-btn ${db ? 'dc-btn-lock' : 'dc-btn-edit'}" data-id="${pending.inv_id}" data-due="${db ? '1' : ''}" title="${db ? 'Due chalan: permission nai' : 'Create / Update Delivery Chalan'}">
+                            <i class='bx ${db ? 'bx-lock-alt' : 'bxs-edit'} printIcon text-white'></i>
+                        </button>
+                        ${reqBtn}
+                    </div>`
+                ];
+            }
+
+            // ---------- delivered list row ----------
+            function buildChalanRow(chalan, sl) {
+                var isItemModify = chalan.is_modified ? 'Yes' : 'No';
+                var isManualChalan = chalan.is_manual_chalan ? 'Yes' : 'No';
+                var isCreated = chalan.is_created ? 'Yes' : 'No';
+                var isApproved = chalan.is_approved ? 'Yes' : 'No';
+                var hasAccess = chalan.has_access ? 'Yes' : 'No';
+                // isManualChalan 'No' hole isApproved column e "-" dekhabe
+                if (isManualChalan === 'No') { isApproved = '-'; }
+
+                var db = chalan.due_block;   // invoice e due ache + ei user er permission nai: print kora jabe na
+                var dueInfo = '';
+                if (db) {
+                    dueInfo = `<br><span class="dc-due" title="Due Bill Chalan Not Allow: Admin approve না করা পর্যন্ত এই chalan print করা যাবে না">
+                        <span class="t1"><i class='bx bxs-lock-alt'></i> Due ৳ ${Number(db.due || 0).toLocaleString('en-US')}</span>
+                        <span class="t2">Permission নেই, Print/Delete করা যাবে না</span></span>`;
+                    if (db.requested) {
+                        dueInfo += `<span class="dc-req"><i class='bx bxs-check-circle'></i><span>Approval request পাঠানো হয়েছে${db.requested_on ? '<br>' + dcText(db.requested_on) : ''}${db.requested_by ? ' &middot; ' + dcText(db.requested_by) : ''}</span></span>`;
+                    }
+                }
+                // Options: sob row e eki serial, fixed 4 ta ghor (column e column mile thake)
+                //   1. Update (manual) / History (invoice)   2. Print   3. Unapprove   4. Delete
+                // kono button na thakle oi ghor faka thake, tai baki button jayga bodlay na
+                var EMPTY = '<span class="dc-slot"></span>';
+                var b1 = EMPTY, b2 = EMPTY, b3 = EMPTY, b4 = EMPTY, lock = '';
+                if (isManualChalan === 'Yes') {
+                    b1 = `<button type="button" class="btn btn-primary printBtn table-row-btn btn-xs text-white update-data dc-btn dc-btn-update" data-is_approved="${chalan.is_approved}" data-is_manual="${chalan.is_manual_chalan}" data-id="${chalan.chalan_id}" title="Update Manual Delivery Chalan">
+                            <i class='bx bx-revision printIcon text-white'></i>
+                        </button>`;
+                    b2 = `<button type="button" class="btn btn-success printBtn table-row-btn btn-xs text-white view-chalan dc-btn dc-btn-print" data-is_modify="${chalan.is_modified}" data-is_create="${chalan.is_created}" data-is_manual="${chalan.is_manual_chalan}" data-id="${chalan.chalan_id}" title="Print Manual Chalan">
+                            <i class='bx bx-printer printIcon text-white'></i>
+                        </button>`;
+                    if (isApproved === 'Yes' && hasAccess === 'Yes') {
+                        b3 = `<button type="button" class="btn btn-danger printBtn table-row-btn btn-xs text-white unapproved-chalan dc-btn dc-btn-unapprove" data-is_approved="${chalan.is_approved}" data-is_manual="${chalan.is_manual_chalan}" data-id="${chalan.chalan_id}" title="Unapprove Manual Delivery Chalan">
+                                <i class='bx bx-x-circle printIcon text-white'></i>
+                            </button>`;
+                    }
+                    // pura manual chalan delete: User Setup > Access e "Manual Chalan Delete Btn Access" thakle
+                    if (chalan.has_del_access) {
+                        b4 = `<button type="button" class="btn btn-danger printBtn table-row-btn btn-xs text-white mdc-delete dc-btn dc-btn-danger" data-id="${chalan.chalan_id}" data-no="${dcText(chalan.chalan_no)}" data-customer="${dcText(chalan.customer_name)}" data-approved="${isApproved === 'Yes' ? '1' : '0'}" title="Delete Manual Chalan">
+                            <i class='bx bx-trash printIcon text-white'></i>
+                        </button>`;
+                    }
+                } else {
+                    b1 = `<button type="button" class="btn btn-info printBtn table-row-btn btn-xs text-white dch-history dc-btn dc-btn-history" data-chalan="${chalan.chalan_id}" title="Delivery History">
+                            <i class='bx bx-history printIcon text-white'></i>
+                        </button>`;
+                    if (db) {
+                        lock = `<button type="button" class="btn printBtn table-row-btn btn-xs dc-btn dc-btn-plock dc-print-lock dc-slot-lock" data-inv="${dcText(chalan.invoice_no)}" data-due="${Number(db.due || 0)}" title="Due আছে, permission নেই: Print ও Delete করা যাবে না">
+                            <i class='bx bxs-lock-alt'></i> Locked
+                        </button>`;
+                    } else {
+                        b2 = `<button type="button" class="btn btn-success printBtn table-row-btn btn-xs text-white view-chalan dc-btn dc-btn-print" data-is_modify="${chalan.is_modified}" data-is_create="${chalan.is_created}" data-is_manual="${chalan.is_manual_chalan}" data-has_pasting="${chalan.has_pasting}" data-id="${chalan.inv_id}" chalan-id="${chalan.chalan_id}" title="Print Invoice Chalan">
+                            <i class='bx bx-printer printIcon text-white'></i>
+                        </button>`;
+                        b4 = `<button type="button" class="btn btn-danger printBtn table-row-btn btn-xs text-white dch-delete dc-btn dc-btn-danger" data-chalan="${chalan.chalan_id}" title="Delete Chalan">
+                            <i class='bx bx-trash printIcon text-white'></i>
+                        </button>`;
+                    }
+                }
+                var btns = lock ? (b1 + lock) : (b1 + b2 + b3 + b4);
+
+                return [
+                    sl,
+                    `<span class="dc-date">${chalan.create_date}</span>`,
+                    dcInvId(chalan.inv_id),
+                    `<span class="dc-inv-no">${dcText(chalan.invoice_no)}</span>${dueInfo}`,
+                    `<span class="dc-chalan-no">${chalan.chalan_no}</span>`,
+                    `<span class="dc-customer">${dcText(chalan.customer_name)}</span>`,
+                    `<span class="dc-mobile">${dcText(chalan.mobile)}</span>`,
+                    `<span class="dc-address">${dcText(chalan.address)}</span>`,
+                    dcPill(isItemModify, chalan.is_modified ? 'yes' : 'warn'),
+                    dcPill(isManualChalan, chalan.is_manual_chalan ? 'info' : 'muted'),
+                    dcPill(isCreated, chalan.is_created ? 'yes' : 'no'),
+                    isApproved === '-' ? '<span class="dc-dash">-</span>' : dcPill(isApproved, chalan.is_approved ? 'yes' : 'no'),
+                    `<div class="dc-actions dc-actions-grid">${btns}</div>`
+                ];
+            }
+
+            var pendingTable = dcServerTable('#pendingList', "{% url 'fetch_delivery_chalan_pending' %}", buildPendingRow);
+            var chalanTable = dcServerTable('#ChalanList', "{% url 'fetch_delivery_chalan_data' %}", buildChalanRow);
+
+            // filter change: reload both tables from page 1 (backend does the work)
+            var dcReloadTimer = null;
+            function reloadChalanTables() {
+                clearTimeout(dcReloadTimer);
+                dcReloadTimer = setTimeout(function () {
+                    pendingTable.ajax.reload(null, true);
+                    chalanTable.ajax.reload(null, true);
+                    toggleDeliverySections();
+                }, 120);
+            }
+
+            window.dcReloadTables = reloadChalanTables;  // History / Delete modal reloads the lists
+            $('#id_filter_org, #id_filter_branch, #start_form, #end_to').change(reloadChalanTables);
+            toggleDeliverySections();
+        });
+
+
+        //$(function () {
+        //    // Get present date
+        //    const currentDate = new Date();
+
+        //    // Set today's date in the input fields
+        //    $('#start_form, #end_to').datepicker({
+        //        dateFormat: 'yy-mm-dd',
+        //        changeMonth: true,
+        //        changeYear: true,
+        //        maxDate: currentDate,
+        //    });
+
+        //    // Set the present date in the input fields
+        //    $('#start_form').datepicker('setDate', currentDate);
+        //    $('#end_to').datepicker('setDate', currentDate);
+        //});
+
+        //
+        $(document).ready(function () {
+
+            $('#id_filter_org').change(function () {
+                OrgWiseUpdateFilterOptions();
+            });
+
+            OrgWiseUpdateFilterOptions();
+
+            function OrgWiseUpdateFilterOptions() {
+                var selectedOrgId = $('#id_filter_org').val();
+
+                // Branch option value
+                $.ajax({
+                    url: '/get_branch_options/',
+                    method: 'GET',
+                    data: { org_id: selectedOrgId },
+                    success: function (data) {
+                        $('#id_filter_branch').empty();
+                        $.each(data.branch_list, function (index, branch) {
+                            $('#id_filter_branch').append('<option value="' + branch.branch_id + '">' + branch.branch_name + '</option>');
+                        });
+                        $('#id_filter_branch').trigger('change');
+                        $("#id_invBtn").click();
+                    },
+                    error: function (error) {
+                        console.error('Error fetching branch options:', error);
+                    }
+                });
+            }
+        });
+
+        // loader scrt
+        window.addEventListener("load", () => {
+            const loader = document.querySelector(".loader");
+
+            loader.classList.add("loader-hidden");
+
+            loader.addEventListener("transitionend", () => {
+                // document.body.removeChild("loader");
+            });
+        });
+
+
+        $(function () {
+            // delevery chalan create or update //// it's manual anr automated chalan
+            $(document).on('click', '.update-data', function (e) {
+                e.preventDefault();
+
+                var invsID = $(this).attr('data-id');
+                if ($(this).attr('data-due') === '1') {   // due chalan, ei user er permission nai
+                    var pr = (window.dcPendRows || {})[invsID] || {}, db = pr.due_block || {};
+                    toastr.error('এই invoice (' + (pr.inv_no || invsID) + ') এ ' + Number(db.due || 0).toLocaleString('en-US') + ' টাকা due আছে। আপনার "Due Bill Chalan Not Allow" permission নেই, তাই chalan করতে পারবেন না। ' +
+                        (pr.can_request ? 'Admin এর কাছে "Request" button দিয়ে approval চাইতে পারেন।' : 'Admin এর approval লাগবে।'), 'Chalan করা যাবে না', { timeOut: 9000 });
+                    return;
+                }
+                var isManualID = $(this).attr('data-is_manual');
+                var isApprovedID = $(this).attr('data-is_approved');
+                var chalanId = $(this).attr('chalan-id');
+
+                // Button 2: data-is_approved attribute present thakle
+                if (typeof isApprovedID !== 'undefined') {
+
+                    if (isApprovedID === 'true') {
+                        toastr.warning('এই Chalan টি ইতিমধ্যে Approved হয়ে গেছে, তাই Update করা যাবে না।');
+                        return; // এখানেই থামিয়ে দিন, আর কোনো navigate হবে না
+                    }
+
+                    if (isManualID === 'true' && isApprovedID === 'false') {
+                        var updateManualChalanUrl = "{% url 'edit_update_manual_delivery_chalan' 0 %}".replace('0', invsID);
+                        // edit page e Save/ Approve er por kon page e ferot jabe
+                        try { sessionStorage.setItem('mdcReturnTo', JSON.stringify({ id: String(invsID), url: '/delivery_chalan_services/' })); } catch (e) {}
+                        navigateTo(updateManualChalanUrl);
+                        return;
+                    }
+
+                    // isApprovedID exist kore kintu upor er condition match kore nai
+                    var updateChalanUrl = "{% url 'update_delivery_chalan' 0 %}".replace('0', invsID);
+                    navigateTo(updateChalanUrl);
+
+                } else {
+                    // Button 3: data-is_approved nai, sorasori update_delivery_chalan e jabe
+                    var updateChalanUrl = "{% url 'update_delivery_chalan' 0 %}".replace('0', invsID);
+                    navigateTo(updateChalanUrl);
+                }
+            });
+
+            // due chalan: permission nai, print atkano
+            $(document).on('click', '.dc-print-lock', function (e) {
+                e.preventDefault();
+                toastr.error('এই invoice এ ৳ ' + Number($(this).attr('data-due') || 0).toLocaleString('en-US') + ' due আছে এবং আপনার Due Bill Chalan permission নেই। Admin approve না করা পর্যন্ত এই chalan print বা delete করা যাবে না।', 'Chalan Locked');
+            });
+
+            // chalan copy print
+            $(document).on('click', '.view-chalan', function () {
+                var org_id = $('#id_filter_org').val();
+                var isCreateID = $(this).attr('data-is_create');
+                var isModifyID = $(this).attr('data-is_modify');
+                var isManualID = $(this).attr('data-is_manual');
+                var chalanId = $(this).attr('chalan-id');
+                var dataId = $(this).attr('data-id'); // Store the data-id in a variable
+
+                let chalanUrl;
+                if (isManualID === 'true') {
+                    if (isCreateID === 'true') {
+                        lineloaderstart();
+                        chalanUrl = "{% url 'manual_delivery_chalan_receipts' %}?id=" + dataId + "&org_id=" + org_id;
+                    } else {
+                        toastr.warning("Delivery Chalan is Not Created.. Please Create First !");
+                        return;
+                    }
+                } else {
+                    if (isCreateID === 'true') {
+                        lineloaderstart();
+                        chalanUrl = "{% url 'chalan_modal' %}?id=" + dataId + "&chalan_id=" + chalanId + "&org_id=" + org_id;
+                    } else {
+                        toastr.warning("Delivery Chalan is Not Created.. Please Create First !");
+                        return;
+                    }
+                }
+
+                // Cleanup previous events
+                $('#modal_lg').off('hidden.bs.modal');
+
+                var hasPasting = $(this).attr('data-has_pasting') === 'true';
+                var pastingShown = false;
+
+                // Define what to do after the first modal is hidden
+                $('#modal_lg').on('hidden.bs.modal', function () {
+                    // pasting items in this chalan: the Pasting Chalan copy next
+                    if (hasPasting && !pastingShown && isManualID !== 'true') {
+                        pastingShown = true;
+                        modal_lg("Pasting Chalan", "{% url 'pasting_delivery_chalan' %}?id=" + dataId + "&chalan_id=" + chalanId + "&org_id=" + org_id);
+                        return;
+                    }
+                    if (isModifyID === 'true' && isCreateID === 'true') {
+                        lineloaderstart();
+
+                        // Open the Chalan Modify modal
+                        var chalanModifyUrl = "{% url 'delivery_chalan_modified_items' %}?id=" + dataId + "&chalan_id=" + chalanId;
+                        modal_lg("Chalan Modify Receipt", chalanModifyUrl);
+
+                        lineloaderstop();
+
+                        // Optional: After second modal closes
+                        $('#modal_lg').off('hidden.bs.modal').on('hidden.bs.modal', function () {
+                            console.log('Modified items modal closed.');
+                        });
+                    }
+                });
+
+                // Open the first modal
+                modal_lg("Chalan Receipt", chalanUrl);
+                lineloaderstop();
+            });
+            // 
+            $(document).on('click', '.unapproved-chalan', function (e) {
+                e.preventDefault();
+                lineloaderstart();
+
+                var isApprovedID = $(this).attr('data-is_approved');
+                var dataId = $(this).attr('data-id');
+
+                if (isApprovedID === 'false') {
+                    toastr.warning('UnApproved করা যাচ্ছে না কারণ এই Chalan টি Approved হয় নাই, তাই আগে Approved করেন।');
+                    lineloaderstop();
+                    return;
+                }
+
+                if (isApprovedID === 'true') {
+                    modal_md("UnApproved Manual chalan", "{% url 'unapproved_manual_delivery_chalan' %}?chalan_id=" + dataId);
+                }
+
+                lineloaderstop();
+            });
+        });
+
+        // ================= Delivered List: History (view + line delete) / Delete (view, then whole chalan) =================
+        $(function () {
+            var $m = $('#dchModal');
+            var dchModal = null;
+            var dchChalan = null;      // chalan the row button was pressed on
+            var dchChanged = false;    // something deleted -> reload the lists on close
+            var CSRF = '{{ csrf_token }}';
+
+            function esc(v) { return $('<div>').text(v == null ? '' : String(v)).html(); }
+            function qty(v) { var n = parseFloat(v) || 0; return (Math.round(n * 10000) / 10000).toString(); }
+
+            function render(d) {
+                var inv = d.invoice || {};
+                var locked = !!d.locked;
+                $m.toggleClass('is-locked', locked);
+                var html = (locked ? '<div class="dch-lockbar"><i class="bx bxs-lock-alt"></i><span>' + esc(d.lock_msg) + ' শুধু দেখতে পারবেন।</span></div>' : '') +
+                    '<div class="dch-meta">' +
+                    '<span>Invoice: <b>' + esc(inv.inv_no || inv.inv_id) + '</b></span>' +
+                    '<span>Customer: <b>' + esc(inv.customer_name || '-') + '</b></span>' +
+                    '<span>Mobile: <b>' + esc(inv.mobile_number || '-') + '</b></span>' +
+                    (inv.address ? '<span>Address: <b>' + esc(inv.address) + '</b></span>' : '') +
+                    '</div>';
+                var chalans = d.chalans || [];
+                if (!chalans.length) {
+                    html += '<div class="dch-empty">এই ইনভয়েসের কোনো ডেলিভারি নেই।</div>';
+                }
+                chalans.forEach(function (c) {
+                    var sel = String(c.chalan_id) === String(d.selected_chalan_id);
+                    html += '<div class="dch-chalan' + (sel ? ' is-sel' : '') + '" data-chalan="' + c.chalan_id + '">' +
+                        '<div class="dch-chead"><span>Chalan #' + esc(c.chalan_id) + (sel ? '<span class="dch-tag">এই চালান</span>' : '') + '</span>' +
+                        '<span style="font-weight:500;color:#475569;">' + esc(c.create_date) + ' · ' + c.lines.length + ' line</span></div>';
+                    if (!c.lines.length) {
+                        html += '<div class="dch-empty">লাইন নেই</div></div>';
+                        return;
+                    }
+                    html += '<table class="dch-t"><thead><tr><th style="width:40px;">#</th><th>Item</th><th>Store</th><th style="text-align:right;">Delivered Qty</th><th style="width:96px;">Date</th><th style="width:46px;"></th></tr></thead><tbody>';
+                    c.lines.forEach(function (l, i) {
+                        var comps = '';
+                        if (l.is_pasting && l.components.length) {
+                            comps = '<div class="dch-comp">' + l.components.map(function (x) {
+                                return '<div>' + esc(x.item_no) + ' - ' + esc(x.item_name) + ' : <b>' + qty(x.qty) + '</b> ' + esc(x.uom_name) + ' <span style="color:#94a3b8;">(' + esc(x.store_name) + ')</span></div>';
+                            }).join('') + '</div>';
+                        }
+                        html += '<tr>' +
+                            '<td>' + (i + 1) + '</td>' +
+                            '<td><b>' + esc(l.item_no) + '</b> - ' + esc(l.item_name) + (l.is_pasting ? '<span class="dch-pbadge">PASTING</span>' : '') + comps + '</td>' +
+                            '<td>' + esc(l.is_pasting ? (Array.from(new Set(l.components.map(function (x) { return x.store_name; }))).join(', ') || l.store_name) : l.store_name) + '</td>' +
+                            '<td class="num">' + qty(l.qty) + ' <span style="font-weight:500;color:#64748b;">' + esc(l.uom_name) + '</span></td>' +
+                            '<td>' + esc(l.date) + '</td>' +
+                            '<td style="text-align:center;">' + (locked
+                                ? '<span class="dch-lk" title="Due আছে, permission নেই: delete locked"><i class="bx bxs-lock-alt"></i></span>'
+                                : '<button type="button" class="dch-x" title="Delete this delivery line" data-invdtl="' + l.invdtl_id + '" data-line="' + l.chanaldtl_id + '" data-qty="' + l.qty + '" data-uom="' + esc(l.uom_name || '') + '" data-pasting="' + (l.is_pasting ? '1' : '0') + '">&times;</button>') + '</td>' +
+                            '</tr>';
+                    });
+                    html += '</tbody></table></div>';
+                });
+                $('#dchBody').html(html);
+
+                var selChalan = chalans.filter(function (c) { return String(c.chalan_id) === String(d.selected_chalan_id); })[0];
+                $('#dchDelAll').prop('disabled', !selChalan || locked);
+                var $sel = $('#dchBody .dch-chalan.is-sel');
+                if ($sel.length && $sel[0].scrollIntoView) { setTimeout(function () { $sel[0].scrollIntoView({ block: 'nearest' }); }, 200); }
+            }
+
+            function load() {
+                $('#dchBody').html('<div class="dch-empty">লোড হচ্ছে…</div>');
+                $.get("{% url 'delivery_chalan_history' %}", { chalan_id: dchChalan }).done(function (r) {
+                    if (!r || !r.success) {
+                        $('#dchBody').html('<div class="dch-empty">' + esc((r && r.errmsg) || 'ডাটা পাওয়া যায়নি') + '</div>');
+                        $('#dchDelAll').prop('disabled', true);
+                        return;
+                    }
+                    render(r);
+                }).fail(function () {
+                    $('#dchBody').html('<div class="dch-empty">সার্ভার এরর, আবার চেষ্টা করুন।</div>');
+                });
+            }
+
+            function open(chalanId, mode) {
+                dchChalan = chalanId;
+                dchChanged = false;
+                $m.toggleClass('mode-delete', mode === 'delete').removeClass('is-locked');
+                $('#dchTitle').text(mode === 'delete' ? ('Delete Chalan #' + chalanId) : ('Delivery History (Chalan #' + chalanId + ')'));
+                if (!dchModal) { dchModal = bootstrap.Modal.getOrCreateInstance($m[0]); }
+                dchModal.show();
+                load();
+            }
+
+            $m.on('hidden.bs.modal', function () {
+                if (dchChanged && window.dcReloadTables) { window.dcReloadTables(); }
+                dchChanged = false;
+            });
+
+            $(document).on('click', '.dch-history', function (e) { e.preventDefault(); open($(this).attr('data-chalan'), 'history'); });
+            $(document).on('click', '.dch-delete', function (e) { e.preventDefault(); open($(this).attr('data-chalan'), 'delete'); });
+
+            // one delivery line
+            $(document).on('click', '#dchModal .dch-x', function () {
+                var $b = $(this);
+                var $td = $b.closest('tr').children('td');
+                var full = parseFloat($b.attr('data-qty')) || 0;
+                var pasting = $b.attr('data-pasting') === '1';
+                dcConfirm({
+                    title: 'Delivery Line Delete',
+                    msg: pasting
+                        ? 'এটি Pasting আইটেম, তাই পুরো লাইন ডিলিট হবে এবং কম্পোনেন্টগুলো তাদের স্টোরে ফেরত যাবে।'
+                        : 'কত qty ফেরত দিতে চান লিখুন। এই পরিমাণ স্টোরে ফেরত যাবে (স্টক বাড়বে) এবং আবার Pending List-এ চলে যাবে। পুরো qty দিলে লাইনটি ডিলিট হয়ে যাবে।',
+                    rows: [['Item', $.trim($td.eq(1).text())], ['Store', $.trim($td.eq(2).text())], ['Delivered Qty', $.trim($td.eq(3).text())]],
+                    qty: pasting ? null : { max: full, uom: $b.attr('data-uom') || '' },
+                    onOk: function (q) {
+                        if (pasting) { dchDeleteLine($b, null); return true; }
+                        if (!(q > 0)) { toastr.warning('Qty ০ এর বেশি দিন।'); return false; }
+                        if (q > full + 0.0001) { toastr.warning('ডেলিভারি আছে ' + full + ', এর বেশি ফেরত দেওয়া যাবে না।'); return false; }
+                        dchDeleteLine($b, q >= full - 0.0001 ? null : q);
+                        return true;
+                    }
+                });
+            });
+            // qty null: pura line delete; qty: shudhu oi qty ferot
+            function dchDeleteLine($b, qty) {
+                $b.prop('disabled', true);
+                $.ajax({
+                    type: 'DELETE',
+                    url: '/delete_chalan_details_items_wise/' + $b.attr('data-invdtl') + '/?chanaldtl_id=' + encodeURIComponent($b.attr('data-line')) + (qty ? '&qty=' + encodeURIComponent(qty) : ''),
+                    headers: { 'X-CSRFToken': CSRF }
+                }).done(function (r) {
+                    if (r && r.success) {
+                        toastr.success(r.partial ? r.msg : 'ডেলিভারি লাইন ডিলিট হয়েছে');
+                        dchChanged = true;
+                        load();
+                    } else {
+                        toastr.error((r && r.errmsg) || 'ডিলিট হয়নি');
+                        $b.prop('disabled', false);
+                    }
+                }).fail(function () { toastr.error('সার্ভার এরর'); $b.prop('disabled', false); });
+            }
+
+            // whole chalan (after the view)
+            $('#dchDelAll').on('click', function () {
+                var $b = $(this);
+                if (!dchChalan) { return; }
+                dcConfirm({
+                    title: 'Chalan Delete',
+                    msg: 'এই চালানের সব ডেলিভারি লাইন ডিলিট হবে এবং সব পরিমাণ তার স্টোরে ফেরত যাবে (স্টক বাড়বে)।',
+                    rows: [['Chalan No', dchChalan]],
+                    onOk: function () { dchDeleteAll($b); }
+                });
+            });
+            function dchDeleteAll($b) {
+                $b.prop('disabled', true);
+                $.ajax({
+                    type: 'POST',
+                    url: "{% url 'delete_delivery_chalan' 0 %}".replace('/0/', '/' + dchChalan + '/'),
+                    headers: { 'X-CSRFToken': CSRF }
+                }).done(function (r) {
+                    if (r && r.success) {
+                        toastr.success('চালান ডিলিট হয়েছে');
+                        dchChanged = true;
+                        dchModal.hide();
+                    } else {
+                        toastr.error((r && r.errmsg) || 'ডিলিট হয়নি');
+                        $b.prop('disabled', false);
+                    }
+                }).fail(function () { toastr.error('সার্ভার এরর'); $b.prop('disabled', false); });
+            }
+        });
+    </script>
+
+    <!-- Custom confirm (browser confirm() er bodole), History modal er upore o dekhay -->
+    <style>
+        #dcConfirm { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; background: rgba(15,23,42,.55); }
+        #dcConfirm.show { display: flex; animation: dcCfFade .15s ease; }
+        #dcConfirm .dc-cf-box { width: 440px; max-width: calc(100vw - 24px); background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 48px -16px rgba(15,23,42,.45); animation: dcCfPop .18s ease; }
+        #dcConfirm .dc-cf-head { display: flex; align-items: center; gap: 8px; background: linear-gradient(135deg,#b91c1c,#dc2626 60%,#f43f5e); color: #fff; padding: 14px 18px; font-size: 17px; font-weight: 700; }
+        #dcConfirm .dc-cf-head i { font-size: 20px; }
+        #dcConfirm .dc-cf-head .dc-cf-x { margin-left: auto; background: none; border: 0; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; opacity: .85; }
+        #dcConfirm .dc-cf-body { padding: 16px 18px; font-size: 14px; color: #334155; }
+        #dcConfirm .dc-cf-body p { margin: 0 0 10px; }
+        #dcConfirm .dc-cf-info { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; }
+        #dcConfirm .dc-cf-info div { padding: 1px 0; }
+        #dcConfirm .dc-cf-info b { color: #0f172a; }
+        #dcConfirm .dc-cf-qty { display: none; margin-top: 12px; }
+        #dcConfirm .dc-cf-qty label { display: block; font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+        #dcConfirm .dc-cf-qrow { display: flex; align-items: center; gap: 8px; }
+        #dcConfirm .dc-cf-qrow input { width: 140px; height: 38px; border: 1px solid #cbd5e1; border-radius: 9px; padding: 0 10px; font-size: 15px; font-weight: 700; text-align: right; background: #fffbeb; }
+        #dcConfirm .dc-cf-qrow input:focus { outline: none; border-color: #f97316; box-shadow: 0 0 0 3px rgba(249,115,22,.18); }
+        #dcConfirm .dc-cf-uom { font-weight: 600; color: #475569; }
+        #dcConfirm .dc-cf-all { margin-left: auto; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #fed7aa; background: #fff7ed; color: #c2410c; font-weight: 700; font-size: 12px; cursor: pointer; }
+        #dcConfirm .dc-cf-hint { margin-top: 6px; font-size: 12.5px; color: #475569; }
+        #dcConfirm .dc-cf-foot { display: flex; justify-content: flex-end; gap: 10px; background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 12px 18px; }
+        #dcConfirm .dc-cf-foot button { height: 38px; padding: 0 16px; border-radius: 9px; font-weight: 600; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; width: auto; }
+        #dcConfirm .dc-cf-cancel { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+        #dcConfirm .dc-cf-cancel:hover { background: #f1f5f9; }
+        #dcConfirm .dc-cf-ok { background: #dc2626; color: #fff; border: 1px solid #dc2626; }
+        #dcConfirm .dc-cf-ok:hover { background: #b91c1c; }
+        @keyframes dcCfFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes dcCfPop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    </style>
+    <div id="dcConfirm" role="dialog" aria-modal="true">
+        <div class="dc-cf-box">
+            <div class="dc-cf-head"><i class='bx bx-trash'></i><span class="dc-cf-title"></span><button type="button" class="dc-cf-x" aria-label="Close">&times;</button></div>
+            <div class="dc-cf-body"><p class="dc-cf-msg"></p><div class="dc-cf-info"></div>
+                <div class="dc-cf-qty"><label for="dcCfQty">Return Qty</label>
+                    <div class="dc-cf-qrow"><input type="number" id="dcCfQty" min="0" step="any" autocomplete="off"><span class="dc-cf-uom"></span>
+                        <button type="button" class="dc-cf-all">Full</button></div>
+                    <div class="dc-cf-hint"></div></div>
+            </div>
+            <div class="dc-cf-foot">
+                <button type="button" class="dc-cf-cancel">Cancel</button>
+                <button type="button" class="dc-cf-ok"><i class='bx bx-trash'></i> Confirm Delete</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        // dcConfirm({title, msg, rows: [[label, value], ...], okText, onOk})
+        window.dcConfirm = function (o) {
+            var $m = $('#dcConfirm');
+            $m.find('.dc-cf-title').text(o.title || 'Confirm');
+            $m.find('.dc-cf-msg').text(o.msg || '');
+            var $info = $m.find('.dc-cf-info').empty();
+            (o.rows || []).forEach(function (r) {
+                if (r[1] === undefined || r[1] === null || r[1] === '') { return; }
+                $info.append($('<div>').text(r[0] + ': ').append($('<b>').text(r[1])));
+            });
+            $info.toggle($info.children().length > 0);
+            var $q = $m.find('.dc-cf-qty'), $qi = $('#dcCfQty');
+            if (o.qty) {
+                var max = Number(o.qty.max) || 0;
+                $qi.attr('max', max).val(max);
+                $m.find('.dc-cf-uom').text((o.qty.uom || '') + ' (max ' + max + ')');
+                var hint = function () {
+                    // delivered er beshi ba minus type korle sathe sathe max / 0 te namiye ana
+                    var raw = $qi.val();
+                    if (raw !== '' && parseFloat(raw) > max) { $qi.val(max); toastr.warning('ডেলিভারি আছে ' + max + (o.qty.uom ? ' ' + o.qty.uom : '') + ', এর বেশি ফেরত দেওয়া যাবে না।'); }
+                    else if (raw !== '' && parseFloat(raw) < 0) { $qi.val(0); }
+                    var v = parseFloat($qi.val()) || 0;
+                    var left = Math.round((max - v) * 10000) / 10000;
+                    $m.find('.dc-cf-hint').html(v >= max - 0.0001 ? 'পুরো লাইন ডিলিট হবে।' : (v > 0 ? 'ফেরত যাবে <b>' + v + '</b>, লাইনে থাকবে <b>' + left + '</b>।' : ''));
+                };
+                $qi.off('input.dcCf').on('input.dcCf', hint);
+                $m.find('.dc-cf-all').off('click').on('click', function () { $qi.val(max); hint(); });
+                hint();
+                $q.show();
+            } else {
+                $q.hide();
+            }
+            $m.find('.dc-cf-ok').contents().last()[0].textContent = ' ' + (o.okText || 'Confirm Delete');
+            function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } }
+            function close() { $m.removeClass('show'); document.removeEventListener('keydown', onKey, true); }
+            $m.find('.dc-cf-cancel, .dc-cf-x').off('click').on('click', close);
+            $m.off('click.bg').on('click.bg', function (e) { if (e.target === this) { close(); } });
+            $m.find('.dc-cf-ok').off('click').on('click', function () {
+                var v = o.qty ? parseFloat($qi.val()) : undefined;
+                if (o.onOk && o.onOk(v) === false) { return; }   // false: validation e atke geche, modal khola thakbe
+                close();
+            });
+            $qi.off('keydown.dcCf').on('keydown.dcCf', function (e) { if (e.key === 'Enter') { e.preventDefault(); $m.find('.dc-cf-ok').trigger('click'); } });
+            // capture phase: Esc shudhu ei confirm bondho kore, pichoner History modal na
+            document.addEventListener('keydown', onKey, true);
+            // Bootstrap modal (History) khola thakle tar focus-trap bairer input e type korte dey na:
+            // tai confirm ta oi modal er bhitore boshai (position fixed, tai dekhte eki)
+            var $host = $('.modal.show').last();
+            $m.appendTo($host.length ? $host : document.body);
+            $m.addClass('show');
+            if (o.qty) { $qi.trigger('focus').trigger('select'); } else { $m.find('.dc-cf-ok').trigger('focus'); }
+        };
+    </script>
+
+    <!-- Manual chalan: full delete confirmation -->
+    <div class="modal fade" id="mdcDelModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width:480px;">
+            <div class="modal-content" style="border:0;border-radius:14px;overflow:hidden;box-shadow:0 24px 48px -16px rgba(15,23,42,.35);">
+                <div class="modal-header" style="background:linear-gradient(135deg,#b91c1c,#dc2626 60%,#f43f5e);border:0;padding:14px 18px;">
+                    <h5 class="modal-title" style="color:#fff !important;font-size:17px;font-weight:700;margin:0;display:flex;align-items:center;gap:8px;">
+                        <i class='bx bx-trash' style="font-size:20px;color:#fff;"></i> Manual Chalan Delete
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="filter:invert(1);opacity:.85;"></button>
+                </div>
+                <div class="modal-body" style="padding:16px 18px;font-size:14px;color:#334155;">
+                    <p style="margin:0 0 10px;">এই ম্যানুয়াল চালানটি সব আইটেমসহ পুরোপুরি ডিলিট হয়ে যাবে। ডিলিট করার পর আর ফেরত আনা যাবে না।</p>
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;margin-bottom:10px;">
+                        <div>Chalan No: <b id="mdcDelNo"></b></div>
+                        <div>Customer: <b id="mdcDelCustomer"></b></div>
+                    </div>
+                    <div id="mdcDelStockOn" style="display:none;background:#ecfdf5;border:1px solid #a7f3d0;border-left:4px solid #059669;color:#065f46;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;">
+                        <i class='bx bx-package'></i> চালানটি <b>Approved</b>, তাই প্রতিটি আইটেমের পরিমাণ তার ডেলিভারি স্টোরে ফেরত যাবে (স্টক বাড়বে)।
+                    </div>
+                    <div id="mdcDelStockOff" style="display:none;background:#fff7ed;border:1px solid #fed7aa;border-left:4px solid #ea580c;color:#9a3412;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;">
+                        <i class='bx bx-info-circle'></i> চালানটি <b>Unapproved</b>, তাই স্টকে কোনো পরিবর্তন হবে না।
+                    </div>
+                </div>
+                <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:10px;background:#f8fafc;border-top:1px solid #e2e8f0;padding:12px 18px;">
+                    <button type="button" class="btn" data-bs-dismiss="modal" style="background:#fff;color:#334155;border:1px solid #cbd5e1;border-radius:9px;height:38px;padding:0 16px;font-weight:600;width:auto;">Cancel</button>
+                    <button type="button" id="mdcDelConfirm" class="btn" style="background:#dc2626;color:#fff;border:1px solid #dc2626;border-radius:9px;height:38px;padding:0 16px;font-weight:600;width:auto;display:inline-flex;align-items:center;gap:6px;">
+                        <i class='bx bx-trash'></i> Confirm Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        $(function () {
+            var mdcDelId = null;
+            $(document).on('click', '.mdc-delete', function (e) {
+                e.preventDefault();
+                var $b = $(this);
+                mdcDelId = $b.attr('data-id');
+                $('#mdcDelNo').text($b.attr('data-no') || mdcDelId);
+                $('#mdcDelCustomer').text($b.attr('data-customer') || '-');
+                var approved = $b.attr('data-approved') === '1';
+                $('#mdcDelStockOn').toggle(approved);
+                $('#mdcDelStockOff').toggle(!approved);
+                $('#mdcDelConfirm').prop('disabled', false);
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('mdcDelModal')).show();
+            });
+            $('#mdcDelConfirm').on('click', function () {
+                var $b = $(this);
+                if (!mdcDelId) { return; }
+                $b.prop('disabled', true);
+                $.ajax({
+                    type: 'POST',
+                    url: "{% url 'delete_manual_chalan' 0 %}".replace('/0/', '/' + mdcDelId + '/'),
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+                }).done(function (r) {
+                    if (r && r.success) {
+                        toastr.success(r.msg || 'ম্যানুয়াল চালান ডিলিট হয়েছে');
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById('mdcDelModal')).hide();
+                        if (window.dcReloadTables) { window.dcReloadTables(); }
+                    } else {
+                        toastr.error((r && r.errmsg) || 'ডিলিট হয়নি');
+                        $b.prop('disabled', false);
+                    }
+                }).fail(function () { toastr.error('সার্ভার এরর'); $b.prop('disabled', false); });
+            });
+        });
+    </script>
+
+    <!-- Pending invoice: item details (View) -->
+    <div class="modal fade dcx-modal" id="dcvModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width:1100px;">
+            <div class="modal-content">
+                <div class="modal-header" style="background:linear-gradient(120deg,#134e4a,#0f766e 60%,#0d9488);">
+                    <div class="modal-title"><span class="ico"><i class='bx bx-package'></i></span><span><span id="dcvTitle">Invoice Items</span><span class="sub">Item, delivery ar baki chalan</span></span></div>
+                    <button type="button" class="dcx-x" data-bs-dismiss="modal" aria-label="Close"><i class='bx bx-x'></i></button>
+                </div>
+                <div class="modal-body" id="dcvBody"></div>
+                <div class="modal-footer"><button type="button" class="dcx-btn ghost" data-bs-dismiss="modal"><i class='bx bx-x'></i> Close</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Due chalan: admin er kache approval request -->
+    <div class="modal fade dcx-modal" id="dcrModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header" style="background:linear-gradient(120deg,#881337,#be123c 60%,#e11d48);">
+                    <div class="modal-title"><span class="ico"><i class='bx bx-send'></i></span><span>Due Chalan Approval Request<span class="sub">Admin approve করলে chalan করতে পারবেন</span></span></div>
+                    <button type="button" class="dcx-x" data-bs-dismiss="modal" aria-label="Close"><i class='bx bx-x'></i></button>
+                </div>
+                <div class="modal-body">
+                    <div id="dcrInfo" class="dcv-alert" style="display:block;"></div>
+                    <label for="dcrNote" style="font-size:.74rem;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.04em;">কারণ / Note (optional)</label>
+                    <textarea id="dcrNote" class="form-control" rows="3" maxlength="250" style="border-radius:10px;" placeholder="যেমন: customer কাল payment করবে"></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="dcx-btn ghost" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="dcx-btn red" id="dcrSend"><i class='bx bx-send'></i> Request পাঠান</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    $(function () {
+        function bsModal(id, act) {
+            var el = document.getElementById(id);
+            if (window.bootstrap && bootstrap.Modal) { bootstrap.Modal.getOrCreateInstance(el)[act](); } else { $(el).modal(act); }
+        }
+        var fmt = function (n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); };
+        $(document).on('click', '.dcx-modal [data-bs-dismiss="modal"]', function () { bsModal($(this).closest('.modal').attr('id'), 'hide'); });
+
+        // edit page theke ferot (due chalan permission nai)
+        try {
+            var qp = new URLSearchParams(location.search), dbInv = qp.get('due_blocked');
+            if (dbInv) {
+                toastr.error('এই invoice (' + dbInv + ') এ due আছে। আপনার "Due Bill Chalan Not Allow" permission নেই, তাই chalan করতে পারবেন না।', 'Chalan করা যাবে না', { timeOut: 9000 });
+                qp.delete('due_blocked'); history.replaceState(null, '', location.pathname + (qp.toString() ? '?' + qp.toString() : ''));
+            }
+        } catch (e) {}
+
+        // View: invoice er item, delivered / baki, chalan history
+        $(document).on('click', '.dc-inv-items', function () {
+            var id = $(this).attr('data-id'), pr = (window.dcPendRows || {})[id] || {};
+            $('#dcvTitle').text('Invoice ' + (pr.inv_no || id) + ' - Item Details');
+            $('#dcvBody').html('<div style="text-align:center;padding:1.5rem;color:#64748b;">Loading...</div>');
+            bsModal('dcvModal', 'show');
+            $.ajax({
+                url: "{% url 'due_bill_chalan_invoice_items' %}", data: { inv_id: id }, dataType: 'json',
+                success: function (res) {
+                    if (res.status !== 'success') { $('#dcvBody').html('<div style="text-align:center;padding:1.5rem;">' + dcText(res.errmsg || 'Load hoyni') + '</div>'); return; }
+                    var v = res.invoice, t = res.total, h = '', db = pr.due_block;
+                    if (db) {
+                        h += '<div class="dcv-alert"><i class="bx bxs-lock-alt"></i><div><b>Due Bill Chalan Not Allow</b><br>এই invoice এ due আছে, তাই এর chalan করার অনুমতি আপনার নেই। Admin approve করলে chalan করতে পারবেন।</div></div>';
+                        if (db.requested) {
+                            h += '<div class="dcv-alert ok"><i class="bx bxs-check-circle"></i><div>Approval request পাঠানো হয়েছে' + (db.requested_on ? ' (' + dcText(db.requested_on) + (db.requested_by ? ', ' + dcText(db.requested_by) : '') + ')' : '') + (db.note ? '<br><em>"' + dcText(db.note) + '"</em>' : '') + '</div></div>';
+                        }
+                    }
+                    h += '<div class="dcv-head">' +
+                        '<div><span>Invoice</span><b>' + dcText(v.inv_no) + '</b> &middot; ' + dcText(v.date) + '</div>' +
+                        '<div><span>Customer</span><b>' + dcText(v.customer) + '</b>' + (v.mobile ? '<br>' + dcText(v.mobile) : '') + '</div>' +
+                        '<div><span>Branch</span><b>' + dcText(v.branch) + '</b>' + (v.address ? '<br>' + dcText(v.address) : '') + '</div>' +
+                        '<div><span>Net Bill / Paid / Due</span><b>' + fmt(v.net_bill) + '</b> / ' + fmt(v.paid) + ' / <b style="color:#b91c1c;">' + fmt(v.due) + '</b></div></div>';
+                    h += '<div style="overflow-x:auto;"><table class="dcv-t"><thead><tr><th>SL</th><th>Item</th><th>Store</th><th>Qty</th><th>Cancel</th><th>Net Qty</th><th>Rate</th><th>Amount</th><th>Delivered</th><th>Baki (Chalan)</th></tr></thead><tbody>';
+                    if (!res.items.length) { h += '<tr><td colspan="10" style="text-align:center;">Kono item nai</td></tr>'; }
+                    $.each(res.items, function (i, it) {
+                        h += '<tr class="' + (it.is_return ? 'ret' : '') + '"><td class="c">' + (i + 1) + '</td>' +
+                            '<td><b>' + dcText(it.item_name) + '</b>' + (it.item_no ? '<span class="dcv-code">' + dcText(it.item_no) + '</span>' : '') + (it.is_return ? ' <small>(Return)</small>' : '') + '</td>' +
+                            '<td>' + dcText(it.store) + '</td>' +
+                            '<td class="n">' + fmt(it.qty) + (it.uom ? ' ' + dcText(it.uom) : '') + '</td>' +
+                            '<td class="n">' + (it.cancel ? fmt(it.cancel) : '-') + '</td>' +
+                            '<td class="n"><b>' + fmt(it.net) + '</b></td>' +
+                            '<td class="n">' + fmt(it.rate) + '</td>' +
+                            '<td class="n">' + fmt(it.amount) + '</td>' +
+                            '<td class="n">' + fmt(it.delivered) + '</td>' +
+                            '<td class="n">' + (it.is_return ? '-' : (it.left > 0 ? '<span class="dcv-pill left">' + fmt(it.left) + '</span>' : '<span class="dcv-pill done">Done</span>')) + '</td></tr>';
+                    });
+                    if (res.items.length) {
+                        h += '<tr class="tot"><td colspan="3" style="text-align:right;">Total:</td><td class="n">' + fmt(t.qty) + '</td><td class="n">' + fmt(t.cancel) + '</td><td class="n">' + fmt(t.net) + '</td><td></td><td class="n">' + fmt(t.amount) + '</td><td class="n">' + fmt(t.delivered) + '</td><td class="n dcv-left">' + fmt(t.left) + '</td></tr>';
+                    }
+                    h += '</tbody></table></div><div class="dcv-sec"><i class="bx bx-history"></i> Chalan History</div>';
+                    if (!res.chalans.length) { h += '<div class="dcv-none">এখনো কোনো chalan হয়নি।</div>'; }
+                    else {
+                        h += '<table class="dcv-t"><thead><tr><th>SL</th><th>Chalan No</th><th>Date</th><th>Qty</th><th>By</th></tr></thead><tbody>';
+                        $.each(res.chalans, function (i, c) { h += '<tr><td class="c">' + (i + 1) + '</td><td>' + dcText(c.chalan_id) + '</td><td>' + dcText(c.date) + '</td><td class="n">' + fmt(c.qty) + '</td><td>' + dcText(c.by) + '</td></tr>'; });
+                        h += '</tbody></table>';
+                    }
+                    $('#dcvBody').html(h);
+                },
+                error: function (x) { $('#dcvBody').html('<div style="text-align:center;padding:1.5rem;">' + dcText((x.responseJSON && x.responseJSON.errmsg) || 'Load করা যায়নি।') + '</div>'); }
+            });
+        });
+
+        // Approval Request (prothom bar ba abar)
+        var REQ_ID = null;
+        $(document).on('click', '.dc-due-req', function () {
+            REQ_ID = $(this).attr('data-id');
+            var pr = (window.dcPendRows || {})[REQ_ID] || {}, db = pr.due_block || {};
+            $('#dcrInfo').html('Invoice <b>' + dcText(pr.inv_no || REQ_ID) + '</b> &middot; ' + dcText(pr.customer_name) + '<br>Due <b>৳ ' + fmt(db.due) + '</b><br>' +
+                (db.requested ? 'আগে request পাঠানো হয়েছে (' + dcText(db.requested_on) + ')। আবার পাঠালে admin আবার দেখবে।' : 'Admin approve করলে এই invoice এর chalan করতে পারবেন।'));
+            $('#dcrNote').val(db.note || '');
+            bsModal('dcrModal', 'show');
+        });
+        $('#dcrSend').on('click', function () {
+            if (!REQ_ID) { return; }
+            var $b = $(this).prop('disabled', true);
+            $.ajax({
+                url: "{% url 'due_chalan_request' %}", type: 'POST', dataType: 'json',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                data: { inv_id: REQ_ID, note: $('#dcrNote').val() || '' },
+                success: function (r) {
+                    if (r.status !== 'success') { toastr.error(r.errmsg || 'Request পাঠানো যায়নি।'); return; }
+                    if (r.not_needed) { toastr.info(r.msg); } else { toastr.success(r.msg, 'Request পাঠানো হয়েছে', { timeOut: 8000 }); }
+                    bsModal('dcrModal', 'hide');
+                    if (window.dcReloadTables) { window.dcReloadTables(); }
+                },
+                error: function (x) { toastr.error((x.responseJSON && x.responseJSON.errmsg) || 'Request পাঠানো যায়নি।'); },
+                complete: function () { $b.prop('disabled', false); }
+            });
+        });
+    });
+    </script>
+</main>
+{% endblock %}

@@ -1,0 +1,493 @@
+<style>
+/* replica local bill: receipt/ chalan er upore bar, ar Local Bills panel */
+.rlb-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:#fff7e6;border:1px solid #f0c36d;font-size:13px;color:#7a4b00}
+.rlb-bar b{color:#5a3700}
+.rlb-btn{border:1px solid #0f766e;background:#fff;color:#0f766e;border-radius:8px;padding:4px 12px;font-weight:600;font-size:13px;cursor:pointer}
+.rlb-btn:hover,.rlb-btn.active{background:#0f766e;color:#fff}
+.rlb-btn.red{border-color:#dc2626;color:#dc2626}
+.rlb-btn.red:hover{background:#dc2626;color:#fff}
+#rlbOpenBtn{display:flex;align-items:center;gap:6px;margin:5px;font-weight:bolder;border-radius:.7rem;border:1.5px solid #fff;box-shadow:4px 2px 5px 2px #43507e;color:#fff}
+#rlbOpenBtn .rlb-count{background:#dc2626;color:#fff;border-radius:10px;padding:0 7px;font-size:11px}
+#rlbOpenBtn.rlb-float{position:fixed;left:14px;bottom:86px;z-index:1030;background:#0f766e;padding:8px 14px}
+#rlbPanel{position:fixed;inset:0;z-index:1045;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;padding:40px 12px}
+#rlbPanel .rlb-box{background:#fff;border-radius:14px;width:min(1000px,100%);max-height:calc(100vh - 80px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+#rlbPanel .rlb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #e5e7eb}
+#rlbPanel .rlb-head h5{margin:0;font-weight:700;color:#0f766e}
+#rlbPanel .rlb-body{overflow:auto;padding:10px 18px 18px}
+#rlbPanel table{width:100%;border-collapse:collapse;font-size:13px}
+#rlbPanel th{position:sticky;top:0;background:#f1f5f9;text-align:left;padding:7px 8px;font-weight:700}
+#rlbPanel td{padding:7px 8px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+#rlbPanel td.num{text-align:right}
+#rlbPanel .rlb-note{font-size:12px;color:#64748b;margin:4px 0 10px}
+#rlbPanel input.rlb-search{border:1px solid #cbd5e1;border-radius:8px;padding:5px 10px;font-size:13px;min-width:220px}
+.rlb-tabs{display:flex;gap:6px;padding:10px 18px 0}
+.rlb-tabs .rlb-btn{border-radius:8px 8px 0 0}
+@media print{.rlb-bar,#rlbOpenBtn,#rlbPanel{display:none!important}}
+</style>
+<script>
+/*
+ * Replica: POS bill ar delivery chalan database e save hoy na, ei browser er localStorage e thake.
+ *  - Billing Save & Print: server receipt + chalan HTML pathay (DB rollback), ekhane rakha hoy
+ *  - Chalan save (manual/ edit/ invoice chalan): server chalan copy HTML pathay (DB rollback), ekhane rakha hoy
+ *  - receipt/ chalan (L-... / LC-...) localStorage theke dekhay/ print hoy, server e jay na
+ *  - "Local Bills" button: shob local bill ar chalan, receipt/ chalan/ delete
+ */
+(function () {
+    if (window.__replicaLocalBills) return;
+    window.__replicaLocalBills = true;
+
+    var KEY = 'replica_local_bills_v1';
+    var SEQ_KEY = 'replica_local_seq_v1';
+    var CH_KEY = 'replica_local_chalans_v1';
+    var CH_SEQ_KEY = 'replica_local_chalan_seq_v1';
+    var ACT_KEY = 'replica_local_actions_v1';   // due collection/ refund/ invoice cancel/ item cancel
+    var ACT_RE = /^\/(save_due_ollection_amount|save_refund_amount|board_invoice_cancel_api|allcancel_invoice_details|board_save_item_wise_inv_cancel_api|update_item_wise_invoice_details)\/?$/;
+    var actReceipt = {};  // ei page e due/ refund er por receipt: invoice no/ id -> local action
+    var PREFIX = '/rep/v2';
+    var SAVE_RE = /^\/(save_pos_billing|save_grocery_store_pos_billing|save_pharmacy_pos_bill)\/?$/;
+    var CH_SAVE_RE = /^\/(save_manual_delivery_chalan|drafts_manual_delivery_chalan|update_manual_delivery_chalan|update_drafts_manual_delivery_chalan|save_update_delivery_chalan)\/?$/;
+    var RECEIPT_RE = /^\/receipt\/?$/;
+    var CHALAN_RE = /^\/(delivery_chalan|delivery_chalan_modified_items|pasting_delivery_chalan)\/?$/;
+    var MANUAL_RE = /^\/manual_delivery_chalan_receipts\/?$/;
+    var LOCAL_NO_RE = /^L-[A-Za-z0-9]+$/;     // local bill: L-<branch no><date><serial>
+    var LOCAL_CH_RE = /^LC-[A-Za-z0-9]+$/;    // local chalan: LC-<branch no><date><serial>
+    var PAGE_PATH = {
+        manual: '/manual_delivery_chalan_receipts/',
+        chalan: '/delivery_chalan/',
+        modified: '/delivery_chalan_modified_items/',
+        pasting: '/pasting_delivery_chalan/'
+    };
+    var PAGE_TITLE = { manual: 'Manual Delivery Chalan', chalan: 'Delivery Chalan', modified: 'Chalan Modify Receipt', pasting: 'Pasting Chalan' };
+    var BUTTON_PAGES = /^\/(item_pos_billing|delivery_chalan_services|manual_delivery_chalan_service|edit_update_manual_delivery_chalan\/[^/]+|update_delivery_chalan\/[^/]+|pending_approval_manual_chalan)\/?$/;
+    var mem = {}, memCh = {};  // localStorage full hole o ei page e dekhano jabe
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function toast(type, msg) {
+        if (window.toastr && toastr[type]) toastr[type](msg); else console.log(msg);
+    }
+    function parse(url) {
+        try {
+            var a = new URL(url, window.location.href);
+            if (a.origin !== window.location.origin) return null;
+            var p = a.pathname;
+            if (p.indexOf(PREFIX + '/') === 0) p = p.slice(PREFIX.length);
+            return { path: p, params: a.searchParams };
+        } catch (e) { return null; }
+    }
+
+    // ---------- localStorage ----------
+    function loadKey(k) {
+        try { var l = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(l) ? l : []; }
+        catch (e) { return []; }
+    }
+    function writeKey(k, list) {
+        try { localStorage.setItem(k, JSON.stringify(list)); return true; }
+        catch (e) { return false; }
+    }
+    function load() { return loadKey(KEY); }
+    function loadCh() { return loadKey(CH_KEY); }
+    function find(no) {
+        var list = load();
+        for (var i = 0; i < list.length; i++) { if (list[i].inv_no === no) return list[i]; }
+        return mem[no] || null;
+    }
+    function findCh(no) {
+        var list = loadCh();
+        for (var i = 0; i < list.length; i++) { if (list[i].chalan_no === no) return list[i]; }
+        return memCh[no] || null;
+    }
+    // localStorage full hole shobcheye purono bill/ chalan (dutor moddhe) ekta ekta kore muche jayga kora hoy
+    // shob local list (notun ta age). localStorage full hole shobcheye purono ta ekta ekta kore muche jayga kora hoy
+    var LISTS = [
+        { key: KEY, id: 'inv_no', mem: function () { return mem; } },
+        { key: CH_KEY, id: 'chalan_no', mem: function () { return memCh; } },
+        { key: ACT_KEY, id: 'local_id', mem: function () { return {}; } }
+    ];
+    function oldestOut(keepNo) {
+        var best = null;
+        LISTS.forEach(function (L) {
+            var list = loadKey(L.key);
+            for (var i = list.length - 1; i >= 0; i--) {
+                if (list[i][L.id] === keepNo) continue;
+                if (!best || String(list[i].created_at || '') < String(best.item.created_at || '')) {
+                    best = { L: L, list: list, i: i, item: list[i] };
+                }
+                break;
+            }
+        });
+        if (!best) return false;
+        delete best.L.mem()[best.item[best.L.id]];
+        best.list.splice(best.i, 1);
+        writeKey(best.L.key, best.list);
+        return true;
+    }
+    function saveWithRoom(key, list, keepNo) {
+        var L = LISTS.filter(function (x) { return x.key === key; })[0];
+        for (var n = 0; n < 1000; n++) {
+            if (writeKey(key, list)) return true;
+            if (!oldestOut(keepNo)) return false;
+            // muche fela entry ei list e thakle list theke o bad
+            var ids = {};
+            loadKey(key).forEach(function (x) { ids[x[L.id]] = 1; });
+            list = list.filter(function (x) { return x[L.id] === keepNo || ids[x[L.id]]; });
+        }
+        return false;
+    }
+    function storeIn(key, idField, rec) {
+        var list = loadKey(key).filter(function (x) { return x[idField] !== rec[idField]; });
+        list.unshift(rec);
+        saveWithRoom(key, list, rec[idField]);
+    }
+    function store(bill) { mem[bill.inv_no] = bill; storeIn(KEY, 'inv_no', bill); }
+    function storeCh(ch) { memCh[ch.chalan_no] = ch; storeIn(CH_KEY, 'chalan_no', ch); }
+    function storeAct(act) {
+        // ei page e receipt khulle (invoice no/ id diye) ei action er por er receipt dekhabe
+        if (act.inv_no) actReceipt[act.inv_no] = act;
+        if (act.typed_no) actReceipt[String(act.typed_no).trim()] = act;
+        if (act.inv_id) actReceipt[String(act.inv_id)] = act;
+        var keep = {};
+        for (var k in act) { if (act.hasOwnProperty(k)) keep[k] = act[k]; }
+        storeIn(ACT_KEY, 'local_id', keep);
+    }
+    function remove(no) {
+        delete mem[no];
+        writeKey(KEY, load().filter(function (b) { return b.inv_no !== no; }));
+        refreshCount();
+    }
+    function removeCh(no) {
+        delete memCh[no];
+        writeKey(CH_KEY, loadCh().filter(function (c) { return c.chalan_no !== no; }));
+        refreshCount();
+    }
+    function today() {
+        var d = new Date();
+        return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    }
+    function readSeq(k) {
+        try { var s = JSON.parse(localStorage.getItem(k) || '{}'); return s.date === today() ? (s.n || 0) : 0; }
+        catch (e) { return 0; }
+    }
+    function commitSeq(k, n) {
+        if (n > readSeq(k)) { try { localStorage.setItem(k, JSON.stringify({ date: today(), n: n })); } catch (e) {} }
+    }
+
+    // ---------- receipt/ chalan HTML ----------
+    function btn(label, active, onclick) {
+        return '<button type="button" class="rlb-btn' + (active ? ' active' : '') + '" onclick="' + onclick + '">' + label + '</button>';
+    }
+    function bar(bill, kind) {
+        var no = esc(bill.inv_no);
+        return '<div class="rlb-bar">' +
+            '<span>Local bill (database e save hoy nai): <b>' + no + '</b>' +
+            (bill.customer_name ? ' &middot; ' + esc(bill.customer_name) : '') + '</span>' +
+            '<span style="display:flex;gap:6px">' +
+            btn('Receipt', kind === 'receipt', "__replicaLocal.show('" + no + "','receipt')") +
+            btn('Delivery Chalan', kind === 'chalan', "__replicaLocal.show('" + no + "','chalan')") +
+            '</span></div>';
+    }
+    function chBar(ch, page) {
+        var no = esc(ch.chalan_no);
+        var keys = Object.keys(ch.pages || {});
+        var label = ch.edit_of ? 'Chalan ' + esc(ch.edit_of) + ' er edit copy' : 'Local chalan';
+        return '<div class="rlb-bar">' +
+            '<span>' + label + ' (database e save hoy nai): <b>' + no + '</b>' +
+            (ch.is_draft ? ' &middot; Draft' : '') +
+            (ch.customer_name ? ' &middot; ' + esc(ch.customer_name) : '') + '</span>' +
+            (keys.length > 1 ? '<span style="display:flex;gap:6px">' + keys.map(function (k) {
+                return btn(PAGE_TITLE[k] || k, k === page, "__replicaLocal.showChalan('" + no + "','" + k + "')");
+            }).join('') + '</span>' : '') +
+            '</div>';
+    }
+    function notFound(no) {
+        return '<div class="rlb-bar"><span><b>' + esc(no) + '</b> ei browser e pawa jay nai (delete kora hoyeche ba onno computer er).</span></div>';
+    }
+    function pageFor(no, kind) {
+        var bill = find(no);
+        if (!bill) return notFound(no);
+        var html = kind === 'chalan' ? bill.chalan_html : bill.receipt_html;
+        return html || '<p>Nai.</p>';  // upore kono bar na (user er chaoya)
+    }
+    function chPageFor(no, page) {
+        var ch = findCh(no);
+        if (!ch) return notFound(no);
+        var pages = ch.pages || {};
+        if (!pages[page]) page = Object.keys(pages)[0];
+        return pages[page] || '<p>Nai.</p>';  // upore kono bar na (user er chaoya)
+    }
+    function urlFor(bill, kind) {
+        var q = '?id=' + encodeURIComponent(bill.inv_no) + '&org_id=' + encodeURIComponent(bill.org_id || '');
+        return (kind === 'chalan' ? '/delivery_chalan/' : '/receipt/') + q;
+    }
+    function openModal(title, url, html) {
+        closePanel();
+        if (typeof window.modal_lg === 'function') {
+            window.modal_lg(title, url);
+        } else {
+            var w = window.open('', '_blank');
+            if (w) { w.document.write(html); w.document.close(); }
+        }
+    }
+    function show(no, kind) {
+        var bill = find(no) || { inv_no: no, org_id: '' };
+        openModal(kind === 'chalan' ? 'Delivery Chalan' : 'Receipt', urlFor(bill, kind), pageFor(no, kind));
+    }
+    function showChalan(no, page) {
+        var ch = findCh(no);
+        var pages = (ch && ch.pages) || {};
+        if (!pages[page]) page = Object.keys(pages)[0] || 'manual';
+        var path = PAGE_PATH[page] || PAGE_PATH.manual;
+        var url = path + (page === 'manual' ? '?id=' : '?chalan_id=') + encodeURIComponent(no);
+        openModal(PAGE_TITLE[page] || 'Delivery Chalan', url, chPageFor(no, page));
+    }
+
+    // ---------- jQuery: save er response rakha, local receipt/ chalan server e na pathano ----------
+    function addField(s, name, value) {
+        if (window.FormData && s.data instanceof FormData) s.data.append(name, value);
+        else if (typeof s.data === 'string') s.data += (s.data ? '&' : '') + name + '=' + encodeURIComponent(value);
+        else if (!s.data) s.data = name + '=' + encodeURIComponent(value);
+    }
+    function install($) {
+        if (!$ || !$.ajaxPrefilter || $.__replicaLocalBills) return;
+        $.__replicaLocalBills = true;
+
+        $.ajaxPrefilter(function (s) {
+            var p = parse(s.url);
+            if (!p) return;
+            var isBill = SAVE_RE.test(p.path), isCh = CH_SAVE_RE.test(p.path);
+            if (ACT_RE.test(p.path)) {
+                // due collection/ refund/ cancel: response er local copy rakha
+                var prevA = s.dataFilter;
+                s.dataFilter = function (raw, type) {
+                    if (prevA) raw = prevA(raw, type);
+                    try {
+                        var d = JSON.parse(raw);
+                        if (d && d.replica_local_action) {
+                            storeAct(d.replica_local_action);
+                            delete d.replica_local_action;
+                            raw = JSON.stringify(d);
+                        }
+                    } catch (e) {}
+                    return raw;
+                };
+                return;
+            }
+            if (!isBill && !isCh) return;
+            var seqKey = isBill ? SEQ_KEY : CH_SEQ_KEY;
+            var seq = readSeq(seqKey) + 1;
+            addField(s, isBill ? '_replica_local_seq' : '_replica_chalan_seq', seq);
+            var prev = s.dataFilter;
+            s.dataFilter = function (raw, type) {
+                if (prev) raw = prev(raw, type);
+                try {
+                    var d = JSON.parse(raw);
+                    if (d && d.replica_local) {
+                        store(d.replica_local);
+                        commitSeq(seqKey, parseInt(d.replica_local.seq, 10) || seq);
+                        delete d.replica_local;
+                        raw = JSON.stringify(d);
+                    } else if (d && d.replica_local_chalan) {
+                        storeCh(d.replica_local_chalan);
+                        commitSeq(seqKey, parseInt(d.replica_local_chalan.seq, 10) || seq);
+                        delete d.replica_local_chalan;
+                        raw = JSON.stringify(d);
+                    }
+                } catch (e) {}
+                return raw;
+            };
+        });
+
+        $.ajaxTransport('+*', function (opts) {
+            if (String(opts.type || 'GET').toUpperCase() !== 'GET') return;
+            var p = parse(opts.url);
+            if (!p) return;
+            var id = (p.params.get('id') || '').trim();
+            var chId = p.params.get('chalan_id') || '';
+            var html = null;
+            if (RECEIPT_RE.test(p.path) && actReceipt[id] && actReceipt[id].receipt_html) {
+                var act = actReceipt[id];
+                html = function () { return act.receipt_html; };  // due/ refund er por er receipt (local)
+            } else if (RECEIPT_RE.test(p.path) && (LOCAL_NO_RE.test(id) || find(id))) {
+                html = function () { return pageFor(id, 'receipt'); };
+            } else if (CHALAN_RE.test(p.path) && (LOCAL_NO_RE.test(id) || find(id))) {
+                html = function () { return pageFor(id, 'chalan'); };  // POS local bill er chalan
+            } else if (CHALAN_RE.test(p.path) && (LOCAL_CH_RE.test(chId) || findCh(chId))) {
+                var page = /modified/.test(p.path) ? 'modified' : (/pasting/.test(p.path) ? 'pasting' : 'chalan');
+                html = function () { return chPageFor(chId, page); };
+            } else if (MANUAL_RE.test(p.path) && (LOCAL_CH_RE.test(id) || findCh(id))) {
+                html = function () { return chPageFor(id, 'manual'); };
+            }
+            if (!html) return;
+            var timer;
+            return {
+                send: function (headers, done) {
+                    timer = setTimeout(function () {
+                        done(200, 'success', { text: html() }, 'Content-Type: text/html; charset=utf-8');
+                    }, 0);
+                },
+                abort: function () { clearTimeout(timer); }
+            };
+        });
+    }
+
+    // ---------- Local Bills panel ----------
+    var tab = 'bills';
+    function showButton() {
+        var p = parse(window.location.href);
+        return !!p && BUTTON_PAGES.test(p.path);
+    }
+    function refreshCount() {
+        var c = document.querySelector('#rlbOpenBtn .rlb-count');
+        if (c) c.textContent = load().length + loadCh().length;
+        var tb = document.getElementById('rlbTabBills'), tc = document.getElementById('rlbTabCh');
+        if (tb) tb.textContent = 'Bills (' + load().length + ')';
+        if (tc) tc.textContent = 'Chalans (' + loadCh().length + ')';
+    }
+    function closePanel() {
+        var el = document.getElementById('rlbPanel');
+        if (el) el.style.display = 'none';
+    }
+    function match(text, filter) {
+        return !filter || text.toLowerCase().indexOf(filter) >= 0;
+    }
+    function renderRows(filter) {
+        var head = document.getElementById('rlbHead'), tb = document.getElementById('rlbRows');
+        if (!tb) return;
+        filter = (filter || '').toLowerCase();
+        var tabs = document.querySelectorAll('#rlbPanel .rlb-tabs .rlb-btn');
+        Array.prototype.forEach.call(tabs, function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
+        refreshCount();
+        if (tab === 'bills') {
+            head.innerHTML = '<tr><th>#</th><th>Date</th><th>Bill No</th><th>Customer</th><th style="text-align:right">Items</th>' +
+                '<th style="text-align:right">Net Total</th><th style="text-align:right">Due</th><th></th></tr>';
+            var list = load().filter(function (b) { return match([b.inv_no, b.customer_name, b.mobile_number].join(' '), filter); });
+            tb.innerHTML = list.length ? list.map(function (b, i) {
+                var no = esc(b.inv_no);
+                return '<tr><td>' + (i + 1) + '</td><td>' + esc(b.created_at) + '</td><td><b>' + no + '</b></td>' +
+                    '<td>' + esc(b.customer_name) + (b.mobile_number ? '<br><small>' + esc(b.mobile_number) + '</small>' : '') + '</td>' +
+                    '<td class="num">' + (b.items ? b.items.length : 0) + '</td>' +
+                    '<td class="num">' + Number(b.net_total || 0).toFixed(2) + '</td>' +
+                    '<td class="num">' + Number(b.due || 0).toFixed(2) + '</td>' +
+                    '<td style="white-space:nowrap">' +
+                    btn('Receipt', false, "__replicaLocal.show('" + no + "','receipt')") + ' ' +
+                    btn('Chalan', false, "__replicaLocal.show('" + no + "','chalan')") + ' ' +
+                    '<button type="button" class="rlb-btn red" onclick="__replicaLocal.del(\'' + no + '\')">Delete</button>' +
+                    '</td></tr>';
+            }).join('') : '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:18px">Kono local bill nai.</td></tr>';
+        } else {
+            head.innerHTML = '<tr><th>#</th><th>Date</th><th>Chalan No</th><th>Type</th><th>Customer</th>' +
+                '<th style="text-align:right">Items</th><th style="text-align:right">Qty</th><th></th></tr>';
+            var chs = loadCh().filter(function (c) {
+                return match([c.chalan_no, c.edit_of, c.inv_no, c.customer_name, c.mobile_number].join(' '), filter);
+            });
+            tb.innerHTML = chs.length ? chs.map(function (c, i) {
+                var no = esc(c.chalan_no);
+                var type = (c.is_manual ? 'Manual' : 'Invoice ' + esc(c.inv_no)) + (c.edit_of ? '<br><small>Edit: ' + esc(c.edit_of) + '</small>' : '') +
+                    (c.is_draft ? '<br><small>Draft</small>' : '');
+                return '<tr><td>' + (i + 1) + '</td><td>' + esc(c.created_at) + '</td><td><b>' + no + '</b></td>' +
+                    '<td>' + type + '</td>' +
+                    '<td>' + esc(c.customer_name) + (c.mobile_number ? '<br><small>' + esc(c.mobile_number) + '</small>' : '') + '</td>' +
+                    '<td class="num">' + (c.item_count || 0) + '</td>' +
+                    '<td class="num">' + Number(c.total_qty || 0).toFixed(2) + '</td>' +
+                    '<td style="white-space:nowrap">' +
+                    btn('Chalan', false, "__replicaLocal.showChalan('" + no + "','')") + ' ' +
+                    '<button type="button" class="rlb-btn red" onclick="__replicaLocal.delCh(\'' + no + '\')">Delete</button>' +
+                    '</td></tr>';
+            }).join('') : '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:18px">Kono local chalan nai.</td></tr>';
+        }
+    }
+    function searchValue() {
+        var s = document.querySelector('#rlbPanel .rlb-search');
+        return s ? s.value : '';
+    }
+    function openPanel() {
+        var el = document.getElementById('rlbPanel');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'rlbPanel';
+            el.innerHTML =
+                '<div class="rlb-box">' +
+                '<div class="rlb-head"><h5>Local Bills &amp; Chalans (ei browser)</h5>' +
+                '<span style="display:flex;gap:8px;align-items:center">' +
+                '<input class="rlb-search" type="search" placeholder="No / customer / mobile" oninput="__replicaLocal.filter(this.value)">' +
+                '<button type="button" class="rlb-btn red" onclick="__replicaLocal.delAll()">Delete All</button>' +
+                '<button type="button" class="rlb-btn" onclick="__replicaLocal.close()">Close</button>' +
+                '</span></div>' +
+                '<div class="rlb-tabs">' +
+                '<button type="button" id="rlbTabBills" class="rlb-btn" data-tab="bills" onclick="__replicaLocal.tab(\'bills\')">Bills</button>' +
+                '<button type="button" id="rlbTabCh" class="rlb-btn" data-tab="chalans" onclick="__replicaLocal.tab(\'chalans\')">Chalans</button>' +
+                '</div>' +
+                '<div class="rlb-body">' +
+                '<div class="rlb-note">Ei bill/ chalan gulo database e save hoy nai, shudhu ei browser er local storage e ache. Browser data clear korle muche jabe.</div>' +
+                '<table><thead id="rlbHead"></thead><tbody id="rlbRows"></tbody></table></div></div>';
+            el.addEventListener('click', function (e) { if (e.target === el) closePanel(); });
+            document.body.appendChild(el);
+        }
+        var p = parse(window.location.href);
+        tab = (p && p.path.indexOf('item_pos_billing') >= 0) ? 'bills' : 'chalans';
+        var s = el.querySelector('.rlb-search');
+        if (s) s.value = '';
+        renderRows('');
+        el.style.display = 'flex';
+    }
+    function addButton() {
+        return;  // user er chaoya: "Local Bills & Chalans" button/ panel dekhano hobe na
+        if (!showButton() || document.getElementById('rlbOpenBtn') || !document.body) return;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.id = 'rlbOpenBtn';
+        b.title = 'Local Bills & Chalans (database e save hoy nai)';
+        b.innerHTML = "<i class='bx bx-receipt icon-front'></i> Local Bills <span class=\"rlb-count\">0</span>";
+        b.onclick = openPanel;
+        // billing page e Chalan button er pashe; na pele niche bam dike
+        var chalanBtn = document.querySelector('button[onclick*="delivery_chalan_services"]');
+        var holder = chalanBtn && chalanBtn.closest('.bill-access-notifyBtn');
+        if (holder && holder.parentNode) {
+            b.className = 'btn billingBtnBgHover col-ms-3 text-white btn-xs item_payment_btn';
+            holder.parentNode.insertBefore(b, holder.nextSibling);
+        } else {
+            b.className = 'btn rlb-float';
+            document.body.appendChild(b);
+        }
+        refreshCount();
+    }
+
+    window.__replicaLocal = {
+        show: show,
+        showChalan: showChalan,
+        close: closePanel,
+        filter: renderRows,
+        list: load,
+        chalans: loadCh,
+        tab: function (t) { tab = t; renderRows(searchValue()); },
+        del: function (no) {
+            if (!window.confirm('Local bill ' + no + ' delete korben?')) return;
+            remove(no);
+            renderRows(searchValue());
+        },
+        delCh: function (no) {
+            if (!window.confirm('Local chalan ' + no + ' delete korben?')) return;
+            removeCh(no);
+            renderRows(searchValue());
+        },
+        delAll: function () {
+            var what = tab === 'bills' ? 'local bill' : 'local chalan';
+            if (!window.confirm('Shob ' + what + ' delete korben? Eta ar ferot ana jabe na.')) return;
+            if (tab === 'bills') { mem = {}; writeKey(KEY, []); } else { memCh = {}; writeKey(CH_KEY, []); }
+            refreshCount();
+            renderRows('');
+        }
+    };
+
+    function start() {
+        install(window.jQuery);
+        addButton();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+    // page e pore onno jQuery load hole oitate o
+    window.addEventListener('load', function () { install(window.jQuery); addButton(); });
+})();
+</script>

@@ -1,0 +1,674 @@
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<title>Supplier/Client Ledger Details Reports</title>
+<!--========== CSS ==========-->
+<!--========== Bootstrap link ==========-->
+<link rel="stylesheet" href="{% static 'assets/bootstrap-5.0.2/dist/css/bootstrap.min.css' %}">
+<!-- datatable -->
+<link rel="stylesheet" href="{% static 'assets/DataTables_1.13.6/css/dataTables.dataTables.min.css' %}">
+<link rel="stylesheet" href="{% static 'assets/DataTables_1.13.6/css/dataTables.bootstrap5.css' %}">
+<!-- ajax googleapis libs jquery -->
+<script src="{% static 'assets/ajax_googleapis_2.1.1/js/ajax.googleapis.jquery.min.js' %}"></script>
+<!-- Barcode CDN -->
+<script src="{% static 'assets/jsbarcode.3.8.0/js/JsBarcode.all.min.js' %}"></script>
+
+<!-- jQuery CDN -->
+<script src="{% static 'assets/jquery_3.7.0/js/jquery.3.7.0.min.js' %}"></script>
+<!-- Then include jQuery UI and the datepicker widget -->
+<link rel="stylesheet" href="{% static 'assets/jquery-ui-1.13.2/jquery-ui.css' %}">
+<script src="{% static 'assets/jquery-ui-1.13.2/jquery-ui.js' %}"></script>
+
+<link rel="stylesheet" href="{% static 'purchase_order/css/purchase_order.css' %}">
+<link rel="stylesheet" href="{% static 'reg_client_reports/css/reg_reports.css' %}">
+<script src="{% static 'reg_client_reports/js/reg_reports.js' %}"></script>
+<link rel="stylesheet" href="{% static 'supplier_ledger_report/css/supplier_ledger.css' %}">
+{% endblock %}
+<!-- TBOX branded loader (replaces the old blue spinner) -->
+{% include "loader_service/tbox_loader.html" %}
+<style>
+    tbody,
+    td,
+    tfoot,
+    th,
+    thead,
+    tr {
+        border-width: 1;
+        border: 1px solid;
+    }
+
+    tr:nth-child(even) {
+        background: None !important;
+    }
+
+    hr {
+        margin: 0.3rem 0;
+        color: inherit;
+        background-color: currentColor;
+        border: 0;
+        opacity: .25;
+    }
+
+    .com-name {
+        font-size: 1.3rem;
+        margin-bottom: 5px;
+        font-family: cursive;
+        font-weight: bold;
+    }
+
+    .com-address {
+        margin-top: 10px;
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .com-address-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .com-address-name {
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .email-address-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .website-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .website-name {
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .com-hotline {
+        margin-top: 10px;
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .com-hotline-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .com-hotline-name {
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .com-fax-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .com-fax-name {
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .software-woner-title {
+        font-size: 9px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .printed-by-title {
+        font-size: 9px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .printed-on-title {
+        font-size: 9px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .printed-page-title {
+        font-size: 9px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .software-woner-name {
+        font-size: 8.5px;
+        font-family: serif;
+    }
+
+    .printed-by-name {
+        font-size: 8.5px;
+        font-family: serif;
+    }
+
+    .printed-on-date {
+        font-size: 8.5px;
+        font-family: serif;
+    }
+
+    .printed-page-no {
+        font-size: 8.5px;
+        font-family: serif;
+    }
+
+    .mul-items-othrs {
+        text-align: center;
+        font-size: 10px;
+    }
+
+    .mul-items-names {
+        text-align: left;
+        font-size: 10px;
+    }
+
+    .receipt-name {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 10rem;
+        height: 25px;
+        border: 1px solid #c5c1c1;
+        border-radius: 20px;
+        margin-top: 1rem;
+        margin-bottom: 0.5rem;
+        font-size: 15px;
+        font-weight: bolder;
+    }
+
+    .invoice_id {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .barcodeImg {
+        position: absolute;
+        top: 5rem;
+        right: 2rem;
+        display: flex;
+        margin-top: 4px;
+        margin-left: 21px;
+    }
+
+    .rec-type {
+        display: flex;
+        margin-top: -15px;
+    }
+
+    /* .rec-align {
+        font-size: 9px;
+        margin-top: 2px;
+    } */
+
+    .receipt-logo {
+        position: relative;
+        display: flex;
+        justify-content: left;
+        align-items: center;
+        text-align: left;
+        width: 5%;
+        border-radius: 50%;
+    }
+
+    .receipt-img {
+        position: absolute;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        top: -8px;
+        left: -6px;
+    }
+
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .com-receipt-logo {
+        position: absolute;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        top: 0rem;
+        left: 3rem;
+    }
+
+    .paid-due-status {
+        width: 56%;
+        display: flex;
+        align-items: stretch;
+        text-align: center;
+        flex-wrap: nowrap;
+        flex-direction: column;
+        justify-content: center;
+        background: #9b99998a;
+        font-weight: bolder;
+        border-bottom: 3px solid #8d8a8a;
+        border-right: 3px solid #8d8a8a;
+    }
+
+    .status-DP {
+        text-align: center;
+        font-size: 11px;
+        display: flex;
+        justify-content: center;
+        border-style: hidden !important;
+    }
+
+    .sub-title1 {
+        margin-top: -9px;
+        width: 100%;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        text-align: center;
+    }
+
+    .sub-title2 {
+        margin-top: -7px;
+    }
+
+    .sub-title3 {
+        margin-top: -3px;
+    }
+
+    .item_inputbox {
+        position: relative;
+        padding: 0.175rem 0.55rem 0.175rem 0.75rem;
+        font-size: 0.75rem;
+    }
+
+    /*tbody, td, tfoot, th, thead, tr {
+        border-width: 0;
+        border: 0;
+        border-color: 0;
+        border-style: solid;
+        border-width: 0;
+    }*/
+    .table {
+        margin-bottom: 0rem;
+    }
+
+    /* loader */
+    .loader {
+        position: absolute;
+        width: 100%;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background-color: #e4e4e4ab;
+        transition: opacity 0.75s, visibility 0.75s;
+        z-index: 3;
+    }
+
+
+    .loader-hidden {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    .loader::after {
+        content: "";
+        width: 75px;
+        height: 75px;
+        border: 15px solid #1a8af3;
+        border-top: 15px solid #81c2ff;
+        border-left: 15px solid #81c2ff;
+        border-radius: 50%;
+        animation: loading 0.75s ease infinite;
+    }
+
+    @keyframes loading {
+        from {
+            transform: rotate(0turn);
+        }
+
+        to {
+            transform: rotate(1turn);
+        }
+    }
+</style>
+<!--========== CONTENTS start==========-->
+{% block body %}
+
+<main>
+    <!-- loader start -->
+    <div class="loader"></div>
+    <!-- loader end -->
+    <section style="margin-top: 1.5rem;">
+        <div class="container-fluid">
+            <div id="outprint">
+                <input type="number" id="supplier_id" value="{{ supp_data.supplier_id }}" hidden>
+                <input type="number" id="org_id" value="{{ supp_data.org_id.org_id }}" hidden>
+                <section>
+                    <table class="table"
+                        style="width: 100%; margin-bottom: 0.2rem!important; margin-top: 0.2rem!important;">
+                        {% for org in org_data %}
+                        <tr>
+
+                        </tr>
+                        <tr>
+                            <center>
+                                <label class="com-name">{{ org.org_name }}</label>
+                            </center>
+                            <center class="sub-title1">
+                                <small>
+                                    <span class="com-address">
+                                        <span class="com-address-title">Address: </span>
+                                        <span class="com-address-name">{{ org.address }}</span>
+                                    </span>
+                                </small>
+                            </center>
+                            <center class="sub-title2">
+                                <small>
+                                    <span class="email-address-title">Email: </span>
+                                    <span class="com-address email-address-name">{{ org.email }}</span>
+                                    <span class="website-title">Website: </span>
+                                    <span class="website-name">{{ org.website }}</span>
+                                </small>
+                            </center>
+                            <center class="sub-title3">
+                                <small>
+                                    <span class="com-hotline">
+                                        <span class="com-hotline-title">Hotline: </span>
+                                        <span class="com-hotline-name">{{ org.phone }}, {{ org.hotline }}</span>
+                                        <span class="com-fax-title">Fax: </span>
+                                        <span class="com-fax-name">{{ org.fax }}</span>
+                                    </span>
+                                </small>
+                            </center>
+                            <!--  -->
+                            <center class="sub-title3" style="margin-top: 0.2rem;">
+                                <small>
+                                    <span class="com-hotline">
+                                        <span class="com-hotline-title">From Date: </span>
+                                        <span class="fromDate"></span>
+                                        <span class="com-fax-title">To Date: </span>
+                                        <span class="toDate"></span>
+                                    </span>
+                                </small>
+                            </center>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </section>
+            </div>
+        </div>
+    </section>
+    <div class="rr-title">
+        <span>Supplier/Client Ledger Details Reports</span>
+        <small>Supplier Account Statement</small>
+    </div>
+    <!-- Date Range Selection -->
+    <section id="date_range_field" class="rr-bar">
+        <div class="sl-quick">
+            <button type="button" data-range="today">Today</button>
+            <button type="button" data-range="month">This Month</button>
+            <button type="button" data-range="lastmonth">Last Month</button>
+            <button type="button" data-range="year">This Year</button>
+            <button type="button" data-range="all">All Time</button>
+        </div>
+        <div class="rr-field">
+            <label for="from_date">From</label>
+            <input type="text" id="from_date" name="from_date" class="datepicker item_inputbox" autocomplete="off">
+        </div>
+        <div class="rr-field">
+            <label for="to_date">To</label>
+            <input type="text" id="to_date" name="to_date" class="datepicker item_inputbox" autocomplete="off">
+        </div>
+    </section>
+    <div class="rr-cus">
+        <div><div class="k">Supplier Name</div><div class="v">{{ supp_data.supplier_name|default:'-' }}</div></div>
+        <div><div class="k">Supplier No</div><div class="v">{{ supp_data.supplier_no|default:'-' }}</div></div>
+        <div><div class="k">Phone Number</div><div class="v">{{ supp_data.phone|default:'-' }}</div></div>
+        <div><div class="k">Company Name</div><div class="v">{{ supp_data.company_name|default:'-' }}</div></div>
+        {% if supp_data.address %}<div class="wide"><div class="k">Address</div><div class="v">{{ supp_data.address }}</div></div>{% endif %}
+    </div>
+    <!-- period summary -->
+    <div class="sl-sum" id="sl_summary">
+        <div><div class="k">Opening Balance <em class="sl-on" id="sum_open_on"></em></div><div class="v" id="sum_open">-</div></div>
+        <div><div class="k">Total Debit <em>(Paid / Returned)</em></div><div class="v" id="sum_dr">-</div></div>
+        <div><div class="k">Total Credit <em>(Purchased)</em></div><div class="v" id="sum_cr">-</div></div>
+        <div class="hl"><div class="k">Closing Balance <em class="sl-on" id="sum_close_on"></em></div><div class="v" id="sum_close">-</div></div>
+    </div>
+    <div class="sl-note">Cr. = Payable to supplier (সাপ্লায়ারকে আমাদের দেনা) &nbsp;|&nbsp; Dr. = Advance to supplier (সাপ্লায়ারের কাছে আমাদের অগ্রিম) &nbsp;|&nbsp; Current balance till today (আজ পর্যন্ত মোট ব্যালেন্স): <b id="sum_current">-</b></div>
+    <div id="ownerTrnsHis">
+        <table id="ownerTrnstable" class="rr-table" data-tb-keep>
+            <colgroup>
+                <col style="width:7.5%"><col style="width:10%"><col style="width:6.5%">
+                <col><col style="width:6%"><col style="width:7%"><col style="width:4.5%">
+                <col style="width:9%"><col style="width:9%"><col style="width:11%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th rowspan="2">Date</th>
+                    <th rowspan="2">Transaction ID</th>
+                    <th rowspan="2">Pay Mode</th>
+                    <th colspan="4">Particulars</th>
+                    <th rowspan="2">Debit<br><small>(ডেবিট)</small></th>
+                    <th rowspan="2">Credit<br><small>(ক্রেডিট)</small></th>
+                    <th rowspan="2">Balance<br><small>(ব্যালেন্স)</small></th>
+                </tr>
+                <tr>
+                    <th>Item Details</th>
+                    <th>Qty</th>
+                    <th>Rate</th>
+                    <th>Dis %</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</main>
+<section style="position: absolute; right: 1rem; text-align: center; top: 0; font-size: 1rem; width: 10%;">
+    <div class="clear-fix py-3"></div>
+    <div class="d-flex w-100 justify-content-end">
+        <button class="btn btn-primary bg-gradient border rounded-0 btn-sm me-1 printPOBtn" type="button"
+            onclick="printReceipt()" id="receipt_print">
+            <i class='bx bxs-printer'></i>
+            Print
+        </button>
+    </div>
+</section>
+<script>
+    // local yyyy-mm-dd (toISOString() is UTC and gives yesterday before 6 AM in Bangladesh)
+    function slYmd(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    $(document).ready(function () {
+        $(".datepicker").datepicker({
+            dateFormat: 'yy-mm-dd',
+            changeYear: true,
+            changeMonth: true,
+            onSelect: function () { reloadTransactionData(); }
+        });
+
+        // default: 1st of this month -> today
+        const today = new Date();
+        let saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem('sl_range') || 'null'); sessionStorage.removeItem('sl_range'); } catch (e) { }
+        if (saved) {
+            $("#from_date").val(saved.f || '');
+            $("#to_date").val(saved.t || '');
+        } else {
+            $("#from_date").val(slYmd(new Date(today.getFullYear(), today.getMonth(), 1)));
+            $("#to_date").val(slYmd(today));
+        }
+        reloadTransactionData();
+
+        $("#from_date, #to_date").on("change", function () { reloadTransactionData(); });
+
+        // quick ranges
+        $('.sl-quick button').on('click', function () {
+            const t = new Date(), y = t.getFullYear(), m = t.getMonth();
+            let f = t, e = t;
+            switch ($(this).data('range')) {
+                case 'month': f = new Date(y, m, 1); break;
+                case 'lastmonth': f = new Date(y, m - 1, 1); e = new Date(y, m, 0); break;
+                case 'year': f = new Date(y, 0, 1); break;
+                case 'all': f = null; break;
+            }
+            $("#from_date").val(f ? slYmd(f) : '');
+            $("#to_date").val(slYmd(e));
+            reloadTransactionData();
+        });
+
+        // one balance cell: amount + Dr./Cr. (plus = Dr., minus = Cr.)
+        function balCell(b) {
+            b = RR.num(b);
+            if (Math.abs(b) < 0.005) return '<span class="z">0.00</span>';
+            return RR.money(Math.abs(b)) + ' <span class="sl-side ' + (b < 0 ? 'cr' : 'dr') + '">' + (b < 0 ? 'Cr.' : 'Dr.') + '</span>';
+        }
+        // balance -> [debit, credit] cells (plus = Dr., minus = Cr.)
+        function balCells(b) {
+            b = RR.num(b);
+            return b >= 0 ? [RR.amt(b), RR.amt(0)] : [RR.amt(0), RR.amt(-b)];
+        }
+        function balText(b) {
+            b = RR.num(b);
+            if (Math.abs(b) < 0.005) return '0.00';
+            return RR.money(Math.abs(b)) + (b < 0 ? ' Cr.' : ' Dr.');
+        }
+        function balClass(b) { b = RR.num(b); return Math.abs(b) < 0.005 ? '' : (b < 0 ? 'cr' : 'dr'); }
+        function payModeCell(pm) {
+            if (pm === 'Cash' || pm === 'Credit') return '<span class="rr-pm">' + pm + '</span>';
+            return RR.payMode(pm);
+        }
+
+        function reloadTransactionData() {
+            const supplierID = $('#supplier_id').val();
+            const orgID = $('#org_id').val();
+            const fromDate = $('#from_date').val();
+            const toDate = $('#to_date').val();
+            $('.fromDate').text(fromDate || 'Beginning');
+            $('.toDate').text(toDate || '-');
+            if (!supplierID || !orgID) return;
+            startLoader();
+            $.ajax({
+                url: "{% url 'get_supplier_ledger_statement' %}",
+                type: 'GET',
+                data: { supplier_id: supplierID, org_id: orgID, from_date: fromDate, to_date: toDate },
+                dataType: 'json',
+                success: function (res) { renderLedger(res); },
+                error: function (xhr) {
+                    console.error(xhr.responseText);
+                    $('#ownerTrnstable tbody').html('<tr><td class="rr-empty" colspan="10">Report could not be loaded. Please try again. | রিপোর্ট লোড হয়নি, আবার চেষ্টা করুন।</td></tr>');
+                },
+                complete: function () { endLoader(); }
+            });
+        }
+
+        function renderLedger(res) {
+            const rows = Array.isArray(res.rows) ? res.rows : [];
+            const opening = RR.num(res.opening_balance);
+            const fromTxt = res.from_date ? RR.date(res.from_date) : '';
+            const toTxt = res.to_date ? RR.date(res.to_date) : '';
+
+            // summary cards
+            $('#sum_open_on').text(fromTxt ? '(before ' + fromTxt + ' | ' + fromTxt + ' এর আগে)' : '(from beginning | শুরু থেকে)');
+            $('#sum_close_on').text(toTxt ? '(end of ' + toTxt + ' | ' + toTxt + ' শেষে)' : '');
+            $('#sum_open').text(balText(opening)).attr('class', 'v ' + balClass(opening));
+            $('#sum_dr').text(RR.money(res.total_debit));
+            $('#sum_cr').text(RR.money(res.total_credit));
+            $('#sum_close').text(balText(res.closing_balance)).attr('class', 'v ' + balClass(res.closing_balance));
+            $('#sum_current').text(balText(res.current_balance));
+
+            let html = '';
+            // Opening Balance b/f
+            html += '<tr class="g-first sl-bf">' +
+                '<td class="c">' + (fromTxt || '-') + '</td>' +
+                '<td class="c" colspan="2">-</td>' +
+                '<td class="l" colspan="4"><span class="rr-head">Opening Balance (Balance b/f) | পূর্বের ব্যালেন্স</span>' +
+                '<span class="rr-sub">' + (fromTxt ? 'Net balance of all transactions before ' + fromTxt + ' | ' + fromTxt + ' এর আগের সব লেনদেনের নিট ব্যালেন্স' : 'From beginning | শুরু থেকে') + '</span></td>' +
+                '<td class="n">' + RR.amt(0) + '</td><td class="n">' + RR.amt(0) + '</td>' +
+                '<td class="n b">' + balCell(opening) + '</td></tr>';
+            rows.forEach(function (t) {
+                const items = Array.isArray(t.items) ? t.items : [];
+                const hasCarry = RR.num(t.carrying_cost) > 0;
+                const desc = t.description ? String(t.description) : '';
+                const span = 1 + items.length + (hasCarry ? 1 : 0) + (desc ? 1 : 0);
+                const rs = span > 1 ? ' rowspan="' + span + '"' : '';
+                html += '<tr class="g-first">' +
+                    '<td class="c grp"' + rs + '>' + RR.esc(RR.date(t.trans_date)) + '</td>' +
+                    '<td class="c grp"' + rs + '><span class="rr-doc">' + RR.esc(t.trans_id) + '</span>' +
+                        (t.invoice_no ? '<span class="rr-sub">Inv: ' + RR.esc(t.invoice_no) + '</span>' : '') + '</td>' +
+                    '<td class="c grp"' + rs + '>' + payModeCell(t.pay_mode) + '</td>' +
+                    '<td class="l" colspan="4"><span class="rr-head">' + RR.esc(t.ac_head) + '</span>' +
+                        (t.sub ? '<span class="rr-sub">' + RR.esc(t.sub) + '</span>' : '') + '</td>' +
+                    '<td class="n grp"' + rs + '>' + RR.amt(t.dr) + '</td>' +
+                    '<td class="n grp"' + rs + '>' + RR.amt(t.cr) + '</td>' +
+                    '<td class="n grp b"' + rs + '>' + balCell(t.closing_bal) + '</td>' +
+                    '</tr>';
+                items.forEach(function (d, i) {
+                    html += '<tr>' +
+                        '<td class="rr-item">' + (i + 1) + '. ' + RR.esc(d.item_name) + '</td>' +
+                        '<td class="n">' + RR.qty(d.qty) + ' ' + RR.esc(d.uom || '') + '</td>' +
+                        '<td class="n">' + RR.money(d.rate) + '</td>' +
+                        '<td class="n">' + RR.pct(d.dis) + '</td>' +
+                        '</tr>';
+                });
+                if (hasCarry) {
+                    html += '<tr><td class="rr-item rr-muted">Less: Carrying + Lifting Cost</td>' +
+                        '<td class="n"></td><td class="n">' + RR.amt(t.carrying_cost) + '</td><td class="n"></td></tr>';
+                }
+                if (desc) {
+                    html += '<tr><td class="rr-desc" colspan="4">' + RR.esc(desc) + '</td></tr>';
+                }
+            });
+            if (!rows.length) {
+                html += '<tr><td class="rr-empty" colspan="10">No transaction in this date range. The Opening Balance above is the balance for this period. | এই তারিখের মধ্যে কোনো লেনদেন নেই। উপরের Opening Balance-ই এই সময়ের ব্যালেন্স।</td></tr>';
+            }
+            html += '<tr class="rr-total"><td class="lbl" colspan="7">Total Debit / Credit (' + (fromTxt || 'Beginning') + ' to ' + (toTxt || '-') + ')</td>' +
+                '<td class="n">' + RR.amt(res.total_debit) + '</td><td class="n">' + RR.amt(res.total_credit) + '</td><td class="n"></td></tr>';
+            html += '<tr class="rr-total"><td class="lbl" colspan="7">Closing Balance' + (toTxt ? ' as on ' + toTxt + ' | ' + toTxt + ' শেষে ব্যালেন্স' : '') + '</td>' +
+                '<td class="n" colspan="3">' + balCell(res.closing_balance) + '</td></tr>';
+            html += '<tr class="rr-grand"><td class="lbl" colspan="7">Current Balance till today (আজ পর্যন্ত মোট ব্যালেন্স)</td>' +
+                '<td class="n" colspan="3">' + balText(res.current_balance) + '</td></tr>';
+            $('#ownerTrnstable tbody').html(html);
+        }
+    });
+
+    function printReceipt() {
+        const fromDate = $("#from_date").val();
+        const toDate = $("#to_date").val();
+        $(".fromDate").text(fromDate || 'Beginning');
+        $(".toDate").text(toDate);
+        // keep the chosen range after the reload below
+        try { sessionStorage.setItem('sl_range', JSON.stringify({ f: fromDate, t: toDate })); } catch (e) { }
+        $("#date_range_field").hide();
+        // print only <main> (shared report script adds letterhead, footer and signature)
+        const printContents = document.querySelector('main').innerHTML;
+        document.body.innerHTML = printContents;
+        window.print();
+        location.reload();
+    }
+
+    // loader start
+    function startLoader() {
+        const loader = document.querySelector(".loader");
+        loader.classList.remove("loader-hidden");
+    }
+    function endLoader() {
+        const loader = document.querySelector(".loader");
+        setTimeout(() => { loader.classList.add("loader-hidden"); }, 300);
+    }
+    //loader end
+</script>
+{% endblock %}
+{% include 'report_print/assets.html' %}

@@ -1,0 +1,178 @@
+{% load humanize %}
+{% load static %}
+{% if not_found %}
+<div class="alert alert-warning" style="margin: 1rem;">Quotation not found.</div>
+{% else %}
+<style>
+    .qtp { font-size: 0.78rem; color: #111827; }
+    .qtp table { border-collapse: collapse; }
+    .qtp-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; }
+    .qtp-title { font-size: 1.05rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; border: 1.5px solid #111827; padding: 0.15rem 0.9rem; }
+    .qtp-info { display: flex; border: 1px solid #111827; margin-bottom: 0.5rem; }
+    .qtp-info > div { padding: 0.35rem 0.55rem; }
+    .qtp-info .qtp-to { flex: 1.4; border-right: 1px solid #111827; }
+    .qtp-info .qtp-meta { flex: 1; }
+    .qtp-kv { width: 100%; }
+    .qtp-kv td { padding: 0.08rem 0.2rem; vertical-align: top; border: 0 !important; }
+    .qtp-kv td:first-child { font-weight: 700; white-space: nowrap; width: 1%; padding-right: 0.5rem; }
+    .qtp-cap { font-size: 0.68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #374151; margin-bottom: 0.15rem; }
+    .qtp-subject { margin: 0.2rem 0 0.5rem; }
+    .qtp-items { width: 100%; margin-bottom: 0.4rem; }
+    .qtp-items th { background: #f3f4f6; border: 1px solid #111827 !important; padding: 0.25rem 0.3rem; font-size: 0.72rem; text-align: center; }
+    .qtp-items td { border: 1px solid #111827 !important; padding: 0.22rem 0.3rem; vertical-align: top; }
+    .qtp-items .r { text-align: right; white-space: nowrap; }
+    .qtp-items .c { text-align: center; }
+    .qtp-desc { font-size: 0.68rem; color: #4b5563; }
+    .qtp-bottom { display: flex; gap: 0.8rem; align-items: flex-start; }
+    .qtp-words { flex: 1.4; }
+    .qtp-totals { flex: 1; }
+    .qtp-totals table { width: 100%; }
+    .qtp-totals td { border: 1px solid #111827 !important; padding: 0.2rem 0.35rem; }
+    .qtp-totals td:first-child { font-weight: 700; text-align: right; }
+    .qtp-totals td:last-child { text-align: right; white-space: nowrap; width: 40%; }
+    .qtp-totals .qtp-net td { font-size: 0.88rem; font-weight: 800; background: #f3f4f6; }
+    .qtp-terms { margin-top: 0.6rem; white-space: pre-line; font-size: 0.72rem; }
+</style>
+<div class="container-fluid tbr-root" data-tbr-doc="receipt" data-tbr-title="Quotation" data-tbr-sub="Quotation" data-tbr-code="{{ q.quotation_no }}" data-tbr-file="{{ q.customer_name }} Quotation {{ q.quotation_no }}">
+    <!-- print template (Print Settings > Select Bill Receipt): tbox_receipt.css / .js -->
+    <link rel="stylesheet" href="{% static 'bill_receipt/css/tbox_receipt.css' %}?v=9">
+    <div id="outprint" class="receipt-body qtp">
+        <section class="main-body">
+            <div class="qtp-top">
+                <div style="width: 33%;"></div>
+                <div style="width: 34%; text-align: center;"><span class="qtp-title receipt-name">Quotation</span></div>
+                <div style="width: 33%; text-align: right;">
+                    <span class="barcodeImg"><img name="barcode" jsbarcode-value="{{ q.quotation_no }}"></span>
+                </div>
+            </div>
+
+            <div class="qtp-info">
+                <div class="qtp-to">
+                    <div class="qtp-cap">To</div>
+                    <table class="qtp-kv">
+                        <tr><td>Client's :</td><td>{{ q.customer_name }}</td></tr>
+                        {% if q.company_name %}<tr><td>Company :</td><td>{{ q.company_name }}</td></tr>{% endif %}
+                        {% if q.attention_to %}<tr><td>Attention :</td><td>{{ q.attention_to }}</td></tr>{% endif %}
+                        {% if q.mobile_number %}<tr><td>Mobile :</td><td>{{ q.mobile_number }}</td></tr>{% endif %}
+                        {% if q.email %}<tr><td>Email :</td><td>{{ q.email }}</td></tr>{% endif %}
+                        {% if q.address %}<tr><td>Address :</td><td>{{ q.address }}</td></tr>{% endif %}
+                    </table>
+                </div>
+                <div class="qtp-meta">
+                    <table class="qtp-kv">
+                        <tr><td>Quotation No :</td><td><b>{{ q.quotation_no }}</b></td></tr>
+                        <tr><td>Date :</td><td>{{ q.quotation_date|date:"d-m-Y" }}</td></tr>
+                        {% if q.valid_until %}<tr><td>Valid Until :</td><td>{{ q.valid_until|date:"d-m-Y" }}</td></tr>{% endif %}
+                        {% if q.reference_no %}<tr><td>Your Ref. :</td><td>{{ q.reference_no }}</td></tr>{% endif %}
+                        {% if q.branch_id %}<tr><td>Branch :</td><td>{{ q.branch_id.branch_name }}</td></tr>{% endif %}
+                        {% if q.ss_creator %}<tr><td>Prepared By :</td><td>{{ q.ss_creator.first_name }} {{ q.ss_creator.last_name }}</td></tr>{% endif %}
+                    </table>
+                </div>
+            </div>
+
+            {% if q.subject %}<div class="qtp-subject"><b>Subject :</b> {{ q.subject }}</div>{% endif %}
+
+            <table class="qtp-items">
+                <thead>
+                    <tr>
+                        <th style="width: 5%;">SL</th>
+                        <th>Item Description</th>
+                        <th style="width: 9%;">Qty</th>
+                        <th style="width: 8%;">UoM</th>
+                        <th style="width: 12%;">Unit Price</th>
+                        {% if has_item_dis %}<th style="width: 10%;">Discount</th>{% endif %}
+                        <th style="width: 14%;">Amount (Tk.)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in details %}
+                    <tr>
+                        <td class="c">{{ forloop.counter }}</td>
+                        <td>{{ d.item_name }}{% if d.item_description %}<div class="qtp-desc">{{ d.item_description }}</div>{% endif %}</td>
+                        <td class="c">{{ d.qty|floatformat:"-2" }}</td>
+                        <td class="c">{{ d.uom_name }}</td>
+                        <td class="r">{{ d.sales_rate|floatformat:2|intcomma }}</td>
+                        {% if has_item_dis %}<td class="r">{% if d.item_w_dis %}{{ d.item_w_dis|floatformat:2|intcomma }}{% endif %}</td>{% endif %}
+                        <td class="r">{{ d.line_total|floatformat:2|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="qtp-bottom">
+                <div class="qtp-words">
+                    {% if amount_words %}<div><b>In Words :</b> {{ amount_words }}</div>{% endif %}
+                    {% if q.remarks %}<div style="margin-top: 0.3rem;"><b>Note :</b> {{ q.remarks }}</div>{% endif %}
+                </div>
+                <div class="qtp-totals">
+                    <table>
+                        <tr><td>Total Amount :</td><td>{{ q.total_amount|floatformat:2|intcomma }}</td></tr>
+                        {% if q.item_dis_amt %}<tr><td>Item Discount :</td><td>{{ q.item_dis_amt|floatformat:2|intcomma }}</td></tr>{% endif %}
+                        {% if q.gross_dis_amt %}<tr><td>Discount :</td><td>{{ q.gross_dis_amt|floatformat:2|intcomma }}</td></tr>{% endif %}
+                        {% if q.vat_tax_amt %}<tr><td>VAT / Tax ({{ q.vat_tax_per|floatformat:"-2" }}%) :</td><td>{{ q.vat_tax_amt|floatformat:2|intcomma }}</td></tr>{% endif %}
+                        {% if q.other_charge_amt %}<tr><td>{{ q.other_charge_name|default:"Other Charge" }} :</td><td>{{ q.other_charge_amt|floatformat:2|intcomma }}</td></tr>{% endif %}
+                        <tr class="qtp-net"><td>Net Amount :</td><td>{{ q.net_amount|floatformat:2|intcomma }}</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            {% if q.terms_conditions %}
+            <div class="qtp-terms"><div class="qtp-cap">Terms &amp; Conditions</div>{{ q.terms_conditions }}</div>
+            {% endif %}
+        </section>
+        <div style="margin-top: 3rem; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; width: 100%; justify-content: space-between;">
+            <div class="signature" style="width: 30%;">
+                <section style="text-align: center; font-size: 0.7rem; font-weight: bolder; border-top: 1px solid; width: 100%;">
+                    <span>Client's Acceptance</span>
+                </section>
+            </div>
+            <div class="signature" style="width: 30%;">
+                <section style="text-align: center; font-size: 0.7rem; font-weight: bolder; border-top: 1px solid; width: 100%;">
+                    <span>Authorized Signature</span>
+                </section>
+            </div>
+        </div>
+    </div>
+    <!-- print toolbar (Old/New design select chara: quotation er design ekta) -->
+    <script type="application/json" class="tbr-layout-data">{{ tbr_layout_json|default:"null" }}</script>
+    <script type="application/json" class="tbr-choices-data">{{ tbr_choices_json|default:"[]" }}</script>
+    <div class="tbr-toolbar">
+        <div class="tbr-tpl">
+            <label>Template</label>
+            <select class="form-select form-select-sm tbr-tpl-select" title="Changes this print only. Set the default in Print Settings - Select Bill Receipt."></select>
+            <label class="tbr-ft-switch" title="Print / Save PDF with or without your footer (this print only)">
+                <input type="checkbox" class="form-check-input tbr-ft-toggle"> Footer
+            </label>
+        </div>
+        <div class="tbr-actions">
+            <button class="btn btn-light bg-gradient border rounded-0 btn-sm me-1" type="button" id="pdf_receipt">
+                <i class='bx bxs-file-pdf'></i> Save PDF
+            </button>
+            <button class="btn btn-light bg-gradient border rounded-0 btn-sm me-1" type="button" id="receipt_print">
+                <i class='bx bxs-printer'></i> Print
+            </button>
+            <button class="btn btn-secondary bg-gradient border rounded-0 btn-sm" type="button" data-bs-dismiss="modal">
+                <i class='bx bx-window-close'></i> Close
+            </button>
+        </div>
+    </div>
+</div>
+<script src="{% static 'assets/jspdf_umd_2.5.1/jspdf.umd.min.js' %}"></script>
+<script src="{% static 'assets/html2canvas/html2canvas.min.js' %}"></script>
+<script>
+    (function () {
+        var imgs = document.querySelectorAll('.tbr-root:last-of-type .barcodeImg img, .barcodeImg img:not([src])');
+        for (var i = 0; i < imgs.length; i++) {
+            var img = imgs[i];
+            if (img.getAttribute('src')) continue;
+            img.id = 'qtbarcode' + Date.now() + i;
+            try {
+                JsBarcode('#' + img.id, img.getAttribute('jsbarcode-value'), {
+                    format: 'CODE128', lineColor: '#000000', width: 1, height: 28, displayValue: false
+                });
+            } catch (e) { }
+        }
+    })();
+</script>
+{% include 'bill_receipt/_print_layout.html' %}
+{% endif %}

@@ -1,0 +1,162 @@
+/* =====================================================================
+   Bill receipt / delivery chalan BODY (Old Receipt / Old Chalan):
+   one premium type and line system for every part of the bill.
+   ---------------------------------------------------------------------
+   Same layout and data as before; only the look is unified:
+     - one text size scale: labels 7.8pt grey-blue, values 8.2pt dark
+     - item / payment tables: same header band, same hairlines
+     - every box square, same frame colour (no odd round corners)
+   Loaded after tbox_receipt.css (bill_receipt/_print_toolbar.html),
+   so it wins; used by the window, Print and Save PDF alike.
+   ===================================================================== */
+
+.tbr-sheet .receipt-body {
+    --tb-frame: #334155;        /* outer frame of every box */
+    --tb-line: #cbd5e1;         /* lines inside tables */
+    --tb-label: #475569;        /* field names */
+    --tb-ink: #0f172a;          /* values */
+    color: var(--tb-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- every box: square, one frame colour ---------------- */
+.tbr-sheet .receipt-body .lh-1 > div,
+.tbr-sheet .receipt-body section .lh-1 > div:not(:has(.payment-table)),
+.tbr-sheet .receipt-body .main-body .lh-1:has(> div > .customer_info1) {
+    border-radius: 0 !important;
+    border-color: var(--tb-frame) !important;
+    border-width: 0.3mm !important;
+    background: none !important;
+}
+/* the customer block: one frame around it (outer), none on the inner row */
+.tbr-sheet .receipt-body .main-body .lh-1 > div:has(> .customer_info1) { border: 0 none !important; }
+.tbr-sheet .receipt-body .main-body .lh-1:has(> div > .customer_info1) { border-style: solid !important; }
+
+/* ---------------- customer / chalan details: label : value ---------------- */
+.tbr-sheet .receipt-body .customer_info1 td,
+.tbr-sheet .receipt-body .customer_info_full td { padding-top: .25mm !important; padding-bottom: .25mm !important; line-height: 1.55 !important; }
+.tbr-sheet .receipt-body .customer_info1 td:first-child,
+.tbr-sheet .receipt-body .customer_info_full td:first-child {
+    font-size: 7.8pt !important; font-weight: 600 !important; color: var(--tb-label) !important; letter-spacing: .01em;
+}
+.tbr-sheet .receipt-body .customer_info1 td:last-child,
+.tbr-sheet .receipt-body .customer_info1 td:last-child *,
+.tbr-sheet .receipt-body .customer_info_full td:last-child,
+.tbr-sheet .receipt-body .customer_info_full td:last-child * {
+    font-size: 8.2pt !important; font-weight: 600 !important; color: var(--tb-ink) !important;
+}
+
+/* ---------------- tables: item list, payment list ---------------- */
+.tbr-sheet .receipt-body .sales_info,
+.tbr-sheet .receipt-body .lh-1 table:has(> thead) {
+    border-collapse: collapse !important;
+    border: 0.3mm solid var(--tb-frame) !important;
+}
+.tbr-sheet .receipt-body .sales_info th,
+.tbr-sheet .receipt-body .sales_info td,
+.tbr-sheet .receipt-body .lh-1 table:has(> thead) th,
+.tbr-sheet .receipt-body .lh-1 table:has(> thead) td {
+    border: 0.2mm solid var(--tb-line) !important;
+}
+.tbr-sheet .receipt-body .sales_info thead th,
+.tbr-sheet .receipt-body .lh-1 table:has(> thead) thead th {
+    background: var(--tbr-tint2) !important;
+    color: var(--tb-ink) !important;
+    font-size: 7pt !important;
+    font-weight: 800 !important;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    line-height: 1.3 !important;
+    padding: 1.3mm 1.2mm !important;
+    border-color: var(--tb-frame) !important;
+    border-bottom-width: 0.3mm !important;
+}
+.tbr-sheet .receipt-body .sales_info tbody td,
+.tbr-sheet .receipt-body .sales_info tbody td *,
+.tbr-sheet .receipt-body .lh-1 table:has(> thead) tbody td,
+.tbr-sheet .receipt-body .lh-1 table:has(> thead) tbody td * {
+    font-size: 7.8pt !important;
+    font-weight: 500 !important;
+    color: var(--tb-ink) !important;
+    line-height: 1.35 !important;
+}
+.tbr-sheet .receipt-body .sales_info tbody td,
+.tbr-sheet .receipt-body .lh-1 table:has(> thead) tbody td { padding: .9mm 1.4mm !important; vertical-align: middle; }
+/* item name a little stronger, the row total the strongest */
+.tbr-sheet .receipt-body .sales_info tbody td.mul-items-names,
+.tbr-sheet .receipt-body .sales_info tbody td.mul-items-names * { font-weight: 600 !important; }
+.tbr-sheet .receipt-body .sales_info tbody td:last-child:not(:first-child),
+.tbr-sheet .receipt-body .sales_info tbody td:last-child:not(:first-child) * { font-weight: 700 !important; }
+.tbr-sheet .receipt-body .sales_info tbody tr:nth-child(even) td { background: #f8fafc !important; }
+.tbr-sheet .receipt-body .sales_info tbody tr:nth-child(odd) td { background: #fff !important; }
+/* chalan: store name row inside the item list */
+.tbr-sheet .receipt-body .sales_info tbody td[colspan] {
+    background: var(--tbr-tint) !important;
+    color: var(--tbr-accent) !important;
+    font-size: 7.6pt !important;
+    font-weight: 800 !important;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-align: center !important;
+    border-color: var(--tb-line) !important;
+}
+/* "Return Items" caption */
+.tbr-sheet .receipt-body .main-body div[style*="underline"] {
+    text-decoration: none !important; font-size: 7.4pt !important; font-weight: 800 !important;
+    letter-spacing: .08em; text-transform: uppercase; color: var(--tb-label) !important; margin: 2mm 0 1mm !important;
+}
+
+/* ---------------- totals (right box of the receipt) ---------------- */
+.tbr-sheet .receipt-body .payment-table td { padding: .7mm 2mm !important; line-height: 1.4 !important; }
+.tbr-sheet .receipt-body .payment-table td:first-child,
+.tbr-sheet .receipt-body .payment-table td:first-child * {
+    font-size: 7.8pt !important; font-weight: 600 !important; color: #334155 !important;
+}
+.tbr-sheet .receipt-body .payment-table td:last-child,
+.tbr-sheet .receipt-body .payment-table td:last-child * {
+    font-size: 8.2pt !important; font-weight: 700 !important; color: var(--tb-ink) !important;
+}
+.tbr-sheet .receipt-body .payment-table tr { border-color: #e2e8f0 !important; }
+.tbr-sheet .receipt-body .payment-table tr:has(#total_net_amt) td,
+.tbr-sheet .receipt-body .payment-table tr:has(#netPaidAmt) td,
+.tbr-sheet .receipt-body .payment-table tr:has(#duePaidVal) td,
+.tbr-sheet .receipt-body .payment-table tr:has(#total_net_amt) td *,
+.tbr-sheet .receipt-body .payment-table tr:has(#netPaidAmt) td *,
+.tbr-sheet .receipt-body .payment-table tr:has(#duePaidVal) td * { font-weight: 800 !important; color: var(--tb-ink) !important; }
+.tbr-sheet .receipt-body .payment-table tr:has(#id_balances) td,
+.tbr-sheet .receipt-body .payment-table tr:has(#id_balances) td * { color: #fff !important; font-weight: 800 !important; }
+.tbr-sheet .receipt-body .payment-table tr:has(#id_balances) td:last-child,
+.tbr-sheet .receipt-body .payment-table tr:has(#id_balances) td:last-child * { font-size: 9pt !important; }
+/* the line between the left part and the totals */
+.tbr-sheet .receipt-body .lh-1 > div:has(.payment-table) > div[style*="border-left"] { border-left: 0.3mm solid var(--tb-frame) !important; }
+
+/* ---------------- words, notes, remarks ---------------- */
+.tbr-sheet .receipt-body .lh-1 > div:has(.payment-table) .row span {
+    font-size: 7.8pt !important; font-weight: 500 !important; color: var(--tb-ink) !important; padding: .4mm 1mm !important;
+}
+.tbr-sheet .receipt-body .lh-1 > div:has(.payment-table) .row span:first-child { font-weight: 600 !important; }
+.tbr-sheet .receipt-body label[for="remarks"] { font-size: 8.2pt !important; font-weight: 700 !important; color: var(--tb-ink) !important; }
+.tbr-sheet .receipt-body label[for="remarks"] #remarks { font-size: 8.2pt !important; font-weight: 500 !important; }
+
+/* ---------------- chalan: driver, total qty, carrying cost, remarks ---------------- */
+.tbr-sheet .receipt-body section .lh-1 table:not(.payment-table):not(.customer_info1):not(.customer_info_full):not(:has(> thead)) td,
+.tbr-sheet .receipt-body table.sales_info + table td {
+    font-size: 8.2pt !important; font-weight: 600 !important; color: var(--tb-ink) !important;
+    padding-top: .8mm !important; padding-bottom: .8mm !important; line-height: 1.45 !important;
+}
+.tbr-sheet .receipt-body section .lh-1 table:not(.payment-table):not(.customer_info1):not(.customer_info_full):not(:has(> thead)) td[style*="bold"],
+.tbr-sheet .receipt-body section .lh-1 table:not(.payment-table):not(.customer_info1):not(.customer_info_full):not(:has(> thead)) td[style*="bold"] * {
+    font-size: 7.8pt !important; color: var(--tb-label) !important; font-weight: 600 !important;
+}
+/* chalan Total Qty. row under the item list: same frame as the list */
+.tbr-sheet .receipt-body table.sales_info + table {
+    border: 0.3mm solid var(--tb-frame) !important; border-top: 0 none !important; margin: 0 !important;
+}
+.tbr-sheet .receipt-body table.sales_info + table td, .tbr-sheet .receipt-body table.sales_info + table tbody, .tbr-sheet .receipt-body table.sales_info + table tr { border: 0 none !important; font-weight: 800 !important; }
+
+/* signature line */
+.tbr-sheet .signature section { border-top: 0.3mm solid var(--tb-frame, #334155) !important; color: #334155; font-size: 7pt !important; font-weight: 700 !important; letter-spacing: .14em; text-transform: uppercase; padding-top: 1mm; }
+.tbr-sheet .receipt-body table.sales_info:has(+ table) { margin-bottom: 0 !important; }
+.tbr-sheet .receipt-body table.sales_info + table td:last-child { text-align: right !important; padding-right: 2.5mm !important; }
+/* SL column centred */
+.tbr-sheet .receipt-body .sales_info tbody td:first-child:not([colspan]) { text-align: center !important; }

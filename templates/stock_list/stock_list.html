@@ -1,0 +1,396 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'stock_list_style/css/stock_list.css' %}">
+<!--========== from type_category js file ==========-->
+<script src="{% static 'stock_list_style/js/stock_list.js' %}"></script>
+{% endblock %}
+
+{% block body %}
+<!-- ========== LOADER ========== -->
+<div class="loader">
+    <div class="loader-spinner"></div>
+</div>
+
+<!-- ========== PAGE ========== -->
+<main class="sl-page">
+
+    <!-- PAGE HEADER -->
+    <div class="sl-header">
+        <div class="sl-header-left">
+            <div class="sl-header-icon">
+                <i class='bx bx-bar-chart-alt-2'></i>
+            </div>
+            <div>
+                <div class="sl-header-title">Item Wise Stock List</div>
+                <div class="sl-header-sub">Inventory overview by item — filter by store, supplier & organization</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="sl-filter-card">
+        <span class="sl-filter-label">Filters</span>
+
+        <!-- Store -->
+        <div class="sl-filter-group">
+            <label for="id_store_name"><i class='bx bx-store-alt' style="margin-right:4px; color:var(--brand)"></i>Store</label>
+            <select id="id_store_name" name="store_name" class="sl-select" required>
+                <!-- populated via JS -->
+            </select>
+        </div>
+
+        <div class="sl-divider"></div>
+
+        <!-- Supplier -->
+        <div class="sl-filter-group">
+            <label for="id_supplier"><i class='bx bx-package' style="margin-right:4px; color:var(--brand)"></i>Supplier</label>
+            <select id="id_supplier" name="supplier" class="sl-select">
+                <!-- populated via JS -->
+            </select>
+        </div>
+
+        <div class="sl-divider"></div>
+
+        <!-- Organization -->
+        <div class="sl-filter-group">
+            <label for="id_filter_org"><i class='bx bx-buildings' style="margin-right:4px; color:var(--brand)"></i>Organization</label>
+            <select id="id_filter_org" name="filter_org" class="sl-select">
+                {% for org in org_list %}
+                <option id="{{ org.org_id }}" value="{{ org.org_id }}">{{ org.org_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="margin-left:auto; flex-shrink:0;">
+            <button id="stockReportPDF"
+                class="sl-pdf-btn stock_report"
+                data-id="">
+                <i class='bx bxs-file-pdf'></i>
+                PDF Report
+            </button>
+        </div>
+    </div>
+
+    <!-- TABLE CARD -->
+    <div class="sl-table-card">
+
+        <!-- TOOLBAR -->
+        <div class="sl-toolbar">
+            <div class="sl-entries-group">
+                <span>Show</span>
+                <select id="entriesSelect" class="sl-entries-select">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
+                <span>entries</span>
+            </div>
+
+            <div class="sl-search-wrap">
+                <i class='bx bx-search'></i>
+                <input type="text"
+                    id="tableSearch"
+                    class="sl-search"
+                    placeholder="Search items…">
+            </div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="sl-table-wrap">
+            <table id="stockTB" class="sl-table">
+                <thead>
+                    <tr>
+                        <th style="width:5%">SL</th>
+                        <th style="width:10%">Item No</th>
+                        <th style="width:25%; text-align:left">Item Name</th>
+                        <th style="width:8%">Type</th>
+                        <th style="width:8%">UoM</th>
+                        <th style="width:15%; text-align:left">Supplier</th>
+                        <th style="width:8%">P. Price</th>
+                        <th style="width:8%">S. Price</th>
+                        <th style="width:13%">Stock Qty</th>
+                    </tr>
+                </thead>
+                <tbody class="table-body-row">
+                    <!-- populated via JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="sl-table-footer">
+            <div id="tableInfo" class="sl-table-info"></div>
+            <nav>
+                <ul class="pagination" id="pagination"></ul>
+            </nav>
+        </div>
+
+    </div>
+</main>
+
+<!-- ========== SCRIPTS (logic unchanged) ========== -->
+<script>
+    let currentPage = 1;
+    let totalPages = 1;
+
+    $(document).ready(function () {
+        startLoader();
+
+        function fetchTableData() {
+            const storeId    = $('#id_store_name').val();
+            const supplierId = $('#id_supplier').val();
+            const orgId      = $('#id_filter_org').val();
+            const search     = $('#tableSearch').val();
+            const limit      = $('#entriesSelect').val();
+
+            if (!storeId) return;
+
+            $.ajax({
+                url:  "/get_item_wise_stock/",
+                type: "GET",
+                data: {
+                    store_id:    storeId,
+                    supplier_id: supplierId,
+                    org_id:      orgId,
+                    search:      search,
+                    page:        currentPage,
+                    limit:       limit
+                },
+                success: function (response) {
+                    renderTable(response.data);
+                    renderPagination(response.total_items, response.limit);
+                    updateInfo(response.total_items, response.limit);
+                    endLoader();
+                }
+            });
+        }
+
+        function renderTable(data) {
+            let tbody = $('#stockTB tbody');
+            tbody.empty();
+
+            if (!data || data.length === 0) {
+                tbody.append(`
+                    <tr>
+                        <td colspan="9" class="sl-empty">
+                            <i class='bx bx-box'></i>
+                            No stock data found.
+                        </td>
+                    </tr>
+                `);
+                return;
+            }
+
+            data.forEach((item, index) => {
+                const qty     = parseFloat(item.total_stockQty) || 0;
+                const qtyClass = qty > 0 ? 'positive' : 'zero';
+                const offsetIndex = ((currentPage - 1) * parseInt($('#entriesSelect').val())) + index + 1;
+
+                tbody.append(`
+                    <tr>
+                        <td>${offsetIndex}</td>
+                        <td><span class="item-no-pill">${item.item_no}</span></td>
+                        <td>${item.item_name}</td>
+                        <td><span class="type-tag">${item.item_type_name}</span></td>
+                        <td>${item.item_uom}</td>
+                        <td>${item.item_Supplier || '—'}</td>
+                        <td class="price-cell">${item.item_p_price}</td>
+                        <td class="price-cell">${item.item_s_price}</td>
+                        <td><span class="stock-qty ${qtyClass}">${item.total_stockQty}</span></td>
+                    </tr>
+                `);
+            });
+        }
+
+        function renderPagination(total, limit) {
+            totalPages = Math.ceil(total / limit);
+            let pagination = $("#pagination");
+            pagination.empty();
+
+            let visiblePages = 5;
+            let startPage = Math.max(currentPage - 2, 1);
+            let endPage   = startPage + visiblePages - 1;
+
+            if (endPage > totalPages) {
+                endPage   = totalPages;
+                startPage = Math.max(endPage - visiblePages + 1, 1);
+            }
+
+            pagination.append(`
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" id="firstPage">«</a>
+                </li>
+            `);
+            pagination.append(`
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" id="prevPage">‹</a>
+                </li>
+            `);
+
+            if (startPage > 1) {
+                pagination.append(`<li class="page-item disabled"><span class="page-link">…</span></li>`);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                pagination.append(`
+                    <li class="page-item ${i === currentPage ? 'active' : ''}">
+                        <a class="page-link page-number" data-page="${i}">${i}</a>
+                    </li>
+                `);
+            }
+
+            if (endPage < totalPages) {
+                pagination.append(`<li class="page-item disabled"><span class="page-link">…</span></li>`);
+            }
+
+            pagination.append(`
+                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <a class="page-link" id="nextPage">›</a>
+                </li>
+            `);
+            pagination.append(`
+                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <a class="page-link" id="lastPage">»</a>
+                </li>
+            `);
+        }
+
+        $(document).on("click", "#firstPage", function () {
+            if (currentPage !== 1) { currentPage = 1; fetchTableData(); }
+        });
+        $(document).on("click", "#lastPage", function () {
+            if (currentPage !== totalPages) { currentPage = totalPages; fetchTableData(); }
+        });
+
+        function updateInfo(total, limit) {
+            if (total === 0) {
+                $("#tableInfo").text(`Showing 0 to 0 of 0 entries`);
+                return;
+            }
+            let start = ((currentPage - 1) * limit) + 1;
+            let end   = Math.min(start + limit - 1, total);
+            $("#tableInfo").text(`Showing ${start} to ${end} of ${total} entries`);
+        }
+
+        $(document).on("click", ".page-number", function () {
+            currentPage = $(this).data("page");
+            fetchTableData();
+        });
+        $(document).on("click", "#prevPage", function () {
+            if (currentPage > 1) { currentPage--; fetchTableData(); }
+        });
+        $(document).on("click", "#nextPage", function () {
+            if (currentPage < totalPages) { currentPage++; fetchTableData(); }
+        });
+
+        $("#entriesSelect").change(function () { currentPage = 1; fetchTableData(); });
+        $("#tableSearch").keyup(function ()    { currentPage = 1; fetchTableData(); });
+        $("#id_store_name, #id_supplier, #id_filter_org").change(function () {
+            currentPage = 1; fetchTableData();
+        });
+
+        fetchTableData();
+    });
+
+    // ---- Store dropdown ----
+    $(document).ready(function () {
+        $.ajax({
+            url:      "{% url 'get_user_stores' %}",
+            type:     'GET',
+            dataType: 'json',
+            success: function (response) {
+                if (response.stores) {
+                    var select = $('#id_store_name');
+                    select.empty();
+                    select.append('<option value="1" id="1">All Store</option>');
+                    $.each(response.stores, function (index, store) {
+                        select.append($('<option>', {
+                            value: store.store_id,
+                            id:    store.store_id,
+                            text:  store.store_name
+                        }));
+                    });
+                    $('#id_store_name').trigger('change');
+                    startLoader();
+                } else {
+                    console.error('Error fetching user stores');
+                }
+            },
+            error: function (xhr, status, error) { console.error('Error:', error); }
+        });
+
+        function updateStockReportButton() {
+            const selectedStoreId = $('#id_store_name').val();
+            $('#stockReportPDF').attr('data-id', selectedStoreId);
+        }
+
+        $('#id_store_name').change(function () {
+            updateStockReportButton();
+            startLoader();
+        });
+
+        updateStockReportButton();
+
+        $(document).on('click', '.stock_report', function (e) {
+            e.preventDefault();
+            updateStockReportButton();
+            const stockId    = $('#stockReportPDF').attr('data-id');
+            var orgId        = $('#id_filter_org').val();
+            var supplierId   = $('#id_supplier').val();
+
+            if (stockId) {
+                const stockReportUrl =
+                    "{% url 'item_wise_stock_report' store_id=0 %}"
+                    .replace('0', stockId)
+                    + "?org_id="      + orgId
+                    + "&supplier_id=" + supplierId;
+                window.open(stockReportUrl, '_blank');
+            } else {
+                console.error('Stock ID is undefined');
+            }
+        });
+    });
+
+    // ---- Supplier dropdown ----
+    $(document).ready(function () {
+        $('#id_filter_org').change(function () { OrgWiseUpdateFilterOptions(); });
+        OrgWiseUpdateFilterOptions();
+
+        function OrgWiseUpdateFilterOptions() {
+            var selectedOrgId = $('#id_filter_org').val();
+            $.ajax({
+                url:    '/get_list_of_supplier/',
+                method: 'GET',
+                data:   { org_id: selectedOrgId },
+                success: function (data) {
+                    $('#id_supplier').empty();
+                    $('#id_supplier').append('<option value="1" selected>All Supplier</option>');
+                    $.each(data.supp_list, function (index, supp) {
+                        $('#id_supplier').append(
+                            '<option value="' + supp.supplier_id + '" id="' + supp.supplier_id + '">'
+                            + supp.supplier_name + '</option>'
+                        );
+                    });
+                    $('#id_supplier').trigger('change');
+                },
+                error: function (error) { console.error('Error fetching suppliers:', error); }
+            });
+        }
+    });
+
+    // ---- Loader ----
+    function startLoader() {
+        document.querySelector(".loader").classList.remove("loader-hidden");
+    }
+    function endLoader() {
+        const loader = document.querySelector(".loader");
+        loader.classList.remove("loader-hidden");
+        setTimeout(() => loader.classList.add("loader-hidden"), 500);
+    }
+</script>
+{% endblock %}

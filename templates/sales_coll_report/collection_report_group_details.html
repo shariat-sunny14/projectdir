@@ -1,0 +1,1217 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{% static 'sales_coll_report_style/css/report_group_details.css' %}">
+<link rel="stylesheet" href="{% static 'sales_coll_report_style/css/report_group_details_premium.css' %}">
+<style>
+    /* opened from Billing Summary "Details": highlight the related block + mode filter chip */
+    .cgd-focus-flash { animation: cgdFocusFlash 2.4s ease-out 1; border-radius: 14px; }
+    @keyframes cgdFocusFlash {
+        0%, 35% { box-shadow: 0 0 0 3px var(--tb-primary-400, #14a394), 0 10px 30px -10px rgba(15,118,110,.45); }
+        100% { box-shadow: 0 0 0 0 rgba(20,163,148,0); }
+    }
+    .cgd-mode-filter {
+        display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 3px 4px 3px 10px;
+        border-radius: 999px; background: var(--tb-primary-50, #effaf7); color: var(--tb-primary-700, #0b5a54);
+        font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .cgd-mode-filter button {
+        border: 0; border-radius: 999px; padding: 2px 9px; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
+        background: var(--tb-primary, #0f766e); color: #fff;
+    }
+</style>
+{% include 'after_close/ac_report_panel.html' with ac_inside='#cgdReport' %}
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<!-- loader start -->
+<div class="loader"></div>
+<!-- loader end -->
+<main>
+    <section>
+        <div class="container-fluid">
+            <!-- Main Heading -->
+            <div class="row">
+                <div class="col col-md-4 col-md-6 dashboar-head tb-head">
+                    <div class="d-sm-flex align-items-center mb-2" style="height: 2rem;">
+                        <i class='bx bx-collection req-head-icon'></i>
+                        <h1 class="h3 req-head"><span class="tb-eyebrow">Reports</span>Collections / Payment &amp; Bank Info Details<span class="tb-page-sub">Collections grouped by payment method and bank</span></h1>
+                        <!--  -->
+                        <div style="position: absolute; right: 2rem;">
+                            <!--  -->
+                            {% if billingBtn_access %}
+                            <button type="button" onClick="navigateTo('/item_pos_billing/')"
+                                class="btn item_payment_btn col-ms-3 btn-xs"
+                                style="display: flex; font-size: 0.8rem; font-weight: bolder; border-radius: 0.7rem; height: 1.7rem; padding: 0.5rem 1.3rem; flex-direction: row; flex-wrap: nowrap; align-items: center;">
+                                Billing
+                            </button>
+                            {% endif %}
+                            <!--  -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--  -->
+    <section>
+        <div class="card cgd-filter-card">
+            <div class="cgd-filter">
+                <div class="cgd-f">
+                    <label for="id_filter_org">Org</label>
+                    <select id="id_filter_org" name="filter_org" class="form-select item_inputbox store_Selectbox" aria-label="Organization">
+                        {% for org in org_list %}
+                        <option id="{{org.org_id}}" value="{{org.org_id}}">{{org.org_name}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="cgd-f">
+                    <label for="id_filter_branch">Branch</label>
+                    <select id="id_filter_branch" name="filter_branch" class="form-select item_inputbox store_Selectbox" aria-label="Branch"></select>
+                </div>
+                <div class="cgd-f cgd-f-date">
+                    <label for="start_from">From</label>
+                    <input type="text" class="form-control item_inputbox datepicker" id="start_from" name="start_from" autocomplete="off" required>
+                </div>
+                <div class="cgd-f cgd-f-date">
+                    <label for="end_from">To</label>
+                    <input type="text" class="form-control item_inputbox datepicker" id="end_from" name="end_from" autocomplete="off" required>
+                </div>
+                <div class="cgd-f cgd-f-btn">
+                    <button type="button" class="cgd-refresh-btn" id="cgdRefresh"><i class='bx bx-refresh'></i>Refresh</button>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--  -->
+    <!-- containt start -->
+    <section>
+        <div id="cgdReport">
+            <!-- print-only heading -->
+            <div class="print-only cgd-print-head">
+                <h1>Collections / Payment &amp; Bank Info Details</h1>
+                <div><span id="cgdPrintOrg">-</span> &middot; <span id="cgdPrintBranch">-</span> &middot; Period: <span id="cgdPrintRange">-</span> &middot; Printed: <span id="cgdPrintAt">-</span></div>
+            </div>
+
+            <!-- toolbar -->
+            <div class="cgd-toolbar no-print">
+                <div class="cgd-nav">
+                    <a data-go="cgdOverview"><i class='bx bx-grid-alt'></i>Overview</a>
+                    <a data-go="cgdTxns"><i class='bx bx-list-ul'></i>Transactions</a>
+                    <a data-go="cgdMobile"><i class='bx bx-mobile-alt'></i>Mobile Bank</a>
+                    <a data-go="cgdBank"><i class='bx bxs-bank'></i>Bank</a>
+                    <a data-go="cgdCash"><i class='bx bx-money'></i>Cash</a>
+                </div>
+                <div style="display:flex; align-items:center; gap:.8rem;">
+                    <span class="cgd-meta">Period: <b id="cgdRange">-</b></span>
+                    <button type="button" class="cgd-print-btn" onclick="window.print()"><i class='bx bx-printer'></i>Print</button>
+                </div>
+            </div>
+
+            <!-- ============ OVERVIEW ============ -->
+            <div class="cgd-section" id="cgdOverview">
+                <div class="cgd-kpis">
+                    <div class="cgd-kpi" style="--k:#123829;">
+                        <div class="k-label"><i class='bx bx-receipt'></i>Sub Total Collections</div>
+                        <div class="k-value num" id="kpiSubTotal">0.00</div>
+                        <div class="k-sub">Invoice collections (all modes)</div>
+                    </div>
+                    <div class="cgd-kpi" style="--k:#0f7a4f;">
+                        <div class="k-label"><i class='bx bx-money'></i>Total Net Collection</div>
+                        <div class="k-value num" id="kpiCashNet">0.00</div>
+                        <div class="k-sub">Cash, after cash in / out</div>
+                    </div>
+                    <div class="cgd-kpi" style="--k:#2563a8;">
+                        <div class="k-label"><i class='bx bxs-bank'></i>Grand Total Bank</div>
+                        <div class="k-value num" id="kpiBank">0.00</div>
+                        <div class="k-sub">After bank payments &amp; refunds</div>
+                    </div>
+                    <div class="cgd-kpi" style="--k:#c2387a;">
+                        <div class="k-label"><i class='bx bx-mobile-alt'></i>Grand Total Mobile Bank</div>
+                        <div class="k-value num" id="kpiMobile">0.00</div>
+                        <div class="k-sub">After MB payments &amp; refunds</div>
+                    </div>
+                    <div class="cgd-kpi gold" style="--k:#a6791f;">
+                        <div class="k-label"><i class='bx bx-wallet'></i>Total Cash on Hands</div>
+                        <div class="k-value num" id="kpiCashHand">0.00</div>
+                        <div class="k-sub" id="kpiCashHandSub">Opening cash + remaining collection</div>
+                    </div>
+                    <div class="cgd-kpi" style="--k:#5b6b63;">
+                        <div class="k-label"><i class='bx bx-lock-alt'></i>Day Close Status</div>
+                        <div class="k-value" style="font-size:.95rem; margin-top:.45rem;" id="kpiDayStatus"><span class="cgd-badge muted">-</span></div>
+                        <div class="k-sub">Short / Over: <span class="num" id="kpiShortOver">-</span></div>
+                    </div>
+                </div>
+
+                <div class="cgd-mix">
+                    <div class="cgd-mix-head"><span>Collection mix (by payment mode)</span><span class="num" id="mixTotal"></span></div>
+                    <div class="cgd-mix-bar" id="mixBar"></div>
+                    <div class="cgd-mix-legend" id="mixLegend"></div>
+                </div>
+
+                <div class="cgd-card" style="margin-top:.65rem;">
+                    <div class="cgd-section-title" style="padding:.7rem .8rem 0;">
+                        <h2><i class='bx bx-git-compare'></i>Cash vs Bank vs Mobile Bank</h2>
+                        <span>Same item, side by side. Green (+) came in, red (-) went out.</span>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="cgd-cmp" id="cgdCmp">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th><span class="dot" style="background:#0f7a4f"></span>Cash</th>
+                                    <th><span class="dot" style="background:#2563a8"></span>Bank</th>
+                                    <th><span class="dot" style="background:#c2387a"></span>Mobile Bank</th>
+                                    <th>All Modes</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="cgd-foot">Cash-only items (other expense, carrying, local purchase &amp; return, manual return, sub-branch money) are listed in the Cash section below and are already inside the cash Net figure. "All Modes" is simply Cash + Bank + Mobile Bank of that row.</div>
+                </div>
+            </div>
+
+            <!-- ============ TRANSACTIONS ============ -->
+            <div class="cgd-section allow-break" id="cgdTxns">
+                <div class="cgd-section-title">
+                    <h2><i class='bx bx-list-ul'></i>Transactions</h2>
+                    <span>Left: money collected against invoices. Right: payments &amp; other entries. Click a header to open / close.</span>
+                </div>
+                <div class="cgd-txn-grid">
+                    <!-- LEFT : collections -->
+                    <div class="cgd-tcard allow-break" id="tc_coll">
+                        <div class="cgd-thead" data-toggle="tc_coll">
+                            <div class="t-title"><i class='bx bx-receipt t-ic in'></i>Collection Details &amp; Bank Info</div>
+                            <div class="t-right"><span class="t-count" data-count>0 entries</span><span class="t-total in num" data-total>0.00</span><i class='bx bx-chevron-down t-chev'></i></div>
+                        </div>
+                        <div class="cgd-tbody" style="max-height: 1100px;">
+                            <table id="collGroupTB" class="cgd-tbl">
+                                <thead>
+                                    <tr>
+                                        <th>Inv. No</th>
+                                        <th>Customer</th>
+                                        <th class="c">Pay Date</th>
+                                        <th>Collected Via (Mode &middot; Bank)</th>
+                                        <th>Refund Via (Mode &middot; Bank)</th>
+                                        <th class="r">Net Coll.</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                                <tfoot></tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT : payments -->
+                    <div class="cgd-stack">
+                        <div class="cgd-tcard" id="tc_supp">
+                            <div class="cgd-thead" data-toggle="tc_supp">
+                                <div class="t-title"><i class='bx bx-store t-ic'></i>Supplier / Party Payment</div>
+                                <div class="t-right"><span class="t-count" data-count>0 entries</span><span class="t-total out num" data-total>0.00</span><i class='bx bx-chevron-down t-chev'></i></div>
+                            </div>
+                            <div class="cgd-tbody">
+                                <table id="supplierGroupTB" class="cgd-tbl">
+                                    <thead><tr><th>Pay ID</th><th>Supplier / Party</th><th>Phone</th><th class="c">Created</th><th>Bank</th><th>Desc.</th><th class="r">Pay Amt</th></tr></thead>
+                                    <tbody></tbody><tfoot></tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="cgd-tcard" id="tc_reg">
+                            <div class="cgd-thead" data-toggle="tc_reg">
+                                <div class="t-title"><i class='bx bx-id-card t-ic'></i>Registration Local Client Payment</div>
+                                <div class="t-right"><span class="t-count" data-count>0 entries</span><span class="t-total out num" data-total>0.00</span><i class='bx bx-chevron-down t-chev'></i></div>
+                            </div>
+                            <div class="cgd-tbody">
+                                <table id="regClientGroupTB" class="cgd-tbl">
+                                    <thead><tr><th>Pay ID</th><th>Client Name</th><th>Phone</th><th class="c">Created</th><th>Bank</th><th>Desc.</th><th class="r">Pay Amt</th></tr></thead>
+                                    <tbody></tbody><tfoot></tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="cgd-tcard" id="tc_exp">
+                            <div class="cgd-thead" data-toggle="tc_exp">
+                                <div class="t-title"><i class='bx bx-cart-alt t-ic'></i>Other Expense Payment</div>
+                                <div class="t-right"><span class="t-count" data-count>0 entries</span><span class="t-total out num" data-total>0.00</span><i class='bx bx-chevron-down t-chev'></i></div>
+                            </div>
+                            <div class="cgd-tbody">
+                                <table id="otherExpGroupTB" class="cgd-tbl">
+                                    <thead><tr><th>Exps Id</th><th class="c">Exps Date</th><th>Exps Type</th><th>Exps Reason</th><th class="c">Pay Mode</th><th class="r">Exps Amt.</th></tr></thead>
+                                    <tbody></tbody><tfoot></tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="cgd-tcard" id="tc_carry">
+                            <div class="cgd-thead" data-toggle="tc_carry">
+                                <div class="t-title"><i class='bx bxs-truck t-ic'></i>Carrying / Lifting Cost Payment</div>
+                                <div class="t-right"><span class="t-count" data-count>0 entries</span><span class="t-total out num" data-total>0.00</span><i class='bx bx-chevron-down t-chev'></i></div>
+                            </div>
+                            <div class="cgd-tbody">
+                                <table id="carringCostGroupTB" class="cgd-tbl">
+                                    <thead><tr><th>Pay Id</th><th class="c">Created</th><th class="c">Bill Date</th><th>Carrier Name</th><th>Mobile</th><th>Descriptions</th><th class="r">Pay Amt.</th></tr></thead>
+                                    <tbody></tbody><tfoot></tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="cgd-tcard" id="tc_woinv">
+                            <div class="cgd-thead" data-toggle="tc_woinv">
+                                <div class="t-title"><i class='bx bx-download t-ic in'></i>Without Invoice Collection</div>
+                                <div class="t-right"><span class="t-count" data-count>0 entries</span><span class="t-total in num" data-total>0.00</span><i class='bx bx-chevron-down t-chev'></i></div>
+                            </div>
+                            <div class="cgd-tbody">
+                                <table id="withoutInvCollGroupTB" class="cgd-tbl">
+                                    <thead><tr><th>WO Coll Id</th><th class="c">Coll Date</th><th>Name</th><th>Mobile</th><th>Descriptions</th><th>Bank Name</th><th class="r">Coll. Amt.</th></tr></thead>
+                                    <tbody></tbody><tfoot></tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="cgd-tcard" id="tc_salary">
+                            <div class="cgd-thead" data-toggle="tc_salary">
+                                <div class="t-title"><i class='bx bx-user-check t-ic'></i>Salary</div>
+                                <div class="t-right"><span class="t-count" data-count>0 entries</span><span class="t-total out num" data-total>0.00</span><i class='bx bx-chevron-down t-chev'></i></div>
+                            </div>
+                            <div class="cgd-tbody">
+                                <table id="salaryDisTB" class="cgd-tbl">
+                                    <thead><tr><th>ID</th><th class="c">Date</th><th>Name</th><th class="c">Year</th><th class="c">Month</th><th>Type</th><th>Pay Mode</th><th class="r">Amt.</th></tr></thead>
+                                    <tbody></tbody><tfoot></tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="cgd-tcard" id="tc_loan">
+                            <div class="cgd-thead" data-toggle="tc_loan">
+                                <div class="t-title"><i class='bx bx-transfer t-ic'></i>Loan</div>
+                                <div class="t-right"><span class="t-count" data-count>0 entries</span><span class="t-total out num" data-total>0.00</span><i class='bx bx-chevron-down t-chev'></i></div>
+                            </div>
+                            <div class="cgd-tbody">
+                                <table id="loanDisTB" class="cgd-tbl">
+                                    <thead><tr><th>ID</th><th class="c">Date</th><th>Name</th><th>Type</th><th>Pay Mode</th><th class="r">Amt.</th></tr></thead>
+                                    <tbody></tbody><tfoot></tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ MOBILE BANK ============ -->
+            <div class="cgd-section" id="cgdMobile"></div>
+            <!-- ============ BANK ============ -->
+            <div class="cgd-section" id="cgdBank"></div>
+            <!-- ============ CASH ============ -->
+            <div class="cgd-section" id="cgdCash"></div>
+        </div>
+
+        <!-- details modal (invoice / any transaction row) -->
+        <div class="cgd-modal" id="cgdModal" aria-hidden="true">
+            <div class="cgd-modal-card" id="cgdModalCard"></div>
+        </div>
+    </section>
+    <!-- containt end  -->
+    <script>
+        $(document).ready(function() {
+            // ------------------------------------------------------------------
+            // Display helpers (formatting only - every figure comes from the API)
+            // ------------------------------------------------------------------
+            function toNum(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+            function fmt(v) {
+                return toNum(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            function esc(v) {
+                if (v === null || v === undefined) return '';
+                return String(v).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+            function txt(v) { var s = esc(v); return (s === '' || s === 'null' || s === 'undefined') ? '<span class="muted">-</span>' : s; }
+            // amount span with zero / negative styling
+            function amt(v, extra) {
+                var n = toNum(v), cls = 'num' + (extra ? ' ' + extra : '');
+                if (n === 0) cls += ' is-zero';
+                else if (n < 0) cls += ' is-neg';
+                return '<span class="' + cls + '">' + fmt(n) + '</span>';
+            }
+            function round2(n) { return Math.round(n * 100) / 100; }
+            function sum(arr) { return round2(arr.reduce(function (a, b) { return a + toNum(b); }, 0)); }
+
+            // collapsible transaction cards
+            $(document).on('click', '.cgd-thead[data-toggle]', function () {
+                $('#' + $(this).data('toggle')).toggleClass('collapsed');
+            });
+            $(document).on('click', '.cgd-nav a[data-go]', function () {
+                var el = document.getElementById($(this).data('go'));
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+
+            // header of a transaction card: count, total, empty state
+            function setCard(id, count, total) {
+                var $c = $('#' + id);
+                $c.find('[data-count]').text(count + (count === 1 ? ' entry' : ' entries'));
+                var $t = $c.find('[data-total]');
+                $t.text(fmt(total)).toggleClass('is-zero', toNum(total) === 0);
+                $c.toggleClass('empty', count === 0).toggleClass('collapsed', count === 0);
+            }
+            function emptyBody(tbody, cols) {
+                tbody.closest('table').find('tfoot').empty();
+                tbody.html('<tr><td colspan="' + cols + '" class="cgd-empty"><i class="bx bx-info-circle"></i>No data found</td></tr>');
+            }
+            function footRow(tbody, cols, label, total) {
+                tbody.closest('table').find('tfoot').html(
+                    '<tr><td colspan="' + (cols - 1) + '" style="text-align:right;">' + label + '</td><td class="amt num">' + fmt(total) + '</td></tr>');
+            }
+
+            // row store: every transaction row can be opened in the details modal
+            var rowStore = {}, rowSeq = 0;
+            function keep(kind, item) { var k = 'r' + (++rowSeq); rowStore[k] = { kind: kind, item: item }; return k; }
+            function trOpen(kind, item) { return '<tr class="clickable" data-k="' + keep(kind, item) + '" title="Click to see details">'; }
+
+            // ------------------------------------------------------------------
+            // LEFT: Collections table
+            // ------------------------------------------------------------------
+            var payModeMap = { 1: 'Cash', 2: 'Cheque', 3: 'Debit Card', 4: 'Credit Card', 5: 'Bkash', 6: 'Nagad', 7: 'Upay', 8: 'UCash', 9: 'Bank Deposit' };
+            function modeClass(m) {
+                m = parseInt(m, 10);
+                if (m === 1) return 'cash';
+                if ([2, 3, 4, 9].indexOf(m) > -1) return 'bank';
+                if ([5, 6, 7, 8].indexOf(m) > -1) return 'mobile';
+                return '';
+            }
+            // mode + bank of the same position shown together: "1. Bank Deposit · DBBL"
+            function modeList(modes, banks, isRefund) {
+                modes = modes || []; banks = banks || [];
+                if (!modes.length) return '<span class="muted">-</span>';
+                return '<div class="pm-list">' + modes.map(function (mode, i) {
+                    var b = banks[i];
+                    var bank = (b && String(b).trim() !== '') ? ' <span class="pm-sub">&middot; ' + esc(b) + '</span>' : '';
+                    return '<div><span class="pm ' + (isRefund ? 'ref' : modeClass(mode)) + '">' + (i + 1) + '. ' + esc(payModeMap[mode] || mode) + '</span>' + bank + '</div>';
+                }).join('') + '</div>';
+            }
+
+            function updateTable(data) {
+                var tbody = $('#collGroupTB tbody');
+                tbody.empty();
+                var rows = data.combined_data || [];
+                if (!rows.length) {
+                    emptyBody(tbody, 6);
+                } else {
+                    $.each(rows, function (index, item) {
+                        tbody.append('<tr data-modes="' + esc((item.coll_pay_modes || []).join(',')) + '">' +
+                            '<td><a class="inv-no inv-link" data-inv="' + esc(item.inv_id) + '" title="Click to see bill details">' + esc(item.inv_no || item.inv_id) + '</a></td>' +
+                            '<td>' + txt(item.customer_name) + '</td>' +
+                            '<td class="c">' + txt(item.pay_date) + '</td>' +
+                            '<td>' + modeList(item.coll_pay_modes, item.coll_bank_name_dts, false) + '</td>' +
+                            '<td>' + modeList(item.ref_pay_modes, item.ref_bank_name_dts, true) + '</td>' +
+                            '<td class="amt">' + amt(item.total_net_collection) + '</td>' +
+                            '</tr>');
+                    });
+                    footRow(tbody, 6, 'Sub Total Collections:', data.grand_total_net_collection);
+                }
+                setCard('tc_coll', rows.length, data.grand_total_net_collection);
+                $('#tc_coll').removeClass('collapsed');
+                applyModeFilter();
+            }
+
+            // ------------------------------------------------------------------
+            // Opened from Billing Summary "Details": ?org_id&branch_id&start_from&end_from&focus&mode
+            // ------------------------------------------------------------------
+            var cgdParams = new URLSearchParams(window.location.search);
+            var cgdMode = cgdParams.get('mode') || '';      // pay mode id(s), e.g. "5" or "2,3"
+            var cgdFocus = cgdParams.get('focus') || '';    // element id to scroll to
+            function applyModeFilter() {
+                var $tc = $('#tc_coll');
+                $tc.find('.cgd-mode-filter').remove();
+                var $rows = $('#collGroupTB tbody tr[data-modes]');
+                if (!cgdMode) { $rows.show(); return; }
+                var want = cgdMode.split(',');
+                var shown = 0;
+                $rows.each(function () {
+                    var have = String($(this).data('modes') || '').split(',');
+                    var ok = want.some(function (m) { return have.indexOf(m) > -1; });
+                    $(this).toggle(ok);
+                    if (ok) shown++;
+                });
+                var label = want.map(function (m) { return payModeMap[m] || m; }).join(', ');
+                $tc.find('.t-title').append('<span class="cgd-mode-filter">' + esc(label) + ' only &middot; ' + shown + ' <button type="button" id="cgdModeClear">Show all</button></span>');
+            }
+            $(document).on('click', '#cgdModeClear', function (e) {
+                e.stopPropagation();
+                cgdMode = '';
+                applyModeFilter();
+            });
+            if (cgdParams.get('start_from')) $('#start_from').val(cgdParams.get('start_from'));
+            if (cgdParams.get('end_from')) $('#end_from').val(cgdParams.get('end_from'));
+            if (cgdParams.get('org_id') && $('#id_filter_org option[value="' + cgdParams.get('org_id') + '"]').length) {
+                $('#id_filter_org').val(cgdParams.get('org_id'));
+            }
+            if (cgdFocus) {
+                // once the first round of data has loaded, open + scroll to the related block
+                var cgdFocusDone = false;
+                $(document).on('ajaxStop', function () {
+                    if (cgdFocusDone || !$('#collGroupTB tbody tr').length) return;
+                    cgdFocusDone = true;
+                    var el = document.getElementById(cgdFocus);
+                    if (!el) return;
+                    $(el).removeClass('collapsed');
+                    setTimeout(function () {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        $(el).removeClass('cgd-focus-flash');
+                        void el.offsetWidth;
+                        $(el).addClass('cgd-focus-flash');
+                    }, 150);
+                });
+            }
+
+            // ------------------------------------------------------------------
+            // Summary: overview + Mobile Bank / Bank / Cash flow cards
+            // ------------------------------------------------------------------
+            function sideRows(rows) {
+                return rows.map(function (r) {
+                    var chips = r.chips ? '<div class="cgd-chips">' + r.chips.map(function (c) {
+                        return '<span>' + c[0] + '<b>' + fmt(c[1]) + '</b></span>';
+                    }).join('') + '</div>' : '';
+                    return '<div class="cgd-row' + (toNum(r.v) === 0 ? ' zero' : '') + '">' +
+                        '<div class="r-l"><b>' + r.l + '</b>' + (r.s ? '<small>' + r.s + '</small>' : '') + chips + '</div>' +
+                        amt(r.v) + '</div>';
+                }).join('');
+            }
+            function side(kind, title, rows, totalLabel) {
+                var total = sum(rows.map(function (r) { return r.v; }));
+                return { total: total, html:
+                    '<div class="cgd-side ' + kind + '">' +
+                    '<div class="cgd-side-head">' + title + '</div>' +
+                    '<div class="cgd-side-rows">' + sideRows(rows) + '</div>' +
+                    '<div class="cgd-side-total"><span>' + totalLabel + '</span>' + amt(total) + '</div>' +
+                    '</div>' };
+            }
+            function eqBox(cls, label, v, chips) {
+                var ch = chips ? '<div class="cgd-chips chips">' + chips.map(function (c) { return '<span>' + c[0] + '<b>' + fmt(c[1]) + '</b></span>'; }).join('') + '</div>' : '';
+                return '<div class="eq-box ' + cls + '"><small>' + label + '</small>' + amt(v) + ch + '</div>';
+            }
+            function op(s) { return '<div class="op">' + s + '</div>'; }
+            function flowHead(icon, color, title, sub, grandLabel, grandVal) {
+                return '<div class="cgd-flow-head">' +
+                    '<div class="f-title"><span class="f-ic" style="--fc:' + color + '"><i class="bx ' + icon + '"></i></span><div><h3>' + title + '</h3><small>' + sub + '</small></div></div>' +
+                    '<div class="f-grand"><small>' + grandLabel + '</small>' + amt(grandVal) + '</div></div>';
+            }
+
+            function renderMobile(d) {
+                var inn = side('in', '(+) Came in', [
+                    { l: 'Mobile Bank Collection', s: 'From invoices', v: d.mobile_bank_coll,
+                      chips: [['Bkash', d.grand_bkash_coll_amt], ['Nagad', d.grand_nagad_coll_amt], ['Upay', d.grand_upay_coll_amt], ['UCash', d.grand_ucash_coll_amt]] },
+                    { l: 'Without Invoice Collection', s: 'Mobile Bank', v: d.grand_woinvcoll_mb_amt },
+                    { l: 'Loan Repayment Amount', s: 'Mobile Bank (+)', v: d.loan_repay_mobile_banking }
+                ], 'Total IN');
+                var out = side('out', '(-) Went out', [
+                    { l: 'Registration Local Client Payment', s: 'Mobile Bank (-)', v: d.grand_regclipay_mb_amt },
+                    { l: 'Supplier / Party Payment', s: 'Mobile Bank (-)', v: d.grand_suppclipay_mb_amt },
+                    { l: 'Other Expense', s: 'Mobile Bank (-)', v: d.other_exp_mb_amt || 0 },
+                    { l: 'Salary Pay Amount', s: 'Mobile Bank (-)', v: d.salary_mobile_banking },
+                    { l: 'Loan Disbursement Amount', s: 'Mobile Bank (-)', v: d.loan_mobile_banking }
+                ], 'Total OUT');
+                $('#cgdMobile').html('<div class="cgd-flow">' +
+                    flowHead('bx-mobile-alt', '#c2387a', 'Mobile Bank Descriptions', 'Bkash, Nagad, Upay, UCash', 'Grand Total Mobile Bank Collections', d.grand_mobile_bank_coll) +
+                    '<div class="cgd-flow-body">' + inn.html + out.html + '</div>' +
+                    '<div class="cgd-eq">' +
+                        eqBox('in', 'Total IN', inn.total) + op('&minus;') +
+                        eqBox('out', 'Total OUT', out.total) + op('=') +
+                        eqBox('net', 'Net Mobile Bank Collection', d.net_mobile_bank_coll) + op('&minus;') +
+                        eqBox('out', 'Total Mobile Bank Refund', d.total_mobile_bank_refund,
+                            [['Bkash', d.grand_bkash_ref_amt], ['Nagad', d.grand_nagad_ref_amt], ['Upay', d.grand_upay_ref_amt], ['UCash', d.grand_ucash_ref_amt]]) + op('=') +
+                        eqBox('grand', 'Grand Total Mobile Bank Collections', d.grand_mobile_bank_coll) +
+                    '</div></div>');
+            }
+
+            function renderBank(d) {
+                var inn = side('in', '(+) Came in', [
+                    { l: 'Bank Collections', s: 'From invoices', v: d.total_bank_coll_amt,
+                      chips: [['Cheque', d.grand_cheque_coll_amt], ['Debit Card', d.grand_debit_card_coll_amt], ['Credit Card', d.grand_credit_card_coll_amt], ['Bank Deposit', d.grand_bank_deposit_coll_amt]] },
+                    { l: 'Without Invoice Collection', s: 'Bank', v: d.grand_woinvcoll_b_amt },
+                    { l: 'Loan Repayment Amount', s: 'Bank (+)', v: d.loan_repay_bank }
+                ], 'Total IN');
+                var out = side('out', '(-) Went out', [
+                    { l: 'Registration Local Client Payment', s: 'Bank (-)', v: d.grand_regclipay_b_amt },
+                    { l: 'Supplier / Party Payment', s: 'Bank (-)', v: d.grand_suppclipay_b_amt },
+                    { l: 'Other Expense', s: 'Bank (-)', v: d.other_exp_b_amt || 0 },
+                    { l: 'Salary Payment Amount', s: 'Bank (-)', v: d.salary_bank },
+                    { l: 'Loan Disbursement Amount', s: 'Bank (-)', v: d.loan_bank }
+                ], 'Total OUT');
+                $('#cgdBank').html('<div class="cgd-flow">' +
+                    flowHead('bxs-bank', '#2563a8', 'Bank Descriptions', 'Cheque, Debit Card, Credit Card, Bank Deposit', 'Grand Total Bank Collections', d.grand_total_bank_coll) +
+                    '<div class="cgd-flow-body">' + inn.html + out.html + '</div>' +
+                    '<div class="cgd-eq">' +
+                        eqBox('in', 'Total IN', inn.total) + op('&minus;') +
+                        eqBox('out', 'Total OUT', out.total) + op('=') +
+                        eqBox('net', 'Net Bank Collections', d.net_bank_coll_amt) + op('&minus;') +
+                        eqBox('out', 'Total Bank Refunds', d.total_bank_refund_amt,
+                            [['Cheque', d.grand_cheque_ref_amt], ['Debit', d.grand_debit_card_ref_amt], ['Credit', d.grand_credit_card_ref_amt], ['Deposit', d.grand_bank_deposit_ref_amt]]) + op('=') +
+                        eqBox('grand', 'Grand Total Bank Collections', d.grand_total_bank_coll) +
+                    '</div></div>');
+            }
+
+            function renderCash(d) {
+                var prev = d.prev_closing_cash ?? 0, extra = d.extra_opening_cash ?? 0, opening = d.opening_cash ?? 0;
+                var inn = side('in', '(+) Cash came in', [
+                    { l: 'Net Sub Total Collections (Cash)', s: 'Cash collected against invoices, net of cash refunds', v: d.net_sub_total_coll_cash },
+                    { l: 'Local Purchase Return On Cash', s: '(+)', v: d.grand_ret_total_amt },
+                    { l: 'Without Invoice Collection (Cash)', s: '(+)', v: d.grand_woinvcoll_amt },
+                    { l: 'Loan Repayment Amount (Cash)', s: '(+)', v: d.loan_repay_cash },
+                    { l: 'Daily collection received from Sub Branch', s: '(+)', v: d.dep_rec_sub_branch }
+                ], 'Total IN');
+                var out = side('out', '(-) Cash went out', [
+                    { l: 'Other Expense (Cash)', s: '(-)', v: d.total_other_exp_amt },
+                    { l: 'Carrying / Lifting Cost', s: '(-)', v: d.grand_carrying_pay_amt },
+                    { l: 'Total Local Purchase On Cash', s: '(-)', v: d.grand_total_amt },
+                    { l: 'Total Manual Return Received', s: '(-)', v: d.grand_mrr_total_amt },
+                    { l: 'Registration Local Client Payment (Cash)', s: '(-)', v: d.grand_regclipay_amt },
+                    { l: 'Supplier / Party Payment (Cash)', s: '(-)', v: d.grand_suppclipay_amt },
+                    { l: 'Salary Pay Amount (Cash)', s: '(-)', v: d.salary_cash },
+                    { l: 'Loan Disbursement Amount (Cash)', s: '(-)', v: d.loan_cash }
+                ], 'Total OUT');
+
+                var status = d.day_status || '-';
+                var counted = (d.counted_closing_cash === null || d.counted_closing_cash === undefined) ? '-' : d.counted_closing_cash;
+                var so = (d.short_over === null || d.short_over === undefined) ? '-' : d.short_over;
+                var soHtml = (so === '-') ? '<span class="num is-zero">-</span>'
+                    : '<span class="num ' + (toNum(so) < 0 ? 'so-neg' : (toNum(so) > 0 ? 'so-pos' : 'is-zero')) + '">' + fmt(so) + '</span>';
+                var countedHtml = (counted === '-') ? '<span class="num is-zero">-</span>' : amt(counted);
+
+                $('#cgdCash').html('<div class="cgd-flow">' +
+                    flowHead('bx-money', '#0f7a4f', 'Cash Collection Descriptions', 'Opening, cash in / out, deposits and cash on hand', 'Total Cash on Hands', d.total_cash_on_hand) +
+                    '<div class="cgd-subhead" style="padding-top:.8rem;">1. Opening cash</div>' +
+                    '<div class="cgd-eq">' +
+                        eqBox('', 'Previous Day Closing Cash', prev) + op('+') +
+                        eqBox('in', 'Extra Opening Cash (+)', extra) + op('=') +
+                        eqBox('net', 'Opening Cash', opening) +
+                    '</div>' +
+                    '<div class="cgd-subhead">2. Cash in / out for the period</div>' +
+                    '<div class="cgd-flow-body" style="padding-top:0;">' + inn.html + out.html + '</div>' +
+                    '<div class="cgd-eq">' +
+                        eqBox('in', 'Total IN', inn.total) + op('&minus;') +
+                        eqBox('out', 'Total OUT', out.total) + op('=') +
+                        eqBox('net', 'Total Net Collection', d.grand_total_collection) +
+                    '</div>' +
+                    '<div class="cgd-subhead">3. Deposits &amp; remaining</div>' +
+                    '<div class="cgd-eq">' +
+                        eqBox('net', 'Total Net Collection', d.grand_total_collection) + op('&minus;') +
+                        eqBox('out', 'Deposit to Main Branch (-)', d.deposit_main_branch) + op('&minus;') +
+                        eqBox('out', 'Daily Collection Bank Deposit (-)', d.total_daily_deposit) + op('&minus;') +
+                        eqBox('out', 'Cash Transfer Shop to Home (-)', d.home_transfer || 0) + op('=') +
+                        eqBox('net', 'Remaining Collection', d.total_remaining_collection) +
+                    '</div>' +
+                    cashOnHandBlock(d, opening) +
+                    '<div class="cgd-subhead">5. Day close</div>' +
+                    '<div class="cgd-dayclose">' +
+                        '<div class="cgd-mini"><small>Day Close Status</small><div style="margin-top:.2rem;">' + statusBadge(status) + '</div></div>' +
+                        '<div class="cgd-mini"><small>Counted Closing Cash (Day Close)</small>' + countedHtml + '</div>' +
+                        '<div class="cgd-mini hl"><small>Short (-) / Over (+)</small>' + soHtml + '</div>' +
+                    '</div>' +
+                    '</div>');
+                return { status: status, soHtml: soHtml };
+            }
+            // Cash on hand: one day = opening + remaining; date range = position of the last date only
+            function cashOnHandBlock(d, opening) {
+                if (d.is_range) {
+                    return '<div class="cgd-subhead">4. Cash on hand (as of last date: ' + esc(d.cash_on_hand_date || '') + ')</div>' +
+                        '<div class="cgd-eq">' +
+                            eqBox('net', 'Opening Cash of ' + esc(d.cash_on_hand_date || 'last date'), d.last_day_opening_cash) + op('+') +
+                            eqBox('net', 'Cash in - out of ' + esc(d.cash_on_hand_date || 'last date'), d.last_day_remaining) + op('=') +
+                            eqBox('grand', 'Total Cash on Hands', d.total_cash_on_hand) +
+                        '</div>' +
+                        '<div class="cgd-m-note" style="padding:0 1rem .8rem; font-size:.7rem; color:#5b6b63;">Date range selected, so cash on hand shows the drawer on the last date only. Totals above (steps 2 and 3) are for the whole range.</div>';
+                }
+                return '<div class="cgd-subhead">4. Cash on hand</div>' +
+                    '<div class="cgd-eq">' +
+                        eqBox('net', 'Opening Cash', opening) + op('+') +
+                        eqBox('net', 'Remaining Collection', d.total_remaining_collection) + op('=') +
+                        eqBox('grand', 'Total Cash on Hands', d.total_cash_on_hand) +
+                    '</div>';
+            }
+            function statusBadge(s) {
+                var cls = 'muted', ic = 'bx-time-five';
+                if (/^closed/i.test(s)) { cls = 'ok'; ic = 'bx-check-circle'; }
+                else if (/open/i.test(s)) { cls = 'warn'; ic = 'bx-lock-open-alt'; }
+                return '<span class="cgd-badge ' + cls + '"><i class="bx ' + ic + '"></i>' + esc(s) + '</span>';
+            }
+
+            function renderCompare(d) {
+                var tb = $('#cgdCmp tbody'), html = '';
+                function row(cls, label, sign, c, b, m, allMode) {
+                    var allCell = allMode === false ? '<td class="all"><span class="na">-</span></td>' : '<td class="all">' + amt(sum([c, b, m])) + '</td>';
+                    function cell(v) { return v === null ? '<td><span class="na">n/a</span></td>' : '<td>' + amt(v) + '</td>'; }
+                    var sg = sign ? '<span class="sgn ' + (sign === '+' ? 'in' : (sign === '-' ? 'out' : 'eq')) + '">' + (sign === '-' ? '&minus;' : sign) + '</span>' : '';
+                    html += '<tr class="' + cls + '"><td>' + sg + label + '</td>' + cell(c) + cell(b) + cell(m) + allCell + '</tr>';
+                }
+                row('sub', 'Collections (from invoices)', '', d.net_sub_total_coll_cash, d.total_bank_coll_amt, d.mobile_bank_coll, false);
+                row('in', 'Without Invoice Collection', '+', d.grand_woinvcoll_amt, d.grand_woinvcoll_b_amt, d.grand_woinvcoll_mb_amt);
+                row('in', 'Loan Repayment', '+', d.loan_repay_cash, d.loan_repay_bank, d.loan_repay_mobile_banking);
+                row('out', 'Registration Local Client Payment', '-', d.grand_regclipay_amt, d.grand_regclipay_b_amt, d.grand_regclipay_mb_amt);
+                row('out', 'Supplier / Party Payment', '-', d.grand_suppclipay_amt, d.grand_suppclipay_b_amt, d.grand_suppclipay_mb_amt);
+                row('out', 'Other Expense', '-', d.total_other_exp_amt, d.other_exp_b_amt || 0, d.other_exp_mb_amt || 0);
+                row('out', 'Salary Payment', '-', d.salary_cash, d.salary_bank, d.salary_mobile_banking);
+                row('out', 'Loan Disbursement', '-', d.loan_cash, d.loan_bank, d.loan_mobile_banking);
+                row('sub', 'Net Collection', '=', d.grand_total_collection, d.net_bank_coll_amt, d.net_mobile_bank_coll, false);
+                row('out', 'Refunds', '-', null, d.total_bank_refund_amt, d.total_mobile_bank_refund, false);
+                row('grand', 'Grand Total', '=', d.grand_total_collection, d.grand_total_bank_coll, d.grand_mobile_bank_coll, true);
+                tb.html(html);
+            }
+
+            function renderMix(d) {
+                var parts = [
+                    ['Cash', toNum(d.net_sub_total_coll_cash), '#0f7a4f'],
+                    ['Bank', toNum(d.total_bank_coll_amt), '#2563a8'],
+                    ['Mobile Bank', toNum(d.mobile_bank_coll), '#c2387a']
+                ];
+                var pos = parts.map(function (p) { return Math.max(p[1], 0); });
+                var tot = pos.reduce(function (a, b) { return a + b; }, 0);
+                $('#mixBar').html(tot > 0 ? parts.map(function (p, i) {
+                    return '<span title="' + p[0] + ': ' + fmt(p[1]) + '" style="width:' + (pos[i] / tot * 100) + '%; background:' + p[2] + ';"></span>';
+                }).join('') : '');
+                $('#mixLegend').html(parts.map(function (p, i) {
+                    var pct = tot > 0 ? Math.round(pos[i] / tot * 1000) / 10 : 0;
+                    return '<span><i style="background:' + p[2] + '"></i>' + p[0] + ' <b class="num">' + fmt(p[1]) + '</b> (' + pct + '%)</span>';
+                }).join(''));
+            }
+
+            function setKpi(id, v) {
+                $('#' + id).text(fmt(v)).toggleClass('is-zero', toNum(v) === 0).toggleClass('is-neg', toNum(v) < 0);
+            }
+
+            function updateSummaryTable(data) {
+                setKpi('kpiSubTotal', data.grand_total_net_collection);
+                setKpi('kpiCashNet', data.grand_total_collection);
+                setKpi('kpiBank', data.grand_total_bank_coll);
+                setKpi('kpiMobile', data.grand_mobile_bank_coll);
+                setKpi('kpiCashHand', data.total_cash_on_hand);
+                $('#kpiCashHandSub').text(data.is_range ? ('As of last date: ' + (data.cash_on_hand_date || '')) : 'Opening cash + remaining collection');
+                renderMix(data);
+                renderCompare(data);
+                renderMobile(data);
+                renderBank(data);
+                var c = renderCash(data);
+                $('#kpiDayStatus').html(statusBadge(c.status));
+                $('#kpiShortOver').html(c.soHtml);
+
+                var range = (data.start_from || $('#start_from').val()) + ' to ' + (data.end_from || $('#end_from').val());
+                $('#cgdRange, #cgdPrintRange').text(range);
+                $('#cgdPrintOrg').text(data.org_name || $('#id_filter_org option:selected').text().trim());
+                $('#cgdPrintBranch').text(data.branch_name || $('#id_filter_branch option:selected').text().trim());
+            }
+
+            // Function to make AJAX request and update table
+            function fetchDataAndPopulateTable(startFrom, endFrom, filterOrg, filterBranch) {
+                $.ajax({
+                    url: '/get_group_coll_supplier_data/',
+                    type: 'POST',
+                    dataType: 'json',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    data: {
+                        start_from: startFrom,
+                        end_from: endFrom,
+                        org_id: filterOrg,
+                        branch_id: filterBranch,
+                    },
+                    success: function(response) {
+                        updateTable(response);
+                        updateSummaryTable(response);
+                    },
+                    error: function(xhr, status, error) {
+                        console.error(xhr.responseText);
+                    }
+                });
+            }
+
+            // ---------------- Supplier / Party payment ----------------
+            function loadSupplierPayments() {
+                var start_from = $('#start_from').val();
+                var end_from   = $('#end_from').val();
+                var org_id     = $('#id_filter_org').val();
+                var branch_id  = $('#id_filter_branch').val();
+                if (!start_from || !end_from || !org_id || !branch_id) return;
+                $.ajax({
+                    url: "{% url 'get_supplier_payments_data' %}",
+                    type: "POST",
+                    data: { start_from: start_from, end_from: end_from, org_id: org_id, branch_id: branch_id, csrfmiddlewaretoken: '{{ csrf_token }}' },
+                    success: function (res) { renderSupplierPaymentTable(res.data); },
+                    error: function (err) { console.error(err); }
+                });
+            }
+            function renderSupplierPaymentTable(data) {
+                var tbody = $('#supplierGroupTB tbody');
+                tbody.empty();
+                if (!data || data.length === 0) { emptyBody(tbody, 7); setCard('tc_supp', 0, 0); return; }
+                let totalSupplierAmount = 0;
+                data.forEach(function (item) {
+                    let amount = parseFloat(item.pay_amount || 0);
+                    totalSupplierAmount += amount;
+                    tbody.append(trOpen('supp', item) +
+                        '<td>' + txt(item.pay_id) + '</td>' +
+                        '<td>' + txt(item.supplier_name) + '</td>' +
+                        '<td class="muted">' + txt(item.supplier_phone) + '</td>' +
+                        '<td class="c">' + txt(item.pay_date) + '</td>' +
+                        '<td>' + txt(item.bank_name) + '</td>' +
+                        '<td class="muted">' + txt(item.descriptions) + '</td>' +
+                        '<td class="amt">' + amt(amount.toFixed(2)) + '</td></tr>');
+                });
+                footRow(tbody, 7, 'Total Supplier/Party Payment Amount:', totalSupplierAmount.toFixed(2));
+                setCard('tc_supp', data.length, totalSupplierAmount.toFixed(2));
+            }
+
+            // ---------------- Registration local client payment ----------------
+            function loadRegClientsPayments() {
+                var start_from = $('#start_from').val();
+                var end_from   = $('#end_from').val();
+                var org_id     = $('#id_filter_org').val();
+                var branch_id  = $('#id_filter_branch').val();
+                if (!start_from || !end_from || !org_id || !branch_id) return;
+                $.ajax({
+                    url: "{% url 'get_reg_client_payments_data' %}",
+                    type: "POST",
+                    data: { start_from: start_from, end_from: end_from, org_id: org_id, branch_id: branch_id, csrfmiddlewaretoken: '{{ csrf_token }}' },
+                    dataType: "json",
+                    success: function (res) { renderRegClientsPaymentTable(res); },
+                    error: function (err) { console.error(err); }
+                });
+            }
+            function renderRegClientsPaymentTable(response) {
+                var tbody = $('#regClientGroupTB tbody');
+                tbody.empty();
+                if (!response || !response.data || response.data.length === 0) { emptyBody(tbody, 7); setCard('tc_reg', 0, 0); return; }
+                response.data.forEach(function (item) {
+                    let amount = parseFloat(item.pay_amount || 0);
+                    tbody.append(trOpen('reg', item) +
+                        '<td>' + txt(item.pay_id) + '</td>' +
+                        '<td>' + txt(item.full_name) + '</td>' +
+                        '<td class="muted">' + txt(item.reg_mobile_number) + '</td>' +
+                        '<td class="c">' + txt(item.pay_date) + '</td>' +
+                        '<td>' + txt(item.bank_name) + '</td>' +
+                        '<td class="muted">' + txt(item.descriptions) + '</td>' +
+                        '<td class="amt">' + amt(amount.toFixed(2)) + '</td></tr>');
+                });
+                footRow(tbody, 7, 'Total Reg. Clients Payment:', response.total_pay_amount.toFixed(2));
+                setCard('tc_reg', response.data.length, response.total_pay_amount.toFixed(2));
+            }
+
+            // ---------------- Other expense ----------------
+            function loadOtherExpenseData(start_from, end_from, org_id, branch_id) {
+                $.ajax({
+                    url: "/get_other_expence_data/",
+                    type: "POST",
+                    data: { start_from: start_from, end_from: end_from, org_id: org_id, branch_id: branch_id, csrfmiddlewaretoken: '{{ csrf_token }}' },
+                    dataType: "json",
+                    success: function (res) { renderOtherExpenseTable(res.data, res.total_other_expense); },
+                    error: function (xhr) { console.error(xhr.responseText); }
+                });
+            }
+            function renderOtherExpenseTable(data, totalExpense) {
+                var tbody = $('#otherExpGroupTB tbody');
+                tbody.empty();
+                if (!data || data.length === 0) { emptyBody(tbody, 6); setCard('tc_exp', 0, 0); return; }
+                data.forEach(function (item) {
+                    tbody.append(trOpen('exp', item) +
+                        '<td>' + txt(item.other_exps_id) + '</td>' +
+                        '<td class="c">' + txt(item.other_exps_date) + '</td>' +
+                        '<td>' + txt(item.exps_type) + '</td>' +
+                        '<td>' + txt(item.other_exps_reason) + '</td>' +
+                        '<td class="c">' + txt(item.pay_mode_name || 'Cash') + '</td>' +
+                        '<td class="amt">' + amt(item.other_exps_amt.toFixed(2)) + '</td></tr>');
+                });
+                footRow(tbody, 6, 'Total Others Expense Amount (all pay modes):', totalExpense.toFixed(2));
+                setCard('tc_exp', data.length, totalExpense.toFixed(2));
+            }
+
+            // ---------------- Carrying / lifting cost ----------------
+            function loadCarringCostData(start_from, end_from, org_id, branch_id) {
+                $.ajax({
+                    url: "/get_carring_cost_data/",
+                    type: "POST",
+                    data: { start_from: start_from, end_from: end_from, org_id: org_id, branch_id: branch_id, csrfmiddlewaretoken: '{{ csrf_token }}' },
+                    dataType: "json",
+                    success: function (res) { renderCarringCostTable(res); },
+                    error: function (xhr) { console.error(xhr.responseText); }
+                });
+            }
+            function renderCarringCostTable(response) {
+                var tbody = $('#carringCostGroupTB tbody');
+                tbody.empty();
+                if (!response || !response.data || response.data.length === 0) { emptyBody(tbody, 7); setCard('tc_carry', 0, 0); return; }
+                response.data.forEach(function (item) {
+                    tbody.append(trOpen('carry', item) +
+                        '<td>' + txt(item.c_cost_id) + '</td>' +
+                        '<td class="c">' + txt(item.c_cost_date) + '</td>' +
+                        '<td class="c">' + txt(item.pay_inv_date) + '</td>' +
+                        '<td>' + txt(item.driver_name) + '</td>' +
+                        '<td class="muted">' + txt(item.driver_phone) + '</td>' +
+                        '<td class="muted">' + txt(item.descriptions) + '</td>' +
+                        '<td class="amt">' + amt(parseFloat(item.c_cost_amt).toFixed(2)) + '</td></tr>');
+                });
+                footRow(tbody, 7, 'Total Carrying / Lifting Cost Amount:', parseFloat(response.tot_c_cost_amt).toFixed(2));
+                setCard('tc_carry', response.data.length, parseFloat(response.tot_c_cost_amt).toFixed(2));
+            }
+
+            // ---------------- Without invoice collection ----------------
+            function loadWithoutInvoiceCollection() {
+                var start_from = $('#start_from').val();
+                var end_from = $('#end_from').val();
+                var org_id = $('#id_filter_org').val();
+                var branch_id = $('#id_filter_branch').val();
+                if (!start_from || !end_from || !org_id) return;
+                $.ajax({
+                    url: "{% url 'get_without_invoice_coll_data' %}",
+                    type: "POST",
+                    data: { start_from: start_from, end_from: end_from, org_id: org_id, branch_id: branch_id, csrfmiddlewaretoken: '{{ csrf_token }}' },
+                    dataType: "json",
+                    success: function (res) { renderWithoutInvoiceCollectionTable(res); },
+                    error: function (err) { console.error(err); }
+                });
+            }
+            function renderWithoutInvoiceCollectionTable(response) {
+                var tbody = $('#withoutInvCollGroupTB tbody');
+                tbody.empty();
+                if (!response || !response.data || response.data.length === 0) { emptyBody(tbody, 7); setCard('tc_woinv', 0, 0); return; }
+                response.data.forEach(function (item) {
+                    let amt_ = parseFloat(item.collection_amt || 0);
+                    tbody.append(trOpen('woinv', item) +
+                        '<td>' + txt(item.wo_coll_id) + '</td>' +
+                        '<td class="c">' + txt(item.coll_date) + '</td>' +
+                        '<td>' + txt(item.full_name) + '</td>' +
+                        '<td class="muted">' + txt(item.mobile_number) + '</td>' +
+                        '<td class="muted">' + txt(item.descriptions) + '</td>' +
+                        '<td>' + txt(item.bank_name) + '</td>' +
+                        '<td class="amt">' + amt(amt_.toFixed(2)) + '</td></tr>');
+                });
+                footRow(tbody, 7, 'Total Collection Amount:', response.total_coll_amt.toFixed(2));
+                setCard('tc_woinv', response.data.length, response.total_coll_amt.toFixed(2));
+            }
+
+            // ---------------- Salary & loan ----------------
+            function loadSalaryAndLoanData() {
+                var start_from = $('#start_from').val();
+                var end_from = $('#end_from').val();
+                var org_id = $('#id_filter_org').val();
+                var branch_id = $('#id_filter_branch').val();
+                if (!start_from || !end_from || !org_id) return;
+                $.ajax({
+                    url: "{% url 'get_salary_and_loan_data' %}",
+                    type: "POST",
+                    data: { start_from: start_from, end_from: end_from, org_id: org_id, branch_id: branch_id, csrfmiddlewaretoken: '{{ csrf_token }}' },
+                    dataType: "json",
+                    success: function (res) { renderSalaryTable(res); renderLoanTable(res); },
+                    error: function (err) { console.error(err); }
+                });
+            }
+            function renderSalaryTable(response) {
+                var tbody = $('#salaryDisTB tbody');
+                tbody.empty();
+                if (!response || !response.salary_data || response.salary_data.length === 0) { emptyBody(tbody, 8); setCard('tc_salary', 0, 0); return; }
+                let totalAmt = 0;
+                response.salary_data.forEach(function (item) {
+                    let a = parseFloat(item.amount || 0);
+                    totalAmt += a;
+                    tbody.append(trOpen('salary', item) +
+                        '<td>' + txt(item.id) + '</td>' +
+                        '<td class="c">' + txt(item.date) + '</td>' +
+                        '<td>' + txt(item.name) + '</td>' +
+                        '<td class="c">' + txt(item.year) + '</td>' +
+                        '<td class="c">' + txt(item.month) + '</td>' +
+                        '<td>' + txt(item.type) + '</td>' +
+                        '<td>' + txt(item.pay_mode) + '</td>' +
+                        '<td class="amt">' + amt(a.toFixed(2)) + '</td></tr>');
+                });
+                footRow(tbody, 8, 'Total Salary Amount:', totalAmt.toFixed(2));
+                setCard('tc_salary', response.salary_data.length, totalAmt.toFixed(2));
+            }
+            function renderLoanTable(response) {
+                var tbody = $('#loanDisTB tbody');
+                tbody.empty();
+                if (!response || !response.loan_data || response.loan_data.length === 0) { emptyBody(tbody, 6); setCard('tc_loan', 0, 0); return; }
+                let totalAmt = 0;
+                response.loan_data.forEach(function (item) {
+                    let a = parseFloat(item.amount || 0);
+                    totalAmt += a;
+                    tbody.append(trOpen('loan', item) +
+                        '<td>' + txt(item.id) + '</td>' +
+                        '<td class="c">' + txt(item.date) + '</td>' +
+                        '<td>' + txt(item.name) + '</td>' +
+                        '<td>' + txt(item.type) + '</td>' +
+                        '<td>' + txt(item.pay_mode) + '</td>' +
+                        '<td class="amt">' + amt(a.toFixed(2)) + '</td></tr>');
+                });
+                footRow(tbody, 6, 'Total Loan Amount:', totalAmt.toFixed(2));
+                setCard('tc_loan', response.loan_data.length, totalAmt.toFixed(2));
+            }
+
+            // ------------------------------------------------------------------
+            // Details modal
+            // ------------------------------------------------------------------
+            var $modal = $('#cgdModal'), $mcard = $('#cgdModalCard');
+            function openModal(html, small) {
+                $mcard.toggleClass('sm', !!small).html(html);
+                $modal.addClass('open').attr('aria-hidden', 'false');
+                $('body').addClass('cgd-modal-open').css('overflow', 'hidden');
+            }
+            function closeModal() {
+                $modal.removeClass('open').attr('aria-hidden', 'true');
+                $('body').removeClass('cgd-modal-open').css('overflow', '');
+            }
+            $modal.on('click', function (e) { if (e.target === this) closeModal(); });
+            $(document).on('click', '[data-mclose]', closeModal);
+            $(document).on('click', '[data-mprint]', function () { window.print(); });
+            $(document).on('keydown', function (e) { if (e.key === 'Escape' && $modal.hasClass('open')) closeModal(); });
+
+            function mHead(icon, title, tags, subs, extraBtns) {
+                return '<div class="cgd-m-head"><div>' +
+                    '<h3><i class="bx ' + icon + '"></i>' + title + (tags || '') + '</h3>' +
+                    '<div class="m-sub">' + (subs || []).filter(function (x) { return x; }).map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' +
+                    '</div><div class="cgd-m-actions">' + (extraBtns || '') +
+                    '<button type="button" class="cgd-m-btn" data-mprint><i class="bx bx-printer"></i>Print</button>' +
+                    '<button type="button" class="cgd-m-btn" data-mclose><i class="bx bx-x"></i>Close</button>' +
+                    '</div></div>';
+            }
+            function mKpi(cls, label, v) { return '<div class="cgd-m-kpi ' + cls + '"><small>' + label + '</small>' + amt(v) + '</div>'; }
+            function qty(v) { var n = toNum(v); return n.toLocaleString('en-US', { maximumFractionDigits: 3 }); }
+
+            // ---------- invoice ----------
+            $(document).on('click', '.inv-link[data-inv]', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var invId = $(this).data('inv');
+                openModal(mHead('bx-receipt', 'Bill ' + esc($(this).text())) + '<div class="cgd-m-loading"><i class="bx bx-loader-alt bx-spin"></i> Loading bill details...</div>');
+                $.ajax({
+                    url: "{% url 'get_coll_invoice_details' %}",
+                    type: 'GET',
+                    dataType: 'json',
+                    data: { inv_id: invId, start_from: $('#start_from').val(), end_from: $('#end_from').val() },
+                    success: function (res) {
+                        if (!res || !res.success) {
+                            openModal(mHead('bx-receipt', 'Bill details') + '<div class="cgd-m-err">' + esc((res && res.errmsg) || 'Could not load this bill') + '</div>');
+                            return;
+                        }
+                        openModal(renderInvoiceModal(res));
+                    },
+                    error: function (xhr) {
+                        console.error(xhr.responseText);
+                        openModal(mHead('bx-receipt', 'Bill details') + '<div class="cgd-m-err">Could not load this bill (server error).</div>');
+                    }
+                });
+            });
+
+            function renderInvoiceModal(r) {
+                var inv = r.invoice, t = r.totals;
+                var tags = (inv.is_cancel ? ' <span class="cgd-m-tag red">CANCELLED</span>' : '') +
+                           (inv.is_register ? ' <span class="cgd-m-tag">REGISTERED CLIENT</span>' : '') +
+                           (toNum(t.due) > 0 ? ' <span class="cgd-m-tag red">DUE</span>' : ' <span class="cgd-m-tag">PAID</span>');
+                var subs = [
+                    '<i class="bx bx-calendar"></i> ' + esc(inv.invoice_date),
+                    '<i class="bx bx-user"></i> ' + esc(inv.customer_name || '-'),
+                    inv.mobile_number ? '<i class="bx bx-phone"></i> ' + esc(inv.mobile_number) : '',
+                    inv.branch ? '<i class="bx bx-store"></i> ' + esc(inv.branch) : '',
+                    inv.order_no ? 'Order: ' + esc(inv.order_no) : '',
+                    inv.created_by ? 'By: ' + esc(inv.created_by) + (inv.created_on ? ' (' + esc(inv.created_on) + ')' : '') : ''
+                ];
+                var orgId = $('#id_filter_org').val();
+                var receiptBtn = '<button type="button" class="cgd-m-btn" onclick="window.open(\'/receipt/?id=' + encodeURIComponent(inv.inv_id) + '&org_id=' + encodeURIComponent(orgId) + '\', \'_blank\')"><i class="bx bx-file"></i>Receipt</button>';
+
+                // items
+                var itemsRows = r.items.map(function (it, i) {
+                    var cancel = toNum(it.cancel_qty) > 0 ? '<div class="canc">Cancelled qty: ' + qty(it.cancel_qty) + (it.cancel_reason ? ' (' + esc(it.cancel_reason) + ')' : '') + '</div>' : '';
+                    return '<tr><td class="c muted">' + (i + 1) + '</td>' +
+                        '<td><b>' + esc(it.item_name) + '</b>' + (it.item_no ? ' <span class="muted">#' + esc(it.item_no) + '</span>' : '') + (it.store ? '<div class="muted">' + esc(it.store) + '</div>' : '') + cancel + '</td>' +
+                        '<td class="r num">' + qty(it.net_qty) + ' <span class="muted">' + esc(it.uom) + '</span></td>' +
+                        '<td class="r num">' + fmt(it.rate) + '</td>' +
+                        '<td class="r">' + amt(it.item_dis) + '</td>' +
+                        '<td class="r"><b>' + amt(it.amount) + '</b></td></tr>';
+                }).join('');
+                if (!itemsRows) itemsRows = '<tr><td colspan="6" class="c muted">No sale items</td></tr>';
+                var itemsTbl = '<div class="cgd-m-sec"><h4><i class="bx bx-package"></i>Items <span class="cnt">' + r.items.length + ' items &middot; qty ' + qty(t.total_qty) + '</span></h4>' +
+                    '<div style="overflow-x:auto;"><table class="cgd-m-tbl"><thead><tr><th class="c">#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Item Disc.</th><th class="r">Amount</th></tr></thead>' +
+                    '<tbody>' + itemsRows + '</tbody></table></div></div>';
+
+                var retTbl = '';
+                if (r.returns.length) {
+                    retTbl = '<div class="cgd-m-sec"><h4><i class="bx bx-undo"></i>Returned items <span class="cnt">' + r.returns.length + '</span></h4>' +
+                        '<table class="cgd-m-tbl"><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>' +
+                        r.returns.map(function (it) {
+                            return '<tr class="ref"><td>' + esc(it.item_name) + '</td><td class="r num">' + qty(it.net_qty) + ' ' + esc(it.uom) + '</td><td class="r num">' + fmt(it.rate) + '</td><td class="r num">' + fmt(it.amount) + '</td></tr>';
+                        }).join('') + '</tbody></table></div>';
+                }
+
+                // payments
+                var payRows = r.payments.map(function (p) {
+                    var cls = (p.collection_mode_id === '3' ? 'ref ' : '') + (p.in_period ? 'hl' : '');
+                    var extra = [p.bank_name, p.card_info, p.mobile, p.reference].filter(function (x) { return x; }).map(esc).join(' &middot; ');
+                    return '<tr class="' + cls + '"><td class="num">' + esc(p.pay_date) + '</td>' +
+                        '<td><span class="pm ' + (p.collection_mode_id === '3' ? 'ref' : modeClass(p.pay_mode_id)) + '">' + esc(p.pay_mode) + '</span>' + (extra ? '<div class="muted">' + extra + '</div>' : '') + '</td>' +
+                        '<td>' + esc(p.collection_mode) + '</td>' +
+                        '<td class="r num"><b>' + fmt(p.amount) + '</b></td></tr>';
+                }).join('');
+                if (!payRows) payRows = '<tr><td colspan="4" class="c muted">No payment yet</td></tr>';
+                var payTbl = '<div class="cgd-m-sec"><h4><i class="bx bx-credit-card"></i>Payments <span class="cnt">' + r.payments.length + '</span></h4>' +
+                    '<table class="cgd-m-tbl"><thead><tr><th>Date</th><th>Mode</th><th>Type</th><th class="r">Amount</th></tr></thead><tbody>' + payRows + '</tbody></table>' +
+                    '<div class="cgd-m-note">Green rows = payments inside the selected report period. Red = refund.</div></div>';
+
+                var carryTbl = '';
+                if (r.carrying.length) {
+                    carryTbl = '<div class="cgd-m-sec"><h4><i class="bx bxs-truck"></i>Carrying cost</h4><table class="cgd-m-tbl"><thead><tr><th>Date</th><th>Reason</th><th>Paid by</th><th class="r">Amount</th></tr></thead><tbody>' +
+                        r.carrying.map(function (c) { return '<tr><td class="num">' + esc(c.date) + '</td><td>' + esc(c.reason) + (c.canceled ? ' <span class="canc">canceled</span>' : '') + '</td><td>' + esc(c.by) + '</td><td class="r num">' + fmt(c.amount) + '</td></tr>'; }).join('') +
+                        '</tbody></table></div>';
+                }
+
+                // bill summary
+                var sumBox = '<div class="cgd-m-sec"><h4><i class="bx bx-calculator"></i>Bill summary</h4><div class="cgd-m-sum">' +
+                    '<div><span>Items total (after item discount)</span>' + amt(t.items_total) + '</div>' +
+                    '<div class="in"><span>(+) VAT / Tax</span>' + amt(t.gross_vat_tax) + '</div>' +
+                    '<div class="in"><span>(+) Carrying cost (buyer)</span>' + amt(t.buyer_carrying) + '</div>' +
+                    '<div class="out"><span>(-) Gross discount</span>' + amt(t.gross_dis) + '</div>' +
+                    '<div class="tot"><span>Net Bill</span>' + amt(t.net_bill) + '</div>' +
+                    '<div class="in"><span>Collection</span>' + amt(t.collection) + '</div>' +
+                    '<div class="in"><span>Due Collection</span>' + amt(t.due_collection) + '</div>' +
+                    '<div class="in"><span>Adjust</span>' + amt(t.adjust) + '</div>' +
+                    '<div class="out"><span>(-) Refund</span>' + amt(t.refund) + '</div>' +
+                    '<div class="tot"><span>Net Collection</span>' + amt(t.net_collection) + '</div>' +
+                    '<div class="' + (toNum(t.due) > 0 ? 'out' : 'in') + '"><span><b>Due</b></span>' + amt(t.due) + '</div>' +
+                    (toNum(t.seller_carrying) ? '<div><span>Carrying cost (seller, not in bill)</span>' + amt(t.seller_carrying) + '</div>' : '') +
+                    '</div></div>';
+
+                var info = (inv.address || inv.remarks) ? '<div class="cgd-m-note" style="margin-bottom:.8rem;">' +
+                    (inv.address ? '<b>Address:</b> ' + esc(inv.address) + ' &nbsp; ' : '') + (inv.remarks ? '<b>Remarks:</b> ' + esc(inv.remarks) : '') + '</div>' : '';
+
+                return mHead('bx-receipt', 'Bill ' + esc(inv.inv_no), tags, subs, receiptBtn) +
+                    '<div class="cgd-m-body">' +
+                    '<div class="cgd-m-kpis">' +
+                        mKpi('', 'Net Bill', t.net_bill) +
+                        mKpi('in', 'Net Collection', t.net_collection) +
+                        mKpi(toNum(t.due) > 0 ? 'out' : 'in', 'Due', t.due) +
+                        mKpi('out', 'Refund', t.refund) +
+                        '<div class="cgd-m-kpi gold"><small>Items / Qty</small><span class="num">' + r.items.length + ' / ' + qty(t.total_qty) + '</span></div>' +
+                    '</div>' + info +
+                    '<div class="cgd-m-grid"><div>' + itemsTbl + retTbl + carryTbl + '</div><div>' + sumBox + payTbl + '</div></div>' +
+                    '</div>';
+            }
+
+            // ---------- any other transaction row ----------
+            var rowDefs = {
+                supp:   { icon: 'bx-store', title: 'Supplier / Party Payment', amt: 'pay_amount', amtLabel: 'Pay Amount', f: [['Pay ID', 'pay_id'], ['Supplier / Party', 'supplier_name'], ['Phone', 'supplier_phone'], ['Created', 'pay_date'], ['Bank', 'bank_name'], ['Descriptions', 'descriptions']] },
+                reg:    { icon: 'bx-id-card', title: 'Registration Local Client Payment', amt: 'pay_amount', amtLabel: 'Pay Amount', f: [['Pay ID', 'pay_id'], ['Client Name', 'full_name'], ['Phone', 'reg_mobile_number'], ['Created', 'pay_date'], ['Bank', 'bank_name'], ['Descriptions', 'descriptions']] },
+                exp:    { icon: 'bx-cart-alt', title: 'Other Expense', amt: 'other_exps_amt', amtLabel: 'Expense Amount', f: [['Expense ID', 'other_exps_id'], ['Date', 'other_exps_date'], ['Exps. Type', 'exps_type'], ['Reason', 'other_exps_reason'], ['Pay Mode', 'pay_mode_name'], ['Bank', 'bank_name'], ['Ref. No', 'pay_reference']] },
+                carry:  { icon: 'bxs-truck', title: 'Carrying / Lifting Cost Payment', amt: 'c_cost_amt', amtLabel: 'Pay Amount', f: [['Pay ID', 'c_cost_id'], ['Created', 'c_cost_date'], ['Bill Date', 'pay_inv_date'], ['Carrier Name', 'driver_name'], ['Mobile', 'driver_phone'], ['Descriptions', 'descriptions']] },
+                woinv:  { icon: 'bx-download', title: 'Without Invoice Collection', amt: 'collection_amt', amtLabel: 'Collection Amount', f: [['WO Coll ID', 'wo_coll_id'], ['Coll Date', 'coll_date'], ['Name', 'full_name'], ['Mobile', 'mobile_number'], ['Descriptions', 'descriptions'], ['Bank Name', 'bank_name']] },
+                salary: { icon: 'bx-user-check', title: 'Salary', amt: 'amount', amtLabel: 'Amount', f: [['ID', 'id'], ['Date', 'date'], ['Name', 'name'], ['Year', 'year'], ['Month', 'month'], ['Type', 'type'], ['Pay Mode', 'pay_mode']] },
+                loan:   { icon: 'bx-transfer', title: 'Loan', amt: 'amount', amtLabel: 'Amount', f: [['ID', 'id'], ['Date', 'date'], ['Name', 'name'], ['Type', 'type'], ['Pay Mode', 'pay_mode']] }
+            };
+            $(document).on('click', '#cgdReport table.cgd-tbl tbody tr.clickable', function () {
+                var rec = rowStore[$(this).data('k')];
+                if (!rec || !rowDefs[rec.kind]) return;
+                var def = rowDefs[rec.kind], it = rec.item;
+                var known = {}; def.f.forEach(function (x) { known[x[1]] = 1; }); known[def.amt] = 1;
+                var kv = def.f.map(function (x) { return '<div>' + x[0] + '</div><div>' + txt(it[x[1]]) + '</div>'; }).join('');
+                // any extra field the API sends is shown too
+                Object.keys(it).forEach(function (k) {
+                    var v = it[k];
+                    if (known[k] || v === null || v === undefined || v === '' || typeof v === 'object') return;
+                    kv += '<div>' + esc(k.replace(/_/g, ' ')) + '</div><div>' + esc(v) + '</div>';
+                });
+                kv += '<div>' + def.amtLabel + '</div><div class="amtv">' + amt(it[def.amt]) + '</div>';
+                var first = it[def.f[0][1]];
+                openModal(mHead(def.icon, def.title, '', [esc(def.f[0][0]) + ': ' + esc(first)]) +
+                    '<div class="cgd-m-body"><div class="cgd-kv">' + kv + '</div></div>', true);
+            });
+
+            // Refresh button: reload with the current filters
+            $('#cgdRefresh').on('click', function () { $('#end_from').trigger('change'); });
+
+            // print timestamp
+            window.addEventListener('beforeprint', function () {
+                $('#cgdPrintAt').text(new Date().toLocaleString());
+            });
+
+            // Set today's date as the default value for start_from and end_from inputs
+            var today = new Date();
+            var formattedDate = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2);
+            if (!new URLSearchParams(window.location.search).get('start_from')) $('#start_from').val(formattedDate);
+            if (!new URLSearchParams(window.location.search).get('end_from')) $('#end_from').val(formattedDate);
+
+            // Re-load everything when a filter changes
+            $('#start_from, #end_from, #id_filter_org, #id_filter_branch').change(function() {
+                var startsFrom = $('#start_from').val();
+                var endsFrom = $('#end_from').val();
+                var filterOrg = $('#id_filter_org').val();
+                var filterBranch = $('#id_filter_branch').val();
+
+                fetchDataAndPopulateTable(startsFrom, endsFrom, filterOrg, filterBranch);
+                loadSupplierPayments(startsFrom, endsFrom, filterOrg, filterBranch);
+                loadOtherExpenseData(startsFrom, endsFrom, filterOrg, filterBranch);
+                loadCarringCostData(startsFrom, endsFrom, filterOrg, filterBranch);
+                loadRegClientsPayments(startsFrom, endsFrom, filterOrg, filterBranch);
+                loadWithoutInvoiceCollection(startsFrom, endsFrom, filterOrg, filterBranch);
+                loadSalaryAndLoanData(startsFrom, endsFrom, filterOrg, filterBranch);
+            });
+        });
+
+        //////////////////////////////////////////////////////////////////////////////////////////////////
+        $(document).ready(function () {
+            // Initial population of branch options based on the selected organization
+            updateBranchOptionsfilter();
+
+            // Event listener for the change event on #id_filter_org
+            $('#id_filter_org').change(function () {
+                updateBranchOptionsfilter();
+            });
+
+            function updateBranchOptionsfilter() {
+                // Get the selected organization ID
+                var selectedFilterOrgId = $('#id_filter_org').val();
+
+                // Make an AJAX request to get branch options based on the selected organization
+                $.ajax({
+                    url: '/get_branch_options/',
+                    method: 'GET',
+                    data: { org_id: selectedFilterOrgId },
+                    success: function (data) {
+                        // Clear existing options
+                        $('#id_filter_branch').empty();
+
+                        // Add fetched branch options
+                        $.each(data.branch_list, function (index, branch) {
+                            $('#id_filter_branch').append('<option value="' + branch.branch_id + '">' + branch.branch_name + '</option>');
+                        });
+
+                        // branch from the URL (when opened from Billing Summary), first load only
+                        var urlBranch = new URLSearchParams(window.location.search).get('branch_id');
+                        if (urlBranch && !window.cgdBranchPreset && $('#id_filter_branch option[value="' + urlBranch + '"]').length) {
+                            $('#id_filter_branch').val(urlBranch);
+                        }
+                        window.cgdBranchPreset = true;
+
+                        // Trigger change event for #id_filter_branch to automatically update its value
+                        $('#id_filter_branch').trigger('change');
+                    },
+                    error: function (error) {
+                        console.error('Error fetching branch options:', error);
+                    }
+                });
+            }
+        });
+        // loader scrt
+        window.addEventListener("load", () => {
+            const loader = document.querySelector(".loader");
+
+            loader.classList.add("loader-hidden");
+
+            loader.addEventListener("transitionend", () => {
+                // document.body.removeChild("loader");
+            });
+        });
+    </script>
+</main>
+{% endblock %}

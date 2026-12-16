@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% load static %}
+
+    <!----===== Boxicons CSS ===== -->
+    <link rel="stylesheet" href="{% static 'assets/boxicons-2.1.4/css/boxicons.min.css' %}">
+
+    <!--========== FAVICON ICONS ==========-->
+    <link rel="shortcut icon" href="{% static 'fav_icon/favicon.ico' %}">
+
+    <!--========== Bootstrap link ==========-->
+    <link rel="stylesheet" href="{% static 'assets/bootstrap-5.0.2/dist/css/bootstrap.min.css' %}">
+
+    <!-- jQuery CDN -->
+    <script src="{% static 'assets/jquery_3.7.0/js/jquery.3.7.0.min.js' %}"></script>
+
+    <!-- toastr js -->
+    <link rel="stylesheet" href="{% static 'assets/toastr/css/toastr.min.css' %}">
+    <script src="{% static 'assets/toastr/js/toastr.min.js' %}"></script>
+
+    <!-- Typefaces: Fraunces (display), Inter (body), IBM Plex Mono (ledger/code labels) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+    <!-- ===== CSS ===== -->
+    <link rel="stylesheet" type="text/css" href="{% static 'logger_style/website_login.css' %}">
+    <title>TBOX &mdash; Sign in</title>
+
+    <!-- ===== Additive CSS for the registration wizard ===== -->
+    <style>
+        /* Scoped so it layers on top of website_login.css without fighting existing rules */
+        .wizard-eyebrow {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: #1f6f66;
+            margin: 0 0 4px;
+        }
+
+        .wizard-dots {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .wizard-dots .w-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: #e3ddd0;
+            transition: background .2s ease, transform .2s ease;
+        }
+
+        .wizard-dots .w-dot.is-current {
+            background: #1f6f66;
+            transform: scale(1.25);
+        }
+
+        .wizard-dots .w-dot.is-done {
+            background: #c99a3c;
+        }
+
+        /* Keep the card from ever growing taller than the sign-in card: only the
+           field area scrolls, the eyebrow/dots above and the action buttons below
+           stay put. */
+        .wizard-scroll {
+            max-height: min(56vh, 430px);
+            overflow-y: auto;
+            padding-right: 8px;
+            margin-right: -8px;
+        }
+
+        .wizard-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .wizard-scroll::-webkit-scrollbar-thumb {
+            background: #d9cfa9;
+            border-radius: 999px;
+        }
+
+        .wizard-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: #d9cfa9 transparent;
+        }
+
+        .wizard-step[style*="display:none"],
+        .wizard-step[style*="display: none"] {
+            display: none !important;
+        }
+
+        /* ---- Organization / Branch fields: same visual language as the
+           account step (.field / .field-grid), no boxed cards, so the form
+           reads as one continuous, compact flow. ---- */
+        .section-heading {
+            font-family: 'Fraunces', serif;
+            font-size: 14.5px;
+            font-weight: 600;
+            color: #1c1c1c;
+            margin: 4px 0 6px;
+        }
+
+        .section-sub {
+            font-size: 12.5px;
+            color: #726f68;
+            margin: 0 0 10px;
+        }
+
+        .section-sub strong {
+            color: #1c1c1c;
+        }
+
+        /* A <select> dressed to match the existing .field/input look */
+        .field select {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            color: #1c1c1c;
+            padding: 12px 12px 12px 38px;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+        }
+
+        .field select:disabled {
+            color: #a8a39a;
+        }
+
+        /* Reused for any inline radio/segmented toggle row (org mode, etc.) */
+        .toggle-row {
+            display: flex;
+            gap: 18px;
+            align-items: center;
+            margin: 2px 2px 14px;
+            font-size: 13.5px;
+            color: #3a3833;
+            flex-wrap: wrap;
+        }
+
+        .toggle-row label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .toggle-row input[disabled] + span,
+        .toggle-row input[disabled] {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .file-field {
+            margin: 2px 2px 12px;
+        }
+
+        .file-field label {
+            display: block;
+            font-size: 12.5px;
+            color: #726f68;
+            margin-bottom: 4px;
+        }
+
+        .file-field input[type="file"] {
+            width: 100%;
+            font-size: 12.5px;
+        }
+
+        /* ---- Email verification step (mirrors the Reset Password modal) ---- */
+        .otp-copy {
+            font-size: 13px;
+            color: #726f68;
+            margin: 0 0 14px;
+        }
+
+        .otp-copy strong {
+            color: #1c1c1c;
+        }
+
+        .otp-resend {
+            font-size: 12.5px;
+            margin-top: 10px;
+        }
+
+        .otp-resend button {
+            border: none;
+            background: none;
+            color: #1f6f66;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .otp-resend button:hover {
+            text-decoration: underline;
+        }
+
+        /* ---- Shared wizard action bar ---- */
+        .wizard-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .wizard-actions .btn-primary {
+            flex: 1;
+        }
+
+        .btn-secondary {
+            flex: 1;
+            background: #fff;
+            color: #1c1c1c;
+            border: 1px solid #d8d3c5;
+            border-radius: 10px;
+            padding: 11px 14px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            background: #f4f1ea;
+        }
+
+        .btn-secondary:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        /* ---- Loading state for the wizard's primary button ----
+           Text is hidden (not removed) via color:transparent so the button
+           keeps its width, and a small spinner is centered over it. */
+        .btn-primary {
+            position: relative;
+        }
+
+        .btn-primary.is-loading {
+            color: transparent !important;
+            pointer-events: none;
+        }
+
+        .btn-primary.is-loading::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 16px;
+            height: 16px;
+            margin: -8px 0 0 -8px;
+            border: 2px solid rgba(255, 255, 255, .45);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: btn-spin .6s linear infinite;
+        }
+
+        @keyframes btn-spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="auth-shell">
+        <div class="auth-card" id="authCard">
+
+            <!-- ============ BRAND / GRAPHIC PANEL ============ -->
+            <aside class="brand-panel">
+                <span class="glow-orb glow-orb--teal" aria-hidden="true"></span>
+                <span class="glow-orb glow-orb--gold" aria-hidden="true"></span>
+
+                <div class="brand-panel__inner">
+
+                    <div class="brand-mark">
+                        <span class="brand-mark__glyph">TB</span>
+                        <div class="brand-mark__text">
+                            <p class="brand-mark__name">TBOX</p>
+                            <p class="brand-mark__tag">Operations Suite</p>
+                        </div>
+                    </div>
+
+                    <!-- ---- HERO GRAPHIC: floating ledger cards + category badges ---- -->
+                    <div class="hero-graphic" aria-hidden="true">
+
+                        <span class="float-badge float-badge--1"><i class='bx bxs-layer'></i>PB</span>
+                        <span class="float-badge float-badge--2"><i class='bx bxs-store'></i>GR</span>
+                        <span class="float-badge float-badge--3"><i class='bx bxs-capsule'></i>PH</span>
+                        <span class="float-badge float-badge--4"><i class='bx bxs-droplet'></i>SN</span>
+
+                        <div class="ledger-card ledger-card--back">
+                            <span class="ledger-line ledger-line--head w-60"></span>
+                            <span class="ledger-line w-90"></span>
+                            <span class="ledger-line w-70"></span>
+                            <span class="ledger-line w-80"></span>
+                        </div>
+
+                        <div class="ledger-card ledger-card--mid">
+                            <span class="ledger-line ledger-line--head w-50 accent-gold"></span>
+                            <span class="ledger-line w-85"></span>
+                            <span class="ledger-line w-60"></span>
+                            <span class="ledger-line w-75"></span>
+                        </div>
+
+                        <div class="ledger-card ledger-card--front">
+                            <div class="ledger-card__top">
+                                <span class="ledger-dot"></span>
+                                <span class="ledger-dot"></span>
+                                <span class="ledger-dot"></span>
+                            </div>
+                            <span class="ledger-line ledger-line--head w-70 accent-teal"></span>
+                            <span class="ledger-line w-95"></span>
+                            <span class="ledger-line w-80"></span>
+                            <span class="ledger-line w-65"></span>
+                            <div class="ledger-total">
+                                <span class="ledger-line w-40"></span>
+                                <span class="ledger-total__amount">&#2547;&nbsp;&mdash;</span>
+                            </div>
+                            <div class="barcode-strip"></div>
+                        </div>
+
+                        <div class="stamp-mark">
+                            <span>TBOX&nbsp;&bull;&nbsp;VERIFIED</span>
+                        </div>
+                    </div>
+
+                    <h1 class="brand-headline">One counter.<br>Every trade.</h1>
+                    <p class="brand-copy">Billing, inventory, HR and suppliers &mdash; run from a single ledger, whatever you sell.</p>
+
+                    <ul class="coverage-chips" aria-label="Built for">
+                        <li>Partex Board</li>
+                        <li>Grocery</li>
+                        <li>Pharmacy</li>
+                        <li>Sanitary</li>
+                    </ul>
+
+                    <a href="/web/sites/#home" class="brand-website-link">
+                        <i class='bx bx-globe' aria-hidden="true"></i> Visit website
+                    </a>
+                </div>
+            </aside>
+
+            <!-- ============ FORM PANEL ============ -->
+            <section class="form-panel">
+
+                <div class="tab-switch" id="tabSwitch" role="tablist">
+                    <button type="button" class="tab-btn is-active" id="tabSignIn" role="tab" aria-selected="true">Sign In</button>
+                    <button type="button" class="tab-btn" id="tabSignUp" role="tab" aria-selected="false">Create Account</button>
+                    <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+                </div>
+
+                <!-- ---------- SIGN IN ---------- -->
+                <form action="" method="" id="loginForm" class="auth-form is-active" autocomplete="off">
+                    <h2 class="form-title">Welcome back</h2>
+                    <p class="form-subtitle">Sign in to continue to your dashboard.</p>
+
+                    <div class="field">
+                        <i class='bx bx-user field-icon' aria-hidden="true"></i>
+                        <input type="text" id="login_username" name="username"
+                            placeholder="Username" autofocus
+                            autocapitalize="none" autocomplete="off" maxlength="50" required>
+                    </div>
+
+                    <!-- organization -->
+                    <div class="field">
+                        <i class='bx bxs-building field-icon' aria-hidden="true"></i>
+                        <select id="id_org_name" name="org_name" required>
+                            <option value="" hidden selected>Select organization</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <i class='bx bx-lock-alt field-icon' aria-hidden="true"></i>
+                        <input type="password" id="login_password" name="password"
+                            class="password" placeholder="Password"
+                            autocomplete="off" required>
+                        <button type="button" class="field-toggle" data-target="login_password" aria-label="Show password">
+                            <i class='bx bx-hide'></i>
+                        </button>
+                    </div>
+
+                    <div class="field-row">
+                        <button type="button" class="link-btn" id="forgotBtn">Forgot your password?</button>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Sign In</button>
+
+                    <p class="switch-hint">New to TBOX? <button type="button" class="link-btn" id="hintToSignUp">Create an account</button></p>
+                </form>
+
+                <!-- ---------- REGISTER (3-STEP WIZARD: Account -> Verify Email -> Organization & Branch) ---------- -->
+                <form action="" method="" id="registerForm" class="auth-form" autocomplete="off" novalidate>
+
+                    <!-- Step indicator -->
+                    <p class="wizard-eyebrow" id="wizardEyebrow">Step 1 of 3 &middot; Account</p>
+                    <div class="wizard-dots" aria-hidden="true">
+                        <span class="w-dot" id="wizDot1"></span>
+                        <span class="w-dot" id="wizDot2"></span>
+                        <span class="w-dot" id="wizDot3"></span>
+                    </div>
+
+                    <div class="wizard-scroll" id="wizardScroll">
+
+                        <!-- ===== STEP 1: ACCOUNT DETAILS ===== -->
+                        <div class="wizard-step" id="regStep1" data-step="1">
+                            <h2 class="form-title">Create your account</h2>
+                            <p class="form-subtitle">Set up your personal sign-in details first.</p>
+
+                            <div class="field-grid">
+                                <div class="field">
+                                    <i class='bx bx-id-card field-icon' aria-hidden="true"></i>
+                                    <input type="text" id="id_first_name" name="first_name" placeholder="First Name" required>
+                                </div>
+                                <div class="field">
+                                    <i class='bx bx-id-card field-icon' aria-hidden="true"></i>
+                                    <input type="text" id="id_last_name" name="last_name" placeholder="Last Name" required>
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <i class='bx bx-user field-icon' aria-hidden="true"></i>
+                                <input type="text" id="id_username" name="username" placeholder="Choose a Username" required>
+                            </div>
+
+                            <div class="field">
+                                <i class='bx bx-phone field-icon' aria-hidden="true"></i>
+                                <input type="tel" id="id_phone" name="phone" placeholder="Phone Number" inputmode="numeric" pattern="[0-9]{10,15}" required>
+                            </div>
+
+                            <div class="field">
+                                <i class='bx bx-envelope field-icon' aria-hidden="true"></i>
+                                <input type="email" id="id_email" name="email" placeholder="Email" required>
+                            </div>
+
+                            <div class="field">
+                                <i class='bx bx-lock-alt field-icon' aria-hidden="true"></i>
+                                <input type="password" id="id_password" name="password" placeholder="Create a Password" required>
+                                <button type="button" class="field-toggle" data-target="id_password" aria-label="Show password">
+                                    <i class='bx bx-hide'></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ===== STEP 2: VERIFY EMAIL (same pattern as Reset Password) ===== -->
+                        <div class="wizard-step" id="regStep2" data-step="2" style="display:none;">
+                            <h2 class="form-title">Verify your email</h2>
+                            <p class="otp-copy">We sent a 6-digit verification code to <strong id="otpEmailTarget">your email</strong>. Enter it below to continue.</p>
+
+                            <div class="field">
+                                <i class='bx bx-shield-quarter field-icon' aria-hidden="true"></i>
+                                <input type="text" id="signup_otp_code" placeholder="Enter verification code" inputmode="numeric" maxlength="6">
+                            </div>
+
+                            <p class="otp-resend">Didn't get the code? <button type="button" id="resendSignupOtpBtn">Resend code</button></p>
+                        </div>
+
+                        <!-- ===== STEP 3: ORGANIZATION & BRANCH (existing -> pick, none -> create) ===== -->
+                        <div class="wizard-step" id="regStep3" data-step="3" style="display:none;">
+                            <h2 class="form-title">Organization &amp; branch</h2>
+                            <p class="form-subtitle">Choose where your account belongs.</p>
+
+                            <div class="toggle-row" id="orgModeRow">
+                                <label>
+                                    <input type="radio" name="org_mode" id="orgModeExisting" value="existing" disabled>
+                                    Use an existing organization
+                                </label>
+                                <label>
+                                    <input type="radio" name="org_mode" id="orgModeNew" value="new" checked>
+                                    Set up a new organization
+                                </label>
+                            </div>
+
+                            <!-- ---- EXISTING: pick organization, then pick its branch ---- -->
+                            <div id="existingOrgBlock" style="display:none;">
+                                <div class="field">
+                                    <i class='bx bxs-building field-icon' aria-hidden="true"></i>
+                                    <select id="existing_org_select">
+                                        <option value="">Select organization</option>
+                                    </select>
+                                </div>
+
+                                <div class="field">
+                                    <i class='bx bxs-store-alt field-icon' aria-hidden="true"></i>
+                                    <select id="existing_branch_select">
+                                        <option value="">Select branch</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- ---- NEW: create the organization and its (main) branch ---- -->
+                            <div id="newOrgBlock">
+                                <p class="section-heading">Organization</p>
+
+                                <div class="field-grid">
+                                    <div class="field">
+                                        <i class='bx bx-hash field-icon' aria-hidden="true"></i>
+                                        <input type="text" id="org_no" name="org_no" placeholder="Organization No." required>
+                                    </div>
+                                    <div class="field">
+                                        <i class='bx bxs-building field-icon' aria-hidden="true"></i>
+                                        <input type="text" id="org_name" name="org_name" placeholder="Organization Name" required>
+                                    </div>
+                                </div>
+
+                                <div class="field-grid">
+                                    <div class="field">
+                                        <i class='bx bx-envelope field-icon' aria-hidden="true"></i>
+                                        <input type="email" id="org_email" name="org_email" placeholder="Organization Email" required>
+                                    </div>
+                                    <div class="field">
+                                        <i class='bx bx-phone field-icon' aria-hidden="true"></i>
+                                        <input type="tel" id="org_phone" name="org_phone" placeholder="Organization Phone" inputmode="numeric" pattern="[0-9]{10,15}" required>
+                                    </div>
+                                </div>
+
+                                <div class="field">
+                                    <i class='bx bx-map field-icon' aria-hidden="true"></i>
+                                    <input type="text" id="org_address" name="org_address" placeholder="Organization Address" required>
+                                </div>
+
+                                <div class="file-field">
+                                    <label for="org_logo">Organization Logo (optional)</label>
+                                    <input type="file" id="org_logo" name="org_logo" accept="image/*">
+                                </div>
+
+                                <p class="section-heading">Branch</p>
+                                <p class="section-sub">This will be created as your organization's <strong>Main Branch</strong>.</p>
+
+                                <div class="field-grid">
+                                    <div class="field">
+                                        <i class='bx bx-hash field-icon' aria-hidden="true"></i>
+                                        <input type="text" id="branch_no" name="branch_no" placeholder="Branch No." required>
+                                    </div>
+                                    <div class="field">
+                                        <i class='bx bxs-store-alt field-icon' aria-hidden="true"></i>
+                                        <input type="text" id="branch_name" name="branch_name" placeholder="Branch Name" required>
+                                    </div>
+                                </div>
+
+                                <div class="field-grid">
+                                    <div class="field">
+                                        <i class='bx bx-envelope field-icon' aria-hidden="true"></i>
+                                        <input type="email" id="branch_email" name="branch_email" placeholder="Branch Email" required>
+                                    </div>
+                                    <div class="field">
+                                        <i class='bx bx-phone field-icon' aria-hidden="true"></i>
+                                        <input type="tel" id="branch_phone" name="branch_phone" placeholder="Branch Phone" inputmode="numeric" pattern="[0-9]{10,15}" required>
+                                    </div>
+                                </div>
+
+                                <div class="field">
+                                    <i class='bx bx-map field-icon' aria-hidden="true"></i>
+                                    <input type="text" id="branch_address" name="branch_address" placeholder="Branch Address" required>
+                                </div>
+
+                                <div class="file-field">
+                                    <label>Branch Logo (optional)</label>
+                                    <input type="file" id="branch_logo" name="branch_logo" accept="image/*">
+                                </div>
+                            </div>
+                        </div>
+
+                    </div><!-- /.wizard-scroll -->
+
+                    <p id="message" class="form-message"></p>
+
+                    <div class="wizard-actions">
+                        <button type="button" class="btn-secondary" id="wizBackBtn" style="display:none;">Back</button>
+                        <button type="button" class="btn-primary" id="wizPrimaryBtn">Next</button>
+                    </div>
+
+                    <p class="switch-hint" id="signInHint">Already registered? <button type="button" class="link-btn" id="hintToSignIn">Sign in</button></p>
+                </form>
+
+            </section>
+        </div>
+    </div>
+
+    <!-- ============ FORGOT PASSWORD MODAL ============ -->
+    <div class="modal-overlay" id="resetModal" aria-hidden="true">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <button type="button" class="modal-close" id="closeResetModal" aria-label="Close">
+                <i class='bx bx-x'></i>
+            </button>
+
+            <div class="modal-step" id="emailBox">
+                <p class="modal-eyebrow">Step 1 of 3</p>
+                <h3 id="modalTitle">Reset your password</h3>
+                <p class="modal-copy">Enter the email linked to your account and we'll send a verification code.</p>
+                <input type="email" id="reset_email" placeholder="Enter your email">
+                <button type="button" id="sendOtpBtn" class="btn-primary">Send Code</button>
+            </div>
+
+            <div class="modal-step" id="otpBox" style="display:none;">
+                <p class="modal-eyebrow">Step 2 of 3</p>
+                <h3>Check your inbox</h3>
+                <p class="modal-copy">Enter the verification code we just sent you.</p>
+                <input type="text" id="otp_code" placeholder="Enter verification code">
+                <button type="button" id="verifyOtpBtn" class="btn-primary">Verify Code</button>
+            </div>
+
+            <div class="modal-step" id="passwordBox" style="display:none;">
+                <p class="modal-eyebrow">Step 3 of 3</p>
+                <h3>Set a new password</h3>
+                <input type="password" id="new_password" placeholder="New password">
+                <input type="password" id="confirm_password" placeholder="Confirm password">
+                <button type="button" id="changePassBtn" class="btn-primary">Change Password</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <p>Copyright &copy; TBOX <span id="currentYear"></span>. All Rights Reserved. Software Version: 1.0.0</p>
+    </footer>
+
+    <script>
+        $(document).ready(function () {
+
+            /* ===== GET CSRF TOKEN FROM COOKIE ===== */
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+            const csrftoken = getCookie('csrftoken');
+
+            /* ===== TAB SWITCHING (Sign In / Create Account) ===== */
+            function activateSignIn() {
+                $('#tabSignIn').addClass('is-active').attr('aria-selected', 'true');
+                $('#tabSignUp').removeClass('is-active').attr('aria-selected', 'false');
+                $('#tabSwitch').removeClass('is-signup');
+                $('#loginForm').addClass('is-active');
+                $('#registerForm').removeClass('is-active');
+            }
+
+            function activateSignUp() {
+                $('#tabSignUp').addClass('is-active').attr('aria-selected', 'true');
+                $('#tabSignIn').removeClass('is-active').attr('aria-selected', 'false');
+                $('#tabSwitch').addClass('is-signup');
+                $('#registerForm').addClass('is-active');
+                $('#loginForm').removeClass('is-active');
+                goToStep(1); // always land on step 1 when (re)entering the sign-up tab
+            }
+
+            $('#tabSignIn, #hintToSignIn').click(activateSignIn);
+            $('#tabSignUp, #hintToSignUp').click(activateSignUp);
+
+            /* ===== SHOW / HIDE PASSWORD ===== */
+            $('.field-toggle').click(function () {
+                const targetId = $(this).data('target');
+                const input = $('#' + targetId);
+                const icon = $(this).find('i');
+                if (input.attr('type') === 'password') {
+                    input.attr('type', 'text');
+                    icon.removeClass('bx-hide').addClass('bx-show');
+                } else {
+                    input.attr('type', 'password');
+                    icon.removeClass('bx-show').addClass('bx-hide');
+                }
+            });
+
+            /* ===== FORGOT PASSWORD MODAL ===== */
+            function resetModalSteps() {
+                $('#emailBox').show();
+                $('#otpBox').hide();
+                $('#passwordBox').hide();
+                $('#reset_email, #otp_code, #new_password, #confirm_password').val('');
+            }
+
+            $('#forgotBtn').click(function (e) {
+                e.preventDefault();
+                resetModalSteps();
+                $('#resetModal').addClass('is-open').attr('aria-hidden', 'false');
+            });
+
+            $('#closeResetModal').click(function () {
+                $('#resetModal').removeClass('is-open').attr('aria-hidden', 'true');
+            });
+
+            $('#resetModal').click(function (e) {
+                if (e.target.id === 'resetModal') {
+                    $('#resetModal').removeClass('is-open').attr('aria-hidden', 'true');
+                }
+            });
+
+            /* ===== SEND OTP (forgot password) ===== */
+            $('#sendOtpBtn').click(function () {
+                let email = $('#reset_email').val();
+
+                $.ajax({
+                    url: '/send-reset-otp/',
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrftoken },
+                    data: JSON.stringify({ email: email }),
+                    contentType: 'application/json',
+                    success: function (res) {
+                        if (res.status == 'success') {
+                            toastr.success('OTP sent to email');
+                            $('#emailBox').hide();
+                            $('#otpBox').show();
+                        } else {
+                            toastr.error(res.message);
+                        }
+                    },
+                    error: function () {
+                        toastr.error('Something went wrong. Try again!');
+                    }
+                });
+            });
+
+            /* ===== VERIFY OTP (forgot password) ===== */
+            $('#verifyOtpBtn').click(function () {
+                let email = $('#reset_email').val();
+                let otp = $('#otp_code').val();
+
+                $.ajax({
+                    url: '/verify-reset-otp/',
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrftoken },
+                    data: JSON.stringify({ email: email, otp: otp }),
+                    contentType: 'application/json',
+                    success: function (res) {
+                        if (res.status == 'success') {
+                            $('#otpBox').hide();
+                            $('#passwordBox').show();
+                        } else {
+                            toastr.error('Invalid Code');
+                        }
+                    },
+                    error: function () {
+                        toastr.error('Something went wrong. Try again!');
+                    }
+                });
+            });
+
+            /* ===== CHANGE PASSWORD (forgot password) ===== */
+            $('#changePassBtn').click(function () {
+                let email = $('#reset_email').val();
+                let pass1 = $('#new_password').val();
+                let pass2 = $('#confirm_password').val();
+
+                if (pass1 !== pass2) {
+                    toastr.error('Password not match');
+                    return;
+                }
+
+                $.ajax({
+                    url: '/change-password/',
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrftoken },
+                    data: JSON.stringify({ email: email, password: pass1, otp: $('#otp_code').val() }),
+                    contentType: 'application/json',
+                    success: function (res) {
+                        if (res.status == 'success') {
+                            toastr.success('Password changed successfully');
+                            $('#resetModal').removeClass('is-open').attr('aria-hidden', 'true');
+                            activateSignIn();
+                        } else {
+                            toastr.error(res.message || 'Could not change password');
+                        }
+                    },
+                    error: function () {
+                        toastr.error('Something went wrong. Try again!');
+                    }
+                });
+            });
+
+            /* ===== LOGIN (AJAX) ===== */
+            document.getElementById('currentYear').textContent = new Date().getFullYear();
+            // Set the current year dynamically
+
+            // login with Ajax
+            $('#loginForm').submit(function (e) {
+                e.preventDefault(); // Prevent default form submission
+
+                var orgName = document.getElementById('id_org_name');
+                if (!orgName.value.trim()) {
+                    toastr.warning('Organization Name Not Found.');
+                    return false;
+                }
+
+                var formData = new FormData($(this)[0]);
+
+                $.ajax({
+                    headers: {
+                        "X-CSRFToken": csrftoken || '{{ csrf_token }}'
+                    },
+                    url: "{% url 'user_wise_login' %}",
+                    data: formData,
+                    cache: false,
+                    contentType: false,
+                    processData: false,
+                    method: 'POST',
+                    dataType: 'json',
+                    success: function (resp) {
+                        if (resp.success) {
+                            toastr.success(resp.msg || 'Login successful.');
+                            window.location.href = resp.redirect_url || "/accounts/profile/";
+                        } else {
+                            toastr.error(resp.errmsg || 'Login failed.');
+                            if (resp.redirect_url) {
+                                setTimeout(() => {
+                                    window.location.href = resp.redirect_url;
+                                }, 100); // Show message for 100 milliseconds before redirect
+                            }
+                        }
+                    }
+                });
+            });
+
+            /* =========================================================
+               FIX: this used to listen on '#id_username', but that id
+               belongs to the REGISTRATION wizard's Step 1 username field.
+               The login form's username input is '#login_username'.
+               Listening on the wrong id meant the org dropdown never
+               populated while signing in, and typing a desired username
+               during sign-up silently fired this same AJAX call instead.
+               ========================================================= */
+            var typingTimer; // Timer identifier
+            var doneTypingInterval = 500; // Time in milliseconds, adjust as needed
+
+            $('#login_username').on('input', function() {
+                clearTimeout(typingTimer);
+                if ($(this).val()) {
+                    typingTimer = setTimeout(fetchOrganizations, doneTypingInterval);
+                }
+            });
+
+            function fetchOrganizations() {
+                var username = $('#login_username').val();
+
+                // Make an AJAX request to fetch organization names based on the username
+                $.ajax({
+                    url: '/fetch_organizations_list/', // Replace with your endpoint to fetch organizations
+                    method: 'POST',
+                    data: {
+                        'username': username
+                    },
+                    dataType: 'json',
+                    beforeSend: function(xhr) {
+                        xhr.setRequestHeader("X-CSRFToken", csrftoken); // Set CSRF token in headers
+                    },
+                    success: function(response) {
+                        var orgSelect = $('#id_org_name');
+                        orgSelect.empty(); // Clear previous options
+
+                        // Append fetched organizations as options to the select field
+                        if (response.organizations && response.organizations.length > 0) {
+                            $.each(response.organizations, function(index, organization) {
+                                orgSelect.append($('<option>', {
+                                    value: organization.org_id,
+                                    text: organization.org_name
+                                }));
+                            });
+                            // Adjust label position when adding options
+                            var $orgLabel = orgSelect.next('label');
+                            $orgLabel.css({ 'top': '-20px', 'left': '0', 'color': '#503422', 'font-size': '12px' });
+                        }
+
+                        // Store selected org_name if any
+                        var selectedOrg = orgSelect.val();
+                        if (selectedOrg) {
+                            sessionStorage.setItem('org_name', selectedOrg);
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error(error);
+                        // Handle error cases
+                    }
+                });
+            }
+
+            var $orgName = $('#id_org_name');
+            var $orgLabel = $orgName.next('label');
+
+            $orgName.focus(function() {
+                $orgLabel.css({ 'top': '-20px', 'left': '0', 'color': '#503422', 'font-size': '12px' });
+            });
+
+            $orgName.blur(function() {
+                if ($(this).val() === '') {
+                    $orgLabel.css({ 'top': '0px', 'color': '#503422', 'font-size': '0.85rem' });
+                }
+            });
+
+            /* =========================================================
+               FIX: this used to clear '#id_username' / '#id_password',
+               which are the REGISTRATION form's fields. The fields that
+               actually get silently autofilled by the browser on this
+               page are the LOGIN form's '#login_username' / '#login_password'.
+               ========================================================= */
+            window.addEventListener('load', () => {
+                setTimeout(() => {
+                    const username = document.getElementById('login_username');
+                    const password = document.getElementById('login_password');
+
+                    if (username) username.value = '';
+                    if (password) password.value = '';
+                }, 600);
+            });
+
+            /* =========================================================
+               REGISTRATION WIZARD
+               Step 1: Account details (+ email/phone availability check)
+               Step 2: Verify email (OTP, same pattern as Reset Password)
+               Step 3: Organization & Branch (pick existing, or create new)
+               ========================================================= */
+
+            let currentStep = 1;
+            let orgsLoadedOnce = false;
+
+            /* ---- Loader on the wizard's primary (Next / Verify / Create) button ----
+               Also disables Back while a request is in flight so the step can't
+               change out from under a pending AJAX call. */
+            function setWizardLoading(isLoading) {
+                $('#wizPrimaryBtn').toggleClass('is-loading', isLoading).prop('disabled', isLoading);
+                $('#wizBackBtn').prop('disabled', isLoading);
+            }
+
+            function goToStep(step) {
+                currentStep = step;
+
+                $('#regStep1, #regStep2, #regStep3').hide();
+                $('#regStep' + step).show();
+                $('#wizardScroll').scrollTop(0);
+
+                $('#wizDot1, #wizDot2, #wizDot3').removeClass('is-current is-done');
+                for (let i = 1; i < step; i++) { $('#wizDot' + i).addClass('is-done'); }
+                $('#wizDot' + step).addClass('is-current');
+
+                $('#wizBackBtn').toggle(step > 1);
+                $('#signInHint').toggle(step === 1);
+
+                if (step === 1) {
+                    $('#wizardEyebrow').text('Step 1 of 3 \u00B7 Account');
+                    $('#wizPrimaryBtn').text('Next');
+                } else if (step === 2) {
+                    $('#wizardEyebrow').text('Step 2 of 3 \u00B7 Verify Email');
+                    $('#otpEmailTarget').text($('#id_email').val() || 'your email');
+                    $('#wizPrimaryBtn').text('Verify & Continue');
+                } else {
+                    $('#wizardEyebrow').text('Step 3 of 3 \u00B7 Organization & Branch');
+                    $('#wizPrimaryBtn').text('Create Account');
+                    loadOrganizationsForStep3();
+                }
+            }
+
+            /* Validate all required, VISIBLE fields inside a container. Hidden
+               fields (e.g. the "existing org" block while "new" mode is active)
+               are skipped automatically via :visible, so no need to toggle the
+               required attribute by hand when switching modes. */
+            function validateStep(containerSelector) {
+                let valid = true;
+                let firstInvalid = null;
+
+                $(containerSelector).find('input[required], select[required]').filter(':visible').each(function () {
+                    const el = this;
+
+                    if (el.type === 'radio') {
+                        const group = $(containerSelector).find('input[name="' + el.name + '"]').filter(':visible');
+                        const anyChecked = group.is(':checked');
+                        if (!anyChecked) {
+                            valid = false;
+                            if (!firstInvalid) firstInvalid = el;
+                        }
+                        return; // continue .each
+                    }
+
+                    if (!el.checkValidity()) {
+                        valid = false;
+                        if (!firstInvalid) firstInvalid = el;
+                    }
+                });
+
+                // The existing-org selects aren't marked "required" in HTML (they're
+                // conditionally needed only in "existing" mode), so check them here.
+                if ($('#existingOrgBlock').is(':visible')) {
+                    if (!$('#existing_org_select').val()) {
+                        valid = false;
+                        firstInvalid = firstInvalid || $('#existing_org_select')[0];
+                    } else if (!$('#existing_branch_select').val()) {
+                        valid = false;
+                        firstInvalid = firstInvalid || $('#existing_branch_select')[0];
+                    }
+                }
+
+                if (!valid && firstInvalid) {
+                    if (firstInvalid.reportValidity) firstInvalid.reportValidity();
+                    firstInvalid.focus();
+                    if (firstInvalid.id === 'existing_org_select') {
+                        toastr.error('Please select an organization.');
+                    } else if (firstInvalid.id === 'existing_branch_select') {
+                        toastr.error('Please select a branch.');
+                    }
+                }
+
+                return valid;
+            }
+
+            /* ---- Step 1 -> check email/phone aren't already registered -> send OTP ---- */
+            function checkSignupAvailability() {
+                $.ajax({
+                    url: '/check-signup-availability/',
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrftoken },
+                    data: JSON.stringify({
+                        username: $('#id_username').val(),
+                        email: $('#id_email').val(),
+                        phone: $('#id_phone').val()
+                    }),
+                    contentType: 'application/json',
+                    dataType: 'json',
+                    success: function (res) {
+                        if (res.status === 'success') {
+                            sendSignupOtp(); // stays in loading state; toggles it off itself
+                        } else {
+                            setWizardLoading(false);
+                            toastr.error(res.message || 'This email or phone is already registered');
+
+                            // Focus whichever field the server flagged, with a fallback map
+                            const fieldMap = {
+                                username: '#id_username',
+                                email: '#id_email',
+                                phone: '#id_phone'
+                            };
+                            const selector = fieldMap[res.field];
+                            if (selector) {
+                                $(selector).focus();
+                            }
+                        }
+                    },
+                    error: function (xhr) {
+                        setWizardLoading(false);
+                        if (xhr.status === 403) {
+                            toastr.error('Your session expired. Please refresh the page.');
+                        } else {
+                            toastr.error('Something went wrong. Try again!');
+                        }
+                    }
+                });
+            }
+
+            /* ---- Step 1 -> send OTP to the given email -> Step 2 ---- */
+            function sendSignupOtp() {
+                $.ajax({
+                    url: '/send-signup-otp/',
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrftoken },
+                    data: JSON.stringify({ email: $('#id_email').val() }),
+                    contentType: 'application/json',
+                    success: function (res) {
+                        setWizardLoading(false);
+                        if (res.status == 'success') {
+                            toastr.success('Verification code sent to your email');
+                            goToStep(2);
+                        } else {
+                            toastr.error(res.message || 'Could not send verification code');
+                        }
+                    },
+                    error: function () {
+                        setWizardLoading(false);
+                        toastr.error('Something went wrong. Try again!');
+                    }
+                });
+            }
+
+            /* ---- Step 2 -> verify the code -> Step 3 ---- */
+            function verifySignupOtp() {
+                const code = $('#signup_otp_code').val();
+                if (!code) {
+                    setWizardLoading(false);
+                    toastr.error('Please enter the verification code');
+                    return;
+                }
+
+                $.ajax({
+                    url: '/verify-signup-otp/',
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrftoken },
+                    data: JSON.stringify({ email: $('#id_email').val(), otp: code }),
+                    contentType: 'application/json',
+                    success: function (res) {
+                        setWizardLoading(false);
+                        if (res.status == 'success') {
+                            toastr.success('Email verified');
+                            goToStep(3);
+                        } else {
+                            toastr.error('Invalid code');
+                        }
+                    },
+                    error: function () {
+                        setWizardLoading(false);
+                        toastr.error('Something went wrong. Try again!');
+                    }
+                });
+            }
+
+            $('#resendSignupOtpBtn').click(function () {
+                sendSignupOtp();
+            });
+
+            /* ---- Step 3: existing vs. new organization ---- */
+            function toggleOrgMode() {
+                const mode = $('input[name="org_mode"]:checked').val() || 'new';
+                if (mode === 'existing') {
+                    $('#existingOrgBlock').show();
+                    $('#newOrgBlock').hide();
+                } else {
+                    $('#existingOrgBlock').hide();
+                    $('#newOrgBlock').show();
+                }
+            }
+
+            $('input[name="org_mode"]').on('change', toggleOrgMode);
+
+            function loadOrganizationsForStep3() {
+                $.ajax({
+                    url: "{% url 'get_reg_organizations' %}",
+                    method: 'GET',
+                    success: function (res) {
+                        const orgs = (res && res.organizations) || [];
+                        const $orgSelect = $('#existing_org_select');
+                        $orgSelect.find('option').not(':first').remove();
+
+                        orgs.forEach(function (org) {
+                            $orgSelect.append(
+                                '<option value="' + org.org_id + '">' + org.org_name + ' (' + org.org_no + ')</option>'
+                            );
+                        });
+
+                        if (orgs.length > 0) {
+                            $('#orgModeExisting').prop('disabled', false);
+                            if (!orgsLoadedOnce) {
+                                $('#orgModeExisting').prop('checked', true);
+                            }
+                        } else {
+                            $('#orgModeExisting').prop('disabled', true);
+                            $('#orgModeNew').prop('checked', true);
+                        }
+
+                        orgsLoadedOnce = true;
+                        toggleOrgMode();
+                    },
+                    error: function () {
+                        $('#orgModeExisting').prop('disabled', true);
+                        $('#orgModeNew').prop('checked', true);
+                        toggleOrgMode();
+                    }
+                });
+            }
+
+            $('#existing_org_select').on('change', function () {
+                const orgId = $(this).val();
+                const $branchSelect = $('#existing_branch_select');
+                $branchSelect.find('option').not(':first').remove();
+
+                if (!orgId) return;
+
+                $.ajax({
+                    url: "{% url 'get_reg_branches' %}",
+                    method: 'GET',
+                    data: { org_id: orgId },
+                    success: function (res) {
+                        const branches = (res && res.branches) || [];
+                        branches.forEach(function (b) {
+                            const label = b.branch_name + ' (' + b.branch_no + ')' + (b.is_main_branch ? ' \u2013 Main' : '');
+                            $branchSelect.append('<option value="' + b.branch_id + '">' + label + '</option>');
+                        });
+                    },
+                    error: function () {
+                        toastr.error('Could not load branches for that organization.');
+                    }
+                });
+            });
+
+            /* ---- Final submit: account + (existing OR new) organization & branch ---- */
+            function submitRegistration() {
+                const mode = $('input[name="org_mode"]:checked').val() || 'new';
+                const formData = new FormData();
+
+                // Account fields (Step 1)
+                formData.append('first_name', $('#id_first_name').val());
+                formData.append('last_name', $('#id_last_name').val());
+                formData.append('username', $('#id_username').val());
+                formData.append('phone', $('#id_phone').val());
+                formData.append('email', $('#id_email').val());
+                formData.append('password', $('#id_password').val());
+
+                formData.append('org_mode', mode);
+
+                if (mode === 'existing') {
+                    formData.append('org_id', $('#existing_org_select').val());
+                    formData.append('branch_id', $('#existing_branch_select').val());
+                } else {
+                    formData.append('org_no', $('#org_no').val());
+                    formData.append('org_name', $('#org_name').val());
+                    formData.append('org_email', $('#org_email').val());
+                    formData.append('org_phone', $('#org_phone').val());
+                    formData.append('org_address', $('#org_address').val());
+                    const orgLogoFile = $('#org_logo')[0].files[0];
+                    if (orgLogoFile) formData.append('org_logo', orgLogoFile);
+
+                    formData.append('branch_no', $('#branch_no').val());
+                    formData.append('branch_name', $('#branch_name').val());
+                    formData.append('branch_email', $('#branch_email').val());
+                    formData.append('branch_phone', $('#branch_phone').val());
+                    formData.append('branch_address', $('#branch_address').val());
+                    const branchLogoFile = $('#branch_logo')[0].files[0];
+                    if (branchLogoFile) formData.append('branch_logo', branchLogoFile);
+                }
+
+                $.ajax({
+                    type: 'POST',
+                    url: "{% url 'register_user' %}",
+                    data: formData,
+                    headers: { 'X-CSRFToken': csrftoken || '{{ csrf_token }}' },
+                    cache: false,
+                    contentType: false,
+                    processData: false,
+                    success: function (response) {
+                        setWizardLoading(false);
+                        if (response.status == 'success') {
+                            $('#message').removeClass('is-error').addClass('is-success').text(response.message);
+                            $('#registerForm')[0].reset();
+                            orgsLoadedOnce = false;
+                            goToStep(1);
+                        } else {
+                            $('#message').removeClass('is-success').addClass('is-error').text(response.message);
+                        }
+                    },
+                    error: function () {
+                        setWizardLoading(false);
+                        $('#message').removeClass('is-success').addClass('is-error').text('Something went wrong. Try again!');
+                    }
+                });
+            }
+
+            /* ---- One primary button drives all three steps ---- */
+            $('#wizPrimaryBtn').click(function () {
+                if (currentStep === 1) {
+                    if (validateStep('#regStep1')) {
+                        setWizardLoading(true);
+                        checkSignupAvailability();
+                    }
+                } else if (currentStep === 2) {
+                    setWizardLoading(true);
+                    verifySignupOtp();
+                } else {
+                    if (validateStep('#regStep3')) {
+                        setWizardLoading(true);
+                        submitRegistration();
+                    }
+                }
+            });
+
+            $('#wizBackBtn').click(function () {
+                goToStep(currentStep === 3 ? 2 : 1);
+            });
+
+            /* Enter key moves the wizard forward instead of submitting the page */
+            $('#registerForm').on('keydown', 'input', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    $('#wizPrimaryBtn').click();
+                }
+            });
+
+            /* Initialize wizard on load */
+            goToStep(1);
+
+            /* ===== FOOTER YEAR ===== */
+            document.getElementById('currentYear').textContent = new Date().getFullYear();
+        });
+    </script>
+</body>
+
+</html>

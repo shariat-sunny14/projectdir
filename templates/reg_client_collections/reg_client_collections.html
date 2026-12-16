@@ -1,0 +1,1810 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'reg_client_collections/css/reg_client_collections.css' %}">
+<link rel="stylesheet" href="{% static 'credit_management/css/credit_management.css' %}">
+<style>
+    /* ---------- Payment method: clean labelled fields ---------- */
+    .pm-wrap { width: 100%; padding: 6px 4px 0; }
+    .pm-grid { display: grid; gap: 14px 16px; width: 100%; }
+    .pm-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pm-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--tb-line, #e2e8f0); }
+    .pm-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .pm-field label { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tb-muted, #64748b); margin: 0; }
+    .pm-input.form-control, .pm-input.form-select {
+        height: 42px; border-radius: 10px; border: 1px solid var(--tb-line, #dbe3ea); background-color: #fff;
+        font-size: 14px; color: var(--tb-ink, #0f172a); padding: 0 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .pm-input::placeholder { color: #a0aec0; }
+    .pm-input:focus { border-color: var(--tb-primary, #0f766e); box-shadow: 0 0 0 3px rgba(15, 118, 110, .12); outline: none; }
+    .pm-select { position: relative; }
+    .pm-select > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 17px; color: var(--tb-primary, #0f766e); pointer-events: none; z-index: 1; }
+    .pm-select .pm-input.form-select { padding-left: 38px; font-weight: 500; }
+    .pm-other[hidden] { display: none !important; }
+    /* multi pay mode */
+    .pm-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pm-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .pm-head-title { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tb-muted, #64748b); }
+    .pm-coh { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: #ecfdf5; color: #047857; font-size: 12.5px; font-weight: 600; border: 1px solid #a7f3d0; }
+    .pm-coh.low { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .pm-coh i { font-size: 16px; }
+    .pm-line { border: 1px solid var(--tb-line, #e2e8f0); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fff; transition: border-color .15s, box-shadow .15s; }
+    .pm-line.bad { border-color: #fca5a5; box-shadow: 0 0 0 3px rgba(239, 68, 68, .08); }
+    .pm-line-main { display: grid; grid-template-columns: 34px minmax(0, 1.3fr) minmax(0, 1fr) 38px; gap: 12px; align-items: center; }
+    .pm-no { width: 30px; height: 30px; border-radius: 50%; background: #f0fdfa; color: #0f766e; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+    .pm-line .pm-input, .pm-grid-2 .pm-input { width: 100%; }
+    .pm-amt-wrap { position: relative; }
+    .pm-amt-wrap .pm-input { text-align: right; padding-right: 38px; font-weight: 600; }
+    .pm-amt-wrap span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #94a3b8; }
+    .pm-amt-wrap .pm-input[readonly] { background: #f8fafc; }
+    .pm-del { width: 36px; height: 36px; border-radius: 10px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .pm-del:hover { background: #dc2626; color: #fff; }
+    .pm-del[disabled] { opacity: .35; cursor: not-allowed; }
+    .pm-line-extra { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--tb-line, #e2e8f0); }
+    .pm-line-extra[hidden] { display: none !important; }
+    .pm-acc-field select[hidden], .pm-acc-field input[hidden] { display: none !important; }
+    .pm-acc { border-color: #6366f1; background-color: #eef2ff; font-weight: 600; }
+    .pm-line-warn { margin-top: 8px; font-size: 12.5px; color: #b91c1c; font-weight: 600; display: none; }
+    .pm-line.bad .pm-line-warn { display: block; }
+    .pm-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .pm-add { border: 1.5px dashed #5eead4; background: #f0fdfa; color: #0f766e; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .pm-add:hover { background: #ccfbf1; }
+    .pm-add[disabled] { opacity: .45; cursor: not-allowed; }
+    .pm-sum { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #475569; }
+    .pm-sum b { color: #0f172a; font-variant-numeric: tabular-nums; }
+    .pm-status { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .pm-status.ok { background: #dcfce7; color: #15803d; }
+    .pm-status.warn { background: #fef3c7; color: #b45309; }
+    .pm-status.err { background: #fee2e2; color: #b91c1c; }
+    @media (max-width: 992px) { .pm-line-extra { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pm-grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 992px) { .pm-grid-3, .pm-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 576px) { .pm-grid-3, .pm-grid-4 { grid-template-columns: 1fr; } }
+
+    /* ---------- Local Purchase (LP) invoice wise payment table ---------- */
+    #lp_pay_card .add_edit_head h2 { margin: 0; }
+    #lp_pay_note { background: #fef2f2; color: #b91c1c !important; font-weight: 600; padding: 4px 10px; border-radius: 999px; font-size: 12.5px !important; }
+    #lp_pay_card .lp_pay_TB { border: 1px solid var(--tb-line, #e2e8f0); border-radius: 12px; }
+    #lp_pay_card table { margin: 0; font-size: 13px !important; }
+    #lp_pay_card thead th { position: sticky; top: 0; z-index: 2; white-space: nowrap; font-size: 11px; padding: 10px 8px; }
+    #lp_pay_card tbody td { padding: 8px; vertical-align: middle; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #lp_pay_card td.num, #lp_pay_card th.num { text-align: right !important; }
+    #lp_pay_card td.lp-no { font-weight: 600; color: var(--tb-ink, #0f172a); }
+    #lp_pay_card .lp-type { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+    #lp_pay_card .lp-type.credit { background: #fff7ed; color: #c2410c; }
+    #lp_pay_card .lp-type.cash { background: #ecfdf5; color: #047857; }
+    #lp_pay_card .lp-old { display: block; font-size: 11px; color: #64748b; }
+    #lp_pay_card td.lp-due { color: #dc2626; font-weight: 700; }
+    #lp_pay_card .lp_pay_amt { height: 34px; width: 100%; min-width: 0; border-radius: 8px; text-align: right; font-size: 13px; }
+    #lp_pay_card .lp_pay_amt:disabled { background: #f8fafc; }
+    #lp_pay_card .lp_pay_chk, #lp_pay_all { width: 18px; height: 18px; cursor: pointer; margin: 0; }
+    #lp_pay_card tbody tr.lp-picked > * { background: #f0fdf4 !important; box-shadow: none !important; }
+    #lp_pay_card .lp-help { font-size: 12px; color: #64748b; margin-top: 8px; }
+    /* Due, Pay Amt and the tick column stay fixed on the right while the other columns scroll */
+    #lp_pay_card .lp_pay_TB { overflow: auto; }
+    #lp_pay_card table { border-collapse: separate; border-spacing: 0; }
+    #lp_pay_card .stk {
+        position: sticky; z-index: 1; background-color: var(--tb-card, #fff) !important; box-shadow: none !important;
+    }
+    #lp_pay_card thead th.stk { z-index: 3; background-color: var(--tbc-eef7f4, #eef7f4) !important; }
+    #lp_pay_card .stk-chk { right: 0; width: 46px; min-width: 46px; max-width: 46px; box-sizing: border-box; }
+    #lp_pay_card .stk-pay { right: 46px; width: 150px; min-width: 150px; max-width: 150px; box-sizing: border-box; }
+    #lp_pay_card .stk-due { right: 196px; width: 112px; min-width: 112px; max-width: 112px; box-sizing: border-box; }
+    #lp_pay_card .stk-due::before {
+        content: ''; position: absolute; left: -10px; top: 0; bottom: 0; width: 10px; pointer-events: none;
+        background: linear-gradient(to left, rgba(15, 23, 42, .08), rgba(15, 23, 42, 0));
+    }
+    #lp_pay_card tbody tr.lp-picked > td.stk { background-color: #f0fdf4 !important; }
+        .pm-coh small { font-weight: 500; opacity: .8; }
+
+    /* ---------- GRN / purchase invoice wise payment table ---------- */
+    #grn_pay_card .add_edit_head h2 { margin: 0; }
+    #grn_pay_note { background: #fef2f2; color: #b91c1c !important; font-weight: 600; padding: 4px 10px; border-radius: 999px; font-size: 12.5px !important; }
+    #grn_pay_card .grn_pay_TB { border: 1px solid var(--tb-line, #e2e8f0); border-radius: 12px; }
+    #grn_pay_card table { margin: 0; font-size: 13px !important; }
+    #grn_pay_card thead th { position: sticky; top: 0; z-index: 2; white-space: nowrap; font-size: 11px; padding: 10px 8px; }
+    #grn_pay_card tbody td { padding: 8px; vertical-align: middle; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #grn_pay_card td.num, #grn_pay_card th.num { text-align: right !important; }
+    #grn_pay_card td.grn-no { font-weight: 600; color: var(--tb-ink, #0f172a); }
+    #grn_pay_card .grn-type { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+    #grn_pay_card .grn-type.credit { background: #fff7ed; color: #c2410c; }
+    #grn_pay_card .grn-type.cash { background: #ecfdf5; color: #047857; }
+    #grn_pay_card .grn-old { display: block; font-size: 11px; color: #64748b; }
+    #grn_pay_card td.grn-due { color: #dc2626; font-weight: 700; }
+    #grn_pay_card .grn_pay_amt { height: 34px; width: 100%; min-width: 0; border-radius: 8px; text-align: right; font-size: 13px; }
+    #grn_pay_card .grn_pay_amt:disabled { background: #f8fafc; }
+    #grn_pay_card .grn_pay_chk, #grn_pay_all { width: 18px; height: 18px; cursor: pointer; margin: 0; }
+    #grn_pay_card tbody tr.grn-picked > * { background: #f0fdf4 !important; box-shadow: none !important; }
+    #grn_pay_card .grn-help { font-size: 12px; color: #64748b; margin-top: 8px; }
+    /* Due, Pay Amt and the tick column stay fixed on the right while the other columns scroll */
+    #grn_pay_card .grn_pay_TB { overflow: auto; }
+    #grn_pay_card table { border-collapse: separate; border-spacing: 0; }
+    #grn_pay_card .stk {
+        position: sticky; z-index: 1; background-color: var(--tb-card, #fff) !important; box-shadow: none !important;
+    }
+    #grn_pay_card thead th.stk { z-index: 3; background-color: var(--tbc-eef7f4, #eef7f4) !important; }
+    #grn_pay_card .stk-chk { right: 0; width: 46px; min-width: 46px; max-width: 46px; box-sizing: border-box; }
+    #grn_pay_card .stk-pay { right: 46px; width: 150px; min-width: 150px; max-width: 150px; box-sizing: border-box; }
+    #grn_pay_card .stk-due { right: 196px; width: 112px; min-width: 112px; max-width: 112px; box-sizing: border-box; }
+    #grn_pay_card .stk-due::before {
+        content: ''; position: absolute; left: -10px; top: 0; bottom: 0; width: 10px; pointer-events: none;
+        background: linear-gradient(to left, rgba(15, 23, 42, .08), rgba(15, 23, 42, 0));
+    }
+    #grn_pay_card tbody tr.grn-picked > td.stk { background-color: #f0fdf4 !important; }
+    #grn_pay_card .grn-alloc { display:inline-block; margin-left:8px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+    #grn_pay_card .grn-alloc.ok { background:#dcfce7; color:#15803d; }
+    #grn_pay_card .grn-alloc.warn { background:#fef3c7; color:#b45309; }
+    #grn_pay_card .grn-alloc.err { background:#fee2e2; color:#b91c1c; }
+    /* ---------- Supplier payment section show/hide toggle ---------- */
+    #supp_int_card .itemsetup_container { position: relative; }
+    .supp-toggle-btn { position: absolute; top: 0.9rem; right: 0.9rem; z-index: 4; display: inline-flex; align-items: center; gap: 6px;
+        padding: 6px 14px; border-radius: 999px; border: 1px solid var(--tb-line, #e2e8f0); background: #fff; color: #0f766e;
+        font-size: 12.5px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 2px rgba(15,23,42,.06); transition: all .18s ease; }
+    /* List of Reg: readable hover + selected row (was pale text on pale teal) */
+    #regis_Tbody > tr.regis-row > td { color: #1f2937 !important; transition: background-color .12s, color .12s; }
+    #regis_Tbody > tr.regis-row:hover > td { background-color: #e6f4f1 !important; color: #0f172a !important; }
+    #regis_Tbody > tr.regis-row.selected-row > td,
+    #regis_Tbody > tr.regis-row.selected-row:hover > td { background-color: var(--tb-primary, #0f766e) !important; color: #ffffff !important; font-weight: 600; }
+    .supp-toggle-btn:hover { background: #f0fdfa; border-color: #99f6e4; box-shadow: 0 4px 12px rgba(15,118,110,.12); }
+    .supp-toggle-btn:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }
+    .supp-toggle-btn svg { width: 14px; height: 14px; transition: transform .2s ease; }
+    .supp-toggle-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+    #supp_int_card.supp-collapsed .add_edit_head { margin-bottom: 0; }
+    /* ---------- Section header with Asc / Desc sort buttons (title stays left next to the icon) ---------- */
+    .rc-head { display: flex !important; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .rc-head > h2 { margin: 0 !important; }
+    .rc-head > .rc-sort { margin-left: auto; }
+    .rc-sort { display: inline-flex; align-items: center; gap: 6px; }
+    .rc-sort-lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #64748b; margin-right: 2px; }
+    .rc-sort-btn { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+        cursor: pointer; transition: all .15s ease; border: 1px solid #0f766e; background: #f0fdfa; color: #0f766e; }
+    .rc-sort-btn i { font-size: 17px; }
+    .rc-sort-btn:hover { background: #ccfbf1; }
+    .rc-sort-btn.desc { border-color: #dc2626; background: #fef2f2; color: #dc2626; }
+    .rc-sort-btn.desc:hover { background: #fee2e2; }
+    .rc-sort-btn.active { background: #0f766e; color: #fff; box-shadow: 0 2px 6px rgba(15, 118, 110, .3); }
+    .rc-sort-btn.desc.active { background: #dc2626; color: #fff; box-shadow: 0 2px 6px rgba(220, 38, 38, .3); }
+
+    /* ---------- Due invoice grid: last row fully visible, view button + tick side by side ---------- */
+    #dueInvCard .itemsetup_container { height: auto !important; overflow: visible !important; }
+    #dueInvColl { height: auto !important; max-height: 22rem; overflow: auto !important; border-radius: 10px; padding-bottom: 6px; }
+    #dueInvColl tbody td { vertical-align: middle; white-space: nowrap; padding: 8px 8px !important; }
+    #dueInvColl thead th { white-space: nowrap; padding: 10px 8px !important; }
+    #dueInvColl td.rc-sl { font-weight: 700; color: #64748b; }
+    #dueInvColl .rc-date { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-weight: 600; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    #dueInvColl .rc-invid { display: inline-block; padding: 3px 10px; border-radius: 8px; background: #eef2ff; border: 1px solid #c7d2fe; color: #4338ca; font-weight: 700; font-size: 12.5px; letter-spacing: .02em; }
+    #dueInvColl .rc-inv { display: inline-block; padding: 3px 10px; border-radius: 8px; background: #f0fdfa; border: 1px solid #99f6e4; color: #0f766e; font-weight: 700; font-size: 12.5px; letter-spacing: .02em; }
+    #dueInvColl .rc-due { color: #dc2626; font-weight: 700; }
+    #dueInvColl tbody tr:hover > td { background-color: #f0fdfa !important; }
+    /* Due, Coll. Amt. and Opt stay fixed on the right while the other columns scroll */
+    #dueInvColl table { border-collapse: separate; border-spacing: 0; }
+    #dueInvColl .rc-stk { position: sticky !important; z-index: 1; background-color: var(--tb-card, #fff) !important; box-shadow: none !important; box-sizing: border-box; }
+    #dueInvColl thead th.rc-stk { z-index: 3; background-color: var(--tbc-eef7f4, #eef7f4) !important; }
+    #dueInvColl .rc-stk-opt { right: 0; width: 96px; min-width: 96px; max-width: 96px; }
+    #dueInvColl .rc-stk-coll { right: 96px; width: 130px; min-width: 130px; max-width: 130px; }
+    #dueInvColl .rc-stk-due { right: 226px; width: 104px; min-width: 104px; max-width: 104px; }
+    #dueInvColl .rc-stk-due::before { content: ''; position: absolute; left: -10px; top: 0; bottom: 0; width: 10px; pointer-events: none;
+        background: linear-gradient(to left, rgba(15, 23, 42, .08), rgba(15, 23, 42, 0)); }
+    #dueInvColl .rc-stk-coll input { width: 100% !important; text-align: center; }
+    #dueInvColl tbody tr:hover > td.rc-stk { background-color: #f0fdfa !important; }
+    #dueInvColl tbody tr.rc-picked > td.rc-stk { background-color: #fef2f2 !important; }
+    #dueInvColl .optionBtn { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; justify-content: center; gap: 8px; margin: 0; }
+    #dueInvColl .optionBtn .form-check { display: flex; align-items: center; margin: 0 !important; padding: 0 !important; min-height: 0; }
+    #dueInvColl .rc-view-btn { width: 32px; height: 32px; padding: 0 !important; border: 0; border-radius: 8px; background: #0f766e !important;
+        display: inline-flex; align-items: center; justify-content: center; line-height: 1 !important; box-shadow: 0 2px 6px rgba(15, 118, 110, .3); margin: 0 !important; }
+    #dueInvColl .rc-view-btn:hover { background: #115e59 !important; }
+    #dueInvColl .rc-view-btn i { font-size: 18px; color: #fff !important; }
+    #dueInvColl .optionBtn .form-check-input { float: none !important; margin: 0 !important; width: 26px !important; height: 26px !important; border-radius: 7px;
+        border: 2px solid #dc2626; cursor: pointer; box-shadow: none; }
+    #dueInvColl .optionBtn .form-check-input:checked { background-color: #dc2626; border-color: #dc2626; }
+    #dueInvColl .optionBtn .form-check-input:focus { box-shadow: 0 0 0 3px rgba(220, 38, 38, .18); }
+    #dueInvColl tbody tr.rc-picked > td { background-color: #fef2f2 !important; box-shadow: none !important; }
+</style>
+{% include "premium_ui/tb_premium.html" %}
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<main>
+    <section class="container-fluid" style="margin-top: 0.5rem; margin-bottom:0.5rem;">
+        <section class="tb-page-shell">
+            <div class="tb-page-head">
+                <!-- Main Heading -->
+                <div class="row">
+                    <div class="col col-md-4 col-md-6 dashboar-head tb-head" style="display:flex; align-items: center;">
+                        <div class="d-sm-flex align-items-center mb-2"
+                            style="height: 1.5rem; width: 100%; margin-left: 1rem;">
+                            <i class='bx bx-window-alt text-white req-head-icon'></i>
+                            <h1 class="h3 text-white req-head"><span class="tb-eyebrow">Client accounts</span>Reg. Clients Collection Services<span class="tb-page-sub">Collect payments from registered clients</span></h1>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!--  -->
+
+            <section>
+                <div class="card po_card"
+                    style="margin-left: 0.5rem; margin-right: 0.5rem; margin-bottom: 1rem; background: whitesmoke;">
+                    <div class="card-body">
+                        <div class="report-filter">
+                            <!-- Date Range Filter -->
+                            <div class="date-range">
+                                <div class="row date_range-body" style="display:flex; font-size: 0.8rem;">
+                                    <div class="date_range-element" style="display:flex">
+                                        <!--  -->
+                                        <div class="store_row col-sm-4" style="flex-grow: 1; display: flex; justify-content: left;">
+                                            <label for="id_filter_org" class="col-auto col-form-label">
+                                                Organization:
+                                            </label>
+                                            <div class="col-sm-6">
+                                                <select id="id_filter_org" name="filter_org"
+                                                    class="form-select store_Selectbox"
+                                                    aria-label="Default select example">
+                                                    {% for org in org_list %}
+                                                    <option id="{{org.org_id}}" value="{{org.org_id}}">
+                                                        {{org.org_name}}
+                                                    </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                        <div class="store_row col-sm-4" style="flex-grow: 1; display: flex; justify-content: right;">
+                                            <label for="id_filter_branch" class="col-auto col-form-label">
+                                                Branch:
+                                            </label>
+                                            <div class="col-sm-6">
+                                                <select id="id_filter_branch" name="filter_branch"
+                                                    class="form-control item_inputbox"
+                                                    aria-label="Default select example">
+                                                    <!--  -->
+                                                    {% for branch in branch_options %}
+                                                    <option id="{{branch.branch_id}}" value="{{branch.branch_id}}">
+                                                        {{branch.branch_name}}
+                                                    </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!--  -->
+            <section>
+                <div class="row row_item_setup">
+                    <div class="col-sm-4">
+                        <!-- List of Clients -->
+                        <div class="card main-card">
+                            <div class="card-body card-body_item_setup">
+                                <div class="itemfilter_container">
+                                    <div class="filter_head">
+                                        <h2 class="text-success">List of Reg</h2>
+                                    </div>
+                                    <!--  -->
+                                    <div class="row">
+                                        <div class="col-sm-12">
+                                            <div class="card main-card">
+                                                <div class="card-body card-body_item_setup">
+                                                    <!--  -->
+                                                    <div class="dueInvCollTb">
+                                                        <table id="" class="table table-striped table-hover"
+                                                            style="width: 100%;">
+                                                            <thead class="text-center table-header_itemlist"
+                                                                style="background: #64936c;">
+                                                                <tr>
+                                                                    <th style="text-align:center; width: 25%;">C/N</th>
+                                                                    <th style="text-align:center; width: 50%;">Name</th>
+                                                                    <th style="text-align:center; width: 25%;">Phone No
+                                                                    </th>
+                                                                </tr>
+                                                                <tr>
+                                                                    <th colspan="3"
+                                                                        style="text-align:center; background: var(--tb-card, #fff) !important;">
+                                                                        <input type="search" id="regis_search"
+                                                                            class="form-control search_control item_inputbox"
+                                                                            style="margin-left: 4px; background:#fffab6;"
+                                                                            placeholder="Searching ..."
+                                                                            autocomplete="off">
+                                                                    </th>
+                                                                </tr>
+                                                            </thead>
+
+                                                            <tbody id="regis_Tbody" class="table-body-row"
+                                                                style="text-align:center; cursor: pointer;">
+                                                                <!--  -->
+
+                                                            </tbody>
+                                                            <!-- loader start -->
+                                                            <section class="loader-section">
+                                                                <div class="loader-body">
+                                                                    <div class="loader">
+                                                                        <div class="upper ball"></div>
+                                                                        <div class="right ball"></div>
+                                                                        <div class="lower ball"></div>
+                                                                        <div class="left ball"></div>
+                                                                    </div>
+                                                                </div>
+                                                            </section>
+                                                            <!-- loader end -->
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- List of Clients -->
+
+                    <!--  -->
+                    <div class="col-sm-8">
+                        <!-- Clients Information -->
+                        <div class="card main-card">
+                            <div class="card-body card-body_item_setup">
+                                <div class="itemsetup_container" style="padding: 0.5rem;">
+                                    <div class="add_edit_head">
+                                        <h2 class="text-primary">Clients Information</h2>
+                                    </div>
+                                    <!--  -->
+                                    <div id="trans_client_info" id="supplier_info">
+                                        <!-- 1st row -->
+                                        <div class="row row_item_setup">
+                                            <div class="col-sm-6">
+                                                <div class="card main-card">
+                                                    <div class="card-body item_setup_sub">
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_customer_no"
+                                                                class="col-sm-s3 col-form-label font_size_filter">C/N:</label>
+                                                            <div class="col-sm-s8">
+                                                                <input type="text" value=""
+                                                                    class="form-control item_inputbox"
+                                                                    id="id_customer_no" name="customer_no" required
+                                                                    autocomplete="off" readonly>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!--  -->
+                                            <div class="col-sm-6">
+                                                <div class="card main-card">
+                                                    <div class="card-body item_setup_sub">
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_mobile_number"
+                                                                class="col-sm-4 col-form-label font_size_filter">Mobile:</label>
+                                                            <div class="col-sm-8">
+                                                                <input type="number" class="form-control item_inputbox"
+                                                                    id="id_mobile_number" name="mobile_number"
+                                                                    autocomplete="off" readonly>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!-- 2nd row -->
+                                        <div class="row row_item_setup">
+                                            <div class="col-sm-6">
+                                                <div class="card main-card">
+                                                    <div class="card-body item_setup_sub">
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_name"
+                                                                class="col-sm-s3 col-form-label font_size_filter">
+                                                                Name:
+                                                            </label>
+                                                            <div class="col-sm-s8">
+                                                                <input type="text" value=""
+                                                                    class="form-control item_inputbox" id="id_name"
+                                                                    name="name" autocomplete="off" readonly>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!--  -->
+                                            <div class="col-sm-6">
+                                                <div class="card main-card">
+                                                    <div class="card-body item_setup_sub">
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_marital_status"
+                                                                class="col-sm-4 col-form-label font_size_filter">Marital
+                                                                Status:</label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" class="form-control item_inputbox"
+                                                                    id="id_marital_status" name="marital_status"
+                                                                    autocomplete="off" readonly>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!-- 3rd row -->
+                                        <div class="row row_item_setup">
+                                            <div class="col-sm-6">
+                                                <div class="card main-card">
+                                                    <div class="card-body item_setup_sub">
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_gender"
+                                                                class="col-sm-s3 col-form-label font_size_filter">Gender:</label>
+                                                            <div class="col-sm-s8">
+                                                                <input type="text" value=""
+                                                                    class="form-control item_inputbox" id="id_gender"
+                                                                    name="gender" required autocomplete="off" readonly>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!--  -->
+                                            <div class="col-sm-6">
+                                                <div class="card main-card">
+                                                    <div class="card-body item_setup_sub">
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_dateofbirth"
+                                                                class="col-sm-4 col-form-label font_size_filter">Date of
+                                                                Birth:</label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" value=""
+                                                                    class="form-control item_inputbox"
+                                                                    id="id_dateofbirth" name="dateofbirth"
+                                                                    autocomplete="off" readonly>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!-- 4th row -->
+                                        <div class="row row_item_setup">
+                                            <div class="col-sm-6">
+                                                <div class="card main-card">
+                                                    <div class="card-body item_setup_sub">
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_blood_group"
+                                                                class="col-sm-s3 col-form-label font_size_filter">Blood
+                                                                Group:</label>
+                                                            <div class="col-sm-s8">
+                                                                <input type="text" value=""
+                                                                    class="form-control item_inputbox"
+                                                                    id="id_blood_group" name="blood_group"
+                                                                    autocomplete="off" readonly>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!--  -->
+                                            <div class="col-sm-6">
+                                                <div class="card main-card">
+                                                    <div class="card-body item_setup_sub">
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_reg_balances"
+                                                                class="col-sm-4 col-form-label text-danger font_size_filter"
+                                                                style="font-weight: bold;">Balance:</label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" value=""
+                                                                    class="form-control text-center text-danger item_inputbox"
+                                                                    style="font-weight: bold;" id="id_reg_balances"
+                                                                    name="reg_balances" autocomplete="off" readonly>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!-- 5th row -->
+                                        <div class="row row_item_setup">
+                                            <div class="col-sm-12">
+                                                <div class="card main-card">
+                                                    <div class="card-body item_setup_sub">
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_address"
+                                                                class="col-sm-s1 col-form-label font_size_filter">Address:</label>
+                                                            <div class="col-sm-s10">
+                                                                <textarea class="form-control item_inputbox"
+                                                                    id="id_address" name="address" value=""
+                                                                    style="height: 28px; margin-bottom: 5px;"
+                                                                    autocomplete="off" readonly></textarea>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <form action="" method="" id="regDueCollform">
+                            <input type="number" id="id_reg_id" name="reg_id" value="" hidden>
+                            <!-- due invoice details informations -->
+                            <div class="card main-card" id="dueInvCard">
+                                <div class="card-body card-body_item_setup">
+                                    <div class="itemsetup_container" style="padding: 0.5rem;">
+                                        <div class="rc-head add_edit_head">
+                                            <h2 style="color: #8d3d0c">Due Invoice Details Info</h2>
+                                            <div class="rc-sort" data-target="inv">
+                                                <span class="rc-sort-lbl">Sort</span>
+                                                <button type="button" class="rc-sort-btn asc" data-dir="asc" title="Oldest invoice first"><i class="bx bx-sort-up"></i>Asc</button>
+                                                <button type="button" class="rc-sort-btn desc" data-dir="desc" title="Newest invoice first"><i class="bx bx-sort-down"></i>Desc</button>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                        <!-- 1st row -->
+                                        <div class="table-body" id="dueInvColl"
+                                            style="width: 99%; margin-left: 0.4rem; max-height: 22rem; overflow: auto; border: 1px solid #ccc;">
+                                            <table id="invList" class="table table-striped" style="width: 100%;">
+                                                <thead class="text-center table-header"
+                                                    style="position: sticky; top: 0; z-index: 10;">
+                                                    <tr style="border-style: hidden!important;">
+                                                        <th style="text-align:center;">SL</th>
+                                                        <th style="text-align:center;">Inv Date</th>
+                                                        <th style="text-align:center;">Inv ID</th>
+                                                        <th style="text-align:center;">Inv No</th>
+                                                        <th style="text-align:center;">Tot Bill</th>
+                                                        <th style="text-align:center;">C. Cost</th>
+                                                        <th style="text-align:center; width: 11%;">Dis</th>
+                                                        <th style="text-align:center;">VAT Tax</th>
+                                                        <th style="text-align:center;">Cancel</th>
+                                                        <th style="text-align:center;">Net Tot</th>
+                                                        <th style="text-align:center;">Paid</th>
+                                                        <th style="text-align:center;">Refund</th>
+                                                        <th class="rc-stk rc-stk-due" style="text-align:center;">Due</th>
+                                                        <th class="rc-stk rc-stk-coll" style="text-align:center;">Coll. Amt.</th>
+                                                        <th class="rc-stk rc-stk-opt" style="text-align:center;">Opt</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="table-body-row" id="invTablebody">
+                                                    <!-- load table body value with Ajax -->
+
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- due invoice details informations end -->
+                            <!-- Credit Payments -->
+                            <div class="card main-card">
+                                <div class="card-body card-body_item_setup">
+                                    <div class="itemsetup_container" style="padding: 0.5rem;">
+                                        <div class="add_edit_head">
+                                            <h2 class="text-info">Collections Info</h2>
+                                        </div>
+                                        <!--  -->
+                                        <!-- 1st row -->
+                                        <div class="row row_item_setup">
+                                            <div
+                                                style="display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-around; align-content: center; align-items: center;">
+                                                <div class="col-sm-12" style="display: flex;">
+                                                    <div class="col-sm-6">
+                                                        <div class="card main-card">
+                                                            <div class="card-body item_setup_sub">
+                                                                <div class="row cash_point_row">
+                                                                    <label for="id_collection_amount"
+                                                                        class="col-sm-4 col-form-label font_size_filter">
+                                                                        Collection Amt.:
+                                                                    </label>
+                                                                    <div class="col-sm-8">
+                                                                        <input type="number"
+                                                                            class="form-control reset_input item_inputbox"
+                                                                            style="text-align: right; padding-right: 1rem; background: #fffab6;"
+                                                                            id="id_collection_amount" step="0.01"
+                                                                            name="collection_amount" autocomplete="off"
+                                                                            placeholder="Enter Your Collections Amt."
+                                                                            required>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <!--  -->
+                                                    <div class="col-sm-6">
+                                                        <div class="card main-card">
+                                                            <div class="card-body item_setup_sub">
+                                                                <div class="row cash_point_row">
+                                                                    <label for="id_discount_amt"
+                                                                        class="col-sm-4 col-form-label font_size_filter">
+                                                                        Discount Amt.:
+                                                                    </label>
+                                                                    <div class="col-sm-8" style="display: flex;">
+                                                                        <input type="number"
+                                                                            class="form-control reset_input item_inputbox"
+                                                                            style="text-align: right; padding-right: 1rem; height: 1.7rem;"
+                                                                            id="id_discount_amt" name="discount_amt" step="0.01"
+                                                                            autocomplete="off" placeholder="Dis. Amt.">
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-sm-12" style="display: flex;">
+                                                    <div class="col-sm-12">
+                                                        <div class="card main-card">
+                                                            <div class="card-body item_setup_sub">
+                                                                <div class="row cash_point_row">
+                                                                    <label for="id_descriptions"
+                                                                        class="col-sm-deslab col-form-label font_size_filter">
+                                                                        Descriptions:
+                                                                    </label>
+                                                                    <div class="col-sm-des">
+                                                                        <textarea type="number"
+                                                                            class="form-control reset_input item_inputbox"
+                                                                            style="padding-right: 1rem;"
+                                                                            id="id_descriptions" name="descriptions"
+                                                                            autocomplete="off"
+                                                                            placeholder="Descriptions here ..."
+                                                                            required></textarea>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!--  -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- due payment also submit with supplier -->
+                            <div class="card main-card" id="supp_int_card">
+                                <div class="card-body card-body_item_setup">
+                                    <div class="itemsetup_container" style="padding: 0.5rem;">
+                                        <div class="add_edit_head" style="width: 50%;">
+                                            <h2 class="text-danger">Integration Due Collection to Supplier Payment Info</h2>
+                                        </div>
+                                        <!-- show / hide the supplier payment + GRN wise payment blocks (fields stay in the form, only hidden) -->
+                                        <button type="button" id="supp_toggle_btn" class="supp-toggle-btn" aria-expanded="false" aria-controls="supp_int_body grn_pay_card">
+                                            <span class="supp-toggle-txt">Show</span>
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                        </button>
+                                        <!--  -->
+                                        <!-- 1st row -->
+                                        <div class="row row_item_setup" id="supp_int_body" style="margin-top: 1rem;">
+                                            <div
+                                                style="display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-around; align-content: center; align-items: center;">
+                                                <div class="col-sm-12" style="display: flex;">
+                                                    <div class="col-sm-8">
+                                                        <div class="card main-card">
+                                                            <div class="card-body item_setup_sub">
+                                                                <div class="row cash_point_row">
+                                                                    <label for="id_supplier"
+                                                                        class="col-sm-3 col-form-label font_size_filter">
+                                                                        Supplier:
+                                                                    </label>
+                                                                    <div class="col-sm-8">
+                                                                        <select id="id_supplier" name="supplier" class="form-select item_inputbox" required>
+                                                                            <!--  -->
+                                                                            <!-- <option value="" selected>Choose </option> -->
+
+                                                                        </select>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <!--  -->
+                                                    <div class="col-sm-4">
+                                                        <div class="card main-card">
+                                                            <div class="card-body item_setup_sub">
+                                                                <!--  -->
+                                                                <!--  -->
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--  -->
+                                                <div class="col-sm-12" style="display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 1rem;">
+                                                    <div class="col-sm-12">
+                                                        <span>
+                                                            <span class="text-danger" style="font-size: 1rem; font-weight: bolder;">**Note:</span>
+                                                            <span class="text-success" style="font-size: 0.9rem; font-weight: bolder; width: 80%;">If you need to show this due collection to any supplier collection, then track the supplier here.</span>
+                                                        </span>
+                                                    </div class="col-sm-12">
+                                                    <!--  -->
+                                                    <div>
+                                                        <span>
+                                                            <span class="text-danger" style="font-size: 1rem; font-weight: bolder;">**মন্তব্য:</span>
+                                                            <span class="text-success" style="font-size: 0.9rem; font-weight: bolder; width: 80%;">আপনি যদি কোনো সরবরাহকারী সংগ্রহের কাছে এই প্রাপ্য সংগ্রহটি দেখাতে চান, তাহলে সরবরাহকারীকে এখানে ট্র্যাক করুন।</span>
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!--  -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- supplier GRN / purchase invoice wise payment (the collection pays the ticked GRNs of the supplier) -->
+                            <div class="card main-card" id="grn_pay_card">
+                                <div class="card-body card-body_item_setup">
+                                    <div class="itemsetup_container" style="padding: 0.5rem;">
+                                        <div class="rc-head add_edit_head">
+                                            <h2 class="text-success">GRN / Purchase Invoice wise Payment</h2>
+                                            <div class="rc-sort" data-target="grn">
+                                                <span class="rc-sort-lbl">Sort</span>
+                                                <button type="button" class="rc-sort-btn asc" data-dir="asc" title="Oldest GRN first"><i class="bx bx-sort-up"></i>Asc</button>
+                                                <button type="button" class="rc-sort-btn desc" data-dir="desc" title="Newest GRN first"><i class="bx bx-sort-down"></i>Desc</button>
+                                            </div>
+                                            <span id="grn_pay_note" style="font-size:12px;color:#64748b;"></span>
+                                        </div>
+                                        <div class="grn_pay_TB" style="max-height: 320px; overflow-y: auto;">
+                                            <table class="table table-striped table-hover" style="width: 100%; font-size: 13px;">
+                                                <thead class="text-center table-header_itemlist">
+                                                    <tr>
+                                                        <th style="text-align:center;">SL</th>
+                                                        <th style="text-align:center;">GRN Date</th>
+                                                        <th style="text-align:center;">GRN No</th>
+                                                        <th style="text-align:center;">Inv. No</th>
+                                                        <th style="text-align:center;">Type</th>
+                                                        <th class="num">Bill</th>
+                                                        <th class="num">Lifting (-)</th>
+                                                        <th class="num">Return (-)</th>
+                                                        <th class="num">Net</th>
+                                                        <th class="num">Paid</th>
+                                                        <th class="num stk stk-due">Due</th>
+                                                        <th class="stk stk-pay" style="text-align:center;">Pay Amt.</th>
+                                                        <th class="stk stk-chk" style="text-align:center;"><input type="checkbox" id="grn_pay_all" class="form-check-input" title="Select all"></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="grn_pay_Tbody" style="text-align:center;">
+                                                    <tr><td colspan="13" style="color:#94a3b8;">Select a supplier above to see the GRN dues</td></tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <div class="grn-help">
+                                            Tick the supplier GRN(s) this collection pays: the collection amount is shared over them in order and can never be paid more than it.
+                                            A GRN not fully covered is paid in part (the rest stays due); collection money left after the ticked GRNs is saved as an extra supplier payment.
+                                            With no GRN ticked, the whole money is saved as a general supplier payment like before.
+                                            <span id="grn_pay_alloc" class="grn-alloc"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!--  -->
+                            <!-- payment methord -->
+                            <div class="card main-card">
+                                <div class="card-body card-body_item_setup">
+                                    <div class="itemsetup_container" style="padding: 0.5rem;">
+                                        <div class="add_edit_head">
+                                            <h2 class="text-second">Collections Methord Info</h2>
+                                        </div>
+                                        <!--  -->
+                                        <!-- 1st row -->
+                                        <div class="row row_item_setup" style="font-size: 13px;">
+                                            <div
+                                                style="display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-around; align-content: center; align-items: center;">
+                                                <!-- payment body -->
+                                                <div class="pm-wrap">
+                                                    <!-- one collection can be taken by several pay modes -->
+                                                    <div class="pm-head">
+                                                        <span class="pm-head-title">Collection Modes</span>
+                                                        <span class="pm-coh" id="pm_coh" title="Cash on hand of this branch">
+                                                            <i class='bx bx-wallet'></i> Cash on hand: <b id="pm_coh_amt">0.00</b> Tk <small id="pm_coh_after"></small>
+                                                        </span>
+                                                    </div>
+                                                    <div id="pm_lines"></div>
+                                                    <div class="pm-foot">
+                                                        <button type="button" id="pm_add" class="pm-add"><i class='bx bx-plus'></i> Add another pay mode</button>
+                                                        <div class="pm-sum">
+                                                            <span>Total <b id="pm_total">0.00</b> of <b id="pm_target">0.00</b> Tk</span>
+                                                            <span id="pm_status" class="pm-status"></span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pm-grid pm-grid-2" style="margin-top: 14px;">
+                                                        <div class="pm-field">
+                                                            <label for="pay_type">Collections Type</label>
+                                                            <div class="pm-select">
+                                                                <i class='bx bx-transfer-alt'></i>
+                                                                <select id="pay_type" name="pay_type" class="form-select pm-input">
+                                                                    <option value="2" id="dueOption">Due Collection</option>
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                        <div class="pm-field">
+                                                            <label for="id_comments">Comments</label>
+                                                            <input type="text" class="form-control pm-input" id="id_comments" name="comments" placeholder="Optional note" autocomplete="off">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--  -->
+                                                <div class="col-sm-12"
+                                                    style="margin-top: 2rem; margin-bottom: 1rem; display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; align-content: center;">
+                                                    <div class="col-sm-4">
+                                                        <div class="card main-card">
+                                                            <div class="card-body item_setup_sub">
+                                                                <!-- submit button -->
+                                                                <div class="submit_button">
+                                                                    <button type="button" class="btn btn-danger btn-sm"
+                                                                        style="margin-right: 10px; padding: 0.5rem 1rem; font-size: 0.9rem;"
+                                                                        onclick="$('.reset_input').val(''); updatePayAmount();">
+                                                                        Clear
+                                                                    </button>
+                                                                    <button type="submit" id="submitBtn"
+                                                                        class="btn btn-success btn-sm"
+                                                                        style="margin-right: 10px; padding: 0.5rem 1rem; font-size: 0.9rem;">
+                                                                        Submit Payment
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <!--  -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                        <!-- payment methord -->
+                    </div>
+                    <!--  -->
+                </div>
+            </section>
+        </section>
+    </section>
+</main>
+<script>
+    // ---------------------------------------------------------------- Asc / Desc sort of the due invoice and GRN lists
+    // rows are moved in place (ticks and typed amounts stay), SL is renumbered; the chosen order is kept on reload
+    var rcSortDir = { inv: null, grn: null };
+    var rcSortBody = { inv: '#invTablebody', grn: '#grn_pay_Tbody' };
+    function rcApplySort(key) {
+        var dir = rcSortDir[key];
+        $('.rc-sort[data-target="' + key + '"] .rc-sort-btn').each(function () { $(this).toggleClass('active', $(this).data('dir') === dir); });
+        var $tb = $(rcSortBody[key]);
+        var rows = $tb.children('tr[data-sort]').get();
+        if (!rows.length) { return; }
+        if (dir) {
+            rows.sort(function (a, b) {
+                var x = a.getAttribute('data-sort'), y = b.getAttribute('data-sort');
+                var c = x.localeCompare(y, undefined, { numeric: true });
+                return dir === 'desc' ? -c : c;
+            });
+            rows.forEach(function (r) { $tb.append(r); });
+        }
+        $tb.children('tr[data-sort]').each(function (i) { $(this).children('.rc-sl').text(i + 1); });
+    }
+    $(document).on('click', '.rc-sort-btn', function () {
+        var key = $(this).closest('.rc-sort').data('target');
+        rcSortDir[key] = $(this).data('dir');
+        rcApplySort(key);
+    });
+    // ticked due invoice row gets a light highlight
+    $(document).on('change', '#invTablebody input[name="due_invoice_id[]"]', function () { $(this).closest('tr').toggleClass('rc-picked', this.checked); });
+</script>
+<script>
+    $(function () {
+        $(document).on('click', '.view-data', function () {
+            var org_id = $('#id_filter_org').val();
+            lineloaderstart();
+            var receiptUrl = "{% url 'reg_client_dueinvoice_details' %}?id=" + $(this).attr('data-id');
+            modal_lg("Due Invoice Details", receiptUrl);
+            lineloaderstop();
+        });
+    })
+
+    //==============================================================================
+    $(document).ready(function () {
+        var dueInvXhr = null;  // speed: only the latest due-invoice call is kept (older one is cancelled)
+        function updateTable(filterOrg, filterBranch, regID) {
+            if (dueInvXhr) { dueInvXhr.abort(); }
+            const dataToSend = {
+                org_id: filterOrg,
+                branch_id: filterBranch,
+                reg_id: regID,
+            };
+
+            dueInvXhr = $.ajax({
+                headers: {
+                    "X-CSRFToken": '{{ csrf_token }}'
+                },
+                url: '/get_reg_client_due_invoice/',
+                type: 'POST',
+                data: dataToSend,
+                dataType: 'json',
+                success: function (response) {
+                    var data = response.invoices;
+                    var tableBody = $('#invTablebody');
+                    tableBody.empty();
+
+                    if (Array.isArray(data)) {
+                        data.forEach(function (item, index) {
+                            var invdtlInputs = item.invdtl_ids.map(function (id, idx) {
+                                // Assuming `gross_discs` is an array that corresponds to each invoice detail ID
+                                let grossDisc = (item.gross_discs && item.gross_discs[idx] !== undefined) ? item.gross_discs[idx] : '';
+                                return `
+                                    <input type="number" class="invdtl_input" name="invoice_dtls_id[]" value="${id}" style="width: 60px; text-align: center;" readonly>
+                                    <input type="number" class="gross_disc_input" name="gross_disc[]" value="${grossDisc}" style="width: 60px; text-align: center;" readonly>
+                                `;
+                            }).join(' ');  // Join the inputs with a space or any separator if needed
+
+                            const tableBody = document.querySelector('#dueInvColl table tbody');
+                            const tr = document.createElement('tr');
+                            tr.setAttribute('data-sort', String(item.invoice.invoice_date || '') + '|' + String(item.invoice.inv_no || item.invoice.inv_id || ''));
+
+                            tr.innerHTML = `
+                                <tr style="border-style: hidden!important;">
+                                <td style="text-align:center;" class="rc-sl">${index + 1}</td>
+                                <td style="text-align:center;"><span class="rc-date">${item.invoice.invoice_date}</span></td>
+                                <td style="text-align:center;">
+                                    <span class="rc-invid">${item.invoice.inv_id}</span>
+                                    <div style="display: none;">${invdtlInputs}</div>
+                                </td>
+                                <td style="text-align:center;">
+                                    <span class="rc-inv">${item.invoice.inv_no || '-'}</span>
+                                </td>
+                                <td style="text-align:center;">${item.grand_total}</td>
+                                <td style="text-align:center;">${item.total_cost_amt ? item.total_cost_amt : ''}</td>
+                                <td style="text-align:center;">
+                                    <input type="hidden" name="previous_discount[]" id="id_previous_discount" value="${item.total_discount_sum ? item.total_discount_sum : ''}">
+                                    <input type="number" name="total_discount_amt[]" id="id_total_discount_amt" value="${item.total_discount_sum ? item.total_discount_sum : ''}" class="coll_input_trans" readonly>
+                                </td>
+                                <td style="text-align:center;">${item.grand_vat_tax}</td>
+                                <td style="text-align:center;">${item.grand_cancel_amt}</td>
+                                <td style="text-align:center;">${item.total_net_bill}</td>
+                                <td style="text-align:center;">${item.total_payment_collection}</td>
+                                <td style="text-align:center;">${item.total_refund_amt}</td>
+                                <td class="rc-stk rc-stk-due" style="text-align:center;">
+                                    <input type="hidden" name="due_amount[]" id="due_amount_id" value="${item.total_due_amount}">
+                                    <span class="rc-due">${item.total_due_amount}</span>
+                                </td>
+                                <td class="rc-stk rc-stk-coll" style="text-align:center;">
+                                    <input type="number" name="coll_due_amount[]" id="id_coll_due_amount" value="" class="coll_input_trans" readonly>
+                                </td>
+                                <td class="rc-stk rc-stk-opt" style="text-align:center;">
+                                    <div class="optionBtn">
+                                        <button type="button" class="btn printBtn table-row-btn btn-xs text-white view-data rc-view-btn" data-id="${item.invoice.inv_id}" title="View invoice">
+                                            <i title='Print Invoice Receipt' class='bx bxs-show printIcon text-white'></i>
+                                        </button>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" value="${item.invoice.inv_id}" name="due_invoice_id[]" id="due_invoice_id" data-id="${item.invoice.inv_id}" style="height: 1.5rem; width: 1.5rem; cursor: pointer;">
+                                        </div>
+                                    </div>
+                                </td>
+                            `;
+
+                            tableBody.appendChild(tr);
+
+                        });
+                        rcApplySort('inv');
+                    } else {
+                        console.error('Data format is invalid:', response);
+                    }
+                },
+                error: function (error) {
+                    if (error && error.statusText === 'abort') { return; }  // replaced by a newer call
+                    console.log('Error during AJAX call:', error);
+                }
+            });
+        }
+
+    // ---------------------------------------------------------------- multi pay mode
+    // one collection can be taken by several pay modes; their amounts must add up to the collected amount
+    // (sum of the ticked invoices). Cash collected goes into cash on hand; a cash refund can not go above it.
+    var PM_MODES = [[1, 'Cash', 'bx-money'], [2, 'Check', 'bx-receipt'], [3, 'Debit Card', 'bx-credit-card'], [4, 'Credit Card', 'bx-credit-card-front'],
+        [5, 'Bkash', 'bx-mobile-alt'], [6, 'Nagad', 'bx-mobile-alt'], [7, 'Upay', 'bx-mobile-alt'], [8, 'UCash', 'bx-mobile-alt'], [9, 'Bank Deposit', 'bx-building-house']];
+    var pmCashOnHand = null;
+    function pmNum(v) { v = parseFloat(v); return isNaN(v) ? 0 : v; }
+    function pmModeName(v) { var m = PM_MODES.filter(function (x) { return String(x[0]) === String(v); })[0]; return m ? m[1] : (v || ''); }
+
+    function pmTarget() {
+        var t = 0;
+        $('input[name="due_invoice_id[]"]:checked').each(function () { t += pmNum($(this).closest('tr').find('input[name="coll_due_amount[]"]').val()); });
+        return Math.round(t * 100) / 100;
+    }
+    function pmIsRefund() { return $('#pay_type').val() === '3'; }
+    function pmLines() {
+        return $('#pm_lines .pm-line').map(function () {
+            var $l = $(this);
+            return { pay_mode: $l.find('.pm-mode').val(), amt: pmNum($l.find('.pm-amt').val()),
+                card_info: $l.find('[name="pm_card_info[]"]').val(), pay_mob_number: $l.find('[name="pm_mob_number[]"]').val(),
+                pay_reference: $l.find('[name="pm_reference[]"]').val(), bank_name: $l.find('[name="pm_bank_name[]"]').val(),
+                pay_account: $l.find('.pm-acc').is('[hidden]') ? '' : ($l.find('.pm-acc').val() || '') };
+        }).get().filter(function (l) { return l.amt > 0; });
+    }
+
+    function pmAddLine(mode, amt) {
+        var used = pmUsedModes();
+        if (mode == null) {
+            var free = PM_MODES.filter(function (m) { return used.indexOf(m[0]) < 0; });
+            if (!free.length) { return; }
+            mode = free[0][0];
+        }
+        var opts = PM_MODES.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === mode ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('');
+        var $l = $(
+            '<div class="pm-line">' +
+            '  <div class="pm-line-main">' +
+            '    <span class="pm-no"></span>' +
+            '    <div class="pm-select"><i class="bx bx-wallet"></i><select name="pm_mode[]" class="form-select pm-input pm-mode">' + opts + '</select></div>' +
+            '    <div class="pm-amt-wrap"><input type="number" name="pm_amount[]" class="form-control pm-input pm-amt" step="0.01" min="0" placeholder="0.00" autocomplete="off"><span>Tk</span></div>' +
+            '    <button type="button" class="pm-del" title="Remove this pay mode"><i class="bx bx-trash"></i></button>' +
+            '  </div>' +
+            '  <div class="pm-line-extra">' +
+            '    <div class="pm-field"><label>CQ / CC / DC / DD / MB / OP</label><input type="text" name="pm_card_info[]" class="form-control pm-input" placeholder="Cheque / card no." autocomplete="off"></div>' +
+            '    <div class="pm-field"><label>Mobile Number</label><input type="text" name="pm_mob_number[]" class="form-control pm-input" placeholder="01XXXXXXXXX" autocomplete="off"></div>' +
+            '    <div class="pm-field"><label>Reference</label><input type="text" name="pm_reference[]" class="form-control pm-input" placeholder="Trx ID / ref." autocomplete="off"></div>' +
+            '    <div class="pm-field pm-acc-field"><label class="pm-acc-lbl">Bank Name</label><select name="pm_account[]" class="form-select pm-input pm-acc" hidden></select><input type="text" name="pm_bank_name[]" class="form-control pm-input" placeholder="Bank / wallet" autocomplete="off"></div>' +
+            '  </div>' +
+            '  <div class="pm-line-warn"></div>' +
+            '</div>');
+        if (amt != null && amt > 0) { $l.find('.pm-amt').val(amt.toFixed(2)); }
+        $('#pm_lines').append($l);
+        pmRefresh();
+        return $l;
+    }
+
+    // Bank / Mobile Banking account of a pay mode (same accounts as billing: Banks Setup > Banks / Mobile Banking)
+    var pmAccCache = {};
+    function pmAccKey(mode) { return mode + '|' + ($('#id_filter_org').val() || '') + '|' + ($('#id_filter_branch').val() || ''); }
+    function pmFillAccounts($l, mode, accs, kind) {
+        var $sel = $l.find('.pm-acc'), $txt = $l.find('[name="pm_bank_name[]"]'), keep = $sel.val();
+        $l.find('.pm-acc-lbl').text(kind === 'mobile' ? 'Mobile Banking Account' : 'Bank Name');
+        if (!accs || !accs.length) { $sel.prop('hidden', true).empty(); $txt.prop('hidden', false); return; }
+        var html = (accs.length > 1 ? '<option value="">' + (kind === 'mobile' ? 'Select account' : 'Select bank') + '</option>' : '') +
+            accs.map(function (a) { return '<option value="' + a.id + '">' + $('<div>').text(a.label).html() + '</option>'; }).join('');
+        $sel.html(html).prop('hidden', false);
+        if (keep && $sel.find('option[value="' + keep + '"]').length) { $sel.val(keep); }
+        $txt.prop('hidden', true).val('');
+    }
+    function pmLoadAccounts($l, mode) {
+        if ($l.data('accMode') === pmAccKey(mode)) { return; }
+        $l.data('accMode', pmAccKey(mode));
+        if (mode === 1) { pmFillAccounts($l, mode, [], 'cash'); return; }
+        var key = pmAccKey(mode);
+        if (pmAccCache[key]) { pmFillAccounts($l, mode, pmAccCache[key].accounts, pmAccCache[key].kind); return; }
+        $.getJSON('/get_pay_accounts/', { org_id: $('#id_filter_org').val() || '', branch_id: $('#id_filter_branch').val() || '', pay_mode: mode })
+            .done(function (r) { pmAccCache[key] = r; if ($l.data('accMode') === key) { pmFillAccounts($l, mode, r.accounts, r.kind); } });
+    }
+    function pmAccountMissing() {
+        var miss = null;
+        $('#pm_lines .pm-line').each(function () {
+            var $l = $(this), $sel = $l.find('.pm-acc');
+            if (pmNum($l.find('.pm-amt').val()) > 0 && !$sel.is('[hidden]') && !$sel.val()) { miss = $l; return false; }
+        });
+        return miss;
+    }
+    $(document).on('change', '#id_filter_org, #id_filter_branch', function () { $('#pm_lines .pm-line').removeData('accMode'); pmRefresh(); });
+
+    function pmUsedModes() {
+        return $('#pm_lines .pm-mode').map(function () { return parseInt(this.value, 10); }).get();
+    }
+
+    function pmRefresh() {
+        var $lines = $('#pm_lines .pm-line'), single = $lines.length === 1, target = pmTarget();
+        var used = pmUsedModes();
+        $lines.each(function (i) {
+            var $l = $(this), mode = parseInt($l.find('.pm-mode').val(), 10), m = PM_MODES.filter(function (x) { return x[0] === mode; })[0];
+            $l.find('.pm-no').text(i + 1);
+            $l.find('.pm-select > i').attr('class', 'bx ' + (m ? m[2] : 'bx-wallet'));
+            // the same pay mode can not be picked twice
+            $l.find('.pm-mode option').each(function () {
+                var v = parseInt(this.value, 10);
+                this.disabled = v !== mode && used.indexOf(v) >= 0;
+            });
+            var $extra = $l.find('.pm-line-extra');
+            $extra.prop('hidden', mode === 1);
+            pmLoadAccounts($l, mode);
+            if (mode === 1) { $extra.find('input').val(''); }
+            // with one pay mode, its amount is simply the Pay Amount
+            var $amt = $l.find('.pm-amt');
+            $amt.prop('readonly', single);
+            if (single) { $amt.val(target ? target.toFixed(2) : ''); }
+        });
+        $('#pm_lines .pm-del').prop('disabled', single);
+        $('#pm_add').prop('disabled', $lines.length >= PM_MODES.length);
+        pmCheck();
+    }
+
+    // totals, remaining, and the cash on hand limit
+    function pmCheck() {
+        var target = pmTarget(), total = 0, cash = 0;
+        $('#pm_lines .pm-line').each(function () {
+            var a = pmNum($(this).find('.pm-amt').val());
+            total += a;
+            if ($(this).find('.pm-mode').val() === '1') { cash += a; }
+            $(this).removeClass('bad').find('.pm-line-warn').text('');
+        });
+        total = Math.round(total * 100) / 100; cash = Math.round(cash * 100) / 100;
+        $('#pm_total').text(total.toFixed(2));
+        $('#pm_target').text(target.toFixed(2));
+        var ok = true, $st = $('#pm_status').removeClass('ok warn err').text('');
+        if (target > 0) {
+            var diff = Math.round((target - total) * 100) / 100;
+            if (Math.abs(diff) < 0.01) { $st.addClass('ok').text('Matched'); }
+            else if (diff > 0) { $st.addClass('warn').text('Remaining ' + diff.toFixed(2)); ok = false; }
+            else { $st.addClass('err').text('Over by ' + (-diff).toFixed(2)); ok = false; }
+        }
+        var coh = pmCashOnHand, refund = pmIsRefund();
+        // supplier picked: the money goes straight to the supplier, the cash on hand does not change
+        if ($('#id_supplier').val()) { $('#pm_coh_after').text(cash > 0 ? '(no change - goes to supplier)' : ''); $('#pm_coh').removeClass('low'); return ok; }
+        // cash collected comes into the cash on hand; only a cash refund takes money out of it
+        $('#pm_coh_after').text(coh !== null && cash > 0 ? '(after: ' + (refund ? coh - cash : coh + cash).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')' : '');
+        $('#pm_coh').toggleClass('low', refund && coh !== null && cash > coh + 0.009);
+        if (refund && coh !== null && cash > coh + 0.009) {
+            ok = false;
+            $('#pm_lines .pm-mode').filter(function () { return this.value === '1'; }).closest('.pm-line').addClass('bad')
+                .find('.pm-line-warn').text('Cash ' + cash.toFixed(2) + ' Tk is more than the cash on hand ' + coh.toFixed(2) + ' Tk. Refund the rest by another pay mode.');
+        }
+        return ok;
+    }
+
+    function pmLoadCashOnHand() {
+        var orgID = $('#id_filter_org').val(), branchID = $('#id_filter_branch').val();
+        if (!orgID || !branchID) { return; }
+        $.getJSON("{% url 'get_regclient_coll_cash_on_hand' %}", { org_id: orgID, branch_id: branchID }).done(function (r) {
+            pmCashOnHand = r && r.success ? pmNum(r.on_hand_cash) : null;
+            $('#pm_coh_amt').text(pmCashOnHand === null ? '-' : pmCashOnHand.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+            pmCheck();
+        });
+    }
+
+    function pmReset() {
+        $('#pm_lines').empty();
+        pmAddLine(1);
+    }
+
+    $(document).on('click', '#pm_add', function () {
+        var $lines = $('#pm_lines .pm-line');
+        var left = Math.round((pmTarget() - $lines.toArray().reduce(function (s, el) { return s + pmNum($(el).find('.pm-amt').val()); }, 0)) * 100) / 100;
+        var $l = pmAddLine(null, left > 0 ? left : 0);
+        if ($l) { $l.find('.pm-amt').trigger('focus').select(); }
+    });
+    $(document).on('click', '#pm_lines .pm-del', function () {
+        $(this).closest('.pm-line').remove();
+        pmRefresh();
+    });
+    $(document).on('change', '#pm_lines .pm-mode', pmRefresh);
+    $(document).on('input change', '#pm_lines .pm-amt', function () {
+        if (pmNum($(this).val()) < 0) { $(this).val(0); }
+        pmCheck();
+    });
+    $(document).on('change', '#pay_type, #id_supplier', pmCheck);
+    $(document).on('change', '#id_filter_org, #id_filter_branch', pmLoadCashOnHand);
+    $(function () {
+        pmReset();
+        pmLoadCashOnHand();
+    });
+
+    // ---------------------------------------------------------------- supplier GRN / purchase invoice wise payment
+    // supplier picked: the collected money is handed to that supplier; ticked GRNs say which purchase invoices it pays
+    var grnReq = 0;
+    function grnNum(v) { v = parseFloat(v); return isNaN(v) ? 0 : v; }
+    function grnRound(v) { return Math.round(v * 100) / 100; }
+    function grnMsg(t) { return '<tr><td colspan="13" style="color:#94a3b8;">' + t + '</td></tr>'; }
+
+    function loadGrnDues() {
+        var supplierID = $('#id_supplier').val(), orgID = $('#id_filter_org').val();
+        var $tb = $('#grn_pay_Tbody');
+        var req = ++grnReq;
+        $('#grn_pay_all').prop('checked', false);
+        $('#grn_pay_note').text('');
+        if (!supplierID || !orgID) { $tb.html(grnMsg('Select a supplier above to see the GRN dues')); grnCheck(); return; }
+        $tb.html(grnMsg('Loading GRN dues...'));
+        grnCheck();
+        $.getJSON("{% url 'get_supplier_grn_dues' %}", { org_id: orgID, supplier_id: supplierID }).done(function (r) {
+            if (req !== grnReq) { return; }
+            $tb.empty();
+            var rows = (r && r.grns) || [];
+            if (!rows.length) { $tb.html(grnMsg('No GRN with due for this supplier')); grnCheck(); return; }
+            rows.forEach(function (g, i) {
+                var paidTxt = g.paid.toFixed(2) + (g.adjusted > 0 ? '<span class="grn-old" title="Older payments without GRN, set against the oldest GRNs first">+' + g.adjusted.toFixed(2) + ' old payment</span>' : '');
+                var $tr = $('<tr>').attr('data-grn', g.wo_grn_id).attr('data-due', g.due).attr('data-sort', String(g.grn_date || '') + '|' + String(g.wo_grn_no || ''));
+                $tr.append('<td class="rc-sl">' + (i + 1) + '</td>');
+                $tr.append($('<td>').text(g.grn_date));
+                $tr.append($('<td class="grn-no">').text(g.wo_grn_no));
+                $tr.append($('<td>').text(g.invoice_no || '-'));
+                $tr.append('<td><span class="grn-type ' + (g.grn_type === 'Credit' ? 'credit' : 'cash') + '">' + g.grn_type + '</span></td>');
+                $tr.append('<td class="num">' + g.bill_amt.toFixed(2) + '</td>');
+                $tr.append('<td class="num">' + g.lifting_cost.toFixed(2) + '</td>');
+                $tr.append('<td class="num">' + g.return_amt.toFixed(2) + '</td>');
+                $tr.append('<td class="num">' + g.payable.toFixed(2) + '</td>');
+                $tr.append('<td class="num">' + paidTxt + '</td>');
+                $tr.append('<td class="num grn-due stk stk-due">' + g.due.toFixed(2) + '</td>');
+                $tr.append('<td class="stk stk-pay"><input type="number" step="0.01" min="0" max="' + g.due + '" class="form-control grn_pay_amt" placeholder="max ' + g.due.toFixed(2) + '" disabled></td>');
+                $tr.append('<td class="stk stk-chk"><input type="checkbox" class="form-check-input grn_pay_chk"></td>');
+                $tb.append($tr);
+            });
+            $('#grn_pay_note').text('Total GRN due: ' + grnNum(r.total_due).toFixed(2) + ' Tk');
+            rcApplySort('grn');
+            grnCheck();
+        }).fail(function () {
+            if (req === grnReq) { $tb.html(grnMsg('Could not load the GRN dues. Please try again.')); }
+        });
+    }
+
+    function grnAllocated($except) {
+        var t = 0;
+        $('#grn_pay_Tbody .grn_pay_chk:checked').each(function () {
+            var $amt = $(this).closest('tr').find('.grn_pay_amt');
+            if (!$except || $amt[0] !== $except[0]) { t += grnNum($amt.val()); }
+        });
+        return grnRound(t);
+    }
+
+    // the ticked GRNs share the collection amount (oldest first): their total can never go above it.
+    // Less than the collection -> the rest is saved as an extra supplier payment; a GRN not fully covered stays partly due.
+    function grnCheck() {
+        var $a = $('#grn_pay_alloc').removeClass('ok warn err').text('');
+        if (!$('#grn_pay_Tbody .grn_pay_chk:checked').length) { return true; }
+        var target = pmTarget(), got = grnAllocated(), diff = grnRound(target - got);
+        if (diff < -0.009) { $a.addClass('err').text('GRN total ' + got.toFixed(2) + ' is over the collection ' + target.toFixed(2) + ' Tk by ' + (-diff).toFixed(2)); return false; }
+        if (diff > 0.009) { $a.addClass('warn').text('GRN ' + got.toFixed(2) + ' Tk + extra payment ' + diff.toFixed(2) + ' Tk = collection ' + target.toFixed(2) + ' Tk'); }
+        else { $a.addClass('ok').text('GRN total ' + got.toFixed(2) + ' = collection ' + target.toFixed(2) + ' Tk'); }
+        return true;
+    }
+
+    // collection amount went down: cut the ticked GRN amounts (last ones first keep what is left, in order)
+    function grnFitToCollection() {
+        var left = pmTarget();
+        $('#grn_pay_Tbody .grn_pay_chk:checked').each(function () {
+            var $amt = $(this).closest('tr').find('.grn_pay_amt');
+            var v = grnNum($amt.val());
+            if (v > left) { v = Math.max(0, left); $amt.val(v.toFixed(2)); }
+            left = grnRound(left - v);
+        });
+        grnCheck();
+    }
+
+    function grnPays() {
+        return $('#grn_pay_Tbody .grn_pay_chk:checked').map(function () {
+            var $tr = $(this).closest('tr');
+            return { wo_grn_id: $tr.data('grn'), amt: grnRound(grnNum($tr.find('.grn_pay_amt').val())) };
+        }).get().filter(function (g) { return g.amt > 0; });
+    }
+
+    $(document).on('change', '#grn_pay_Tbody .grn_pay_chk', function () {
+        var $tr = $(this).closest('tr'), $amt = $tr.find('.grn_pay_amt');
+        $tr.toggleClass('grn-picked', this.checked);
+        if (this.checked) {
+            $amt.prop('disabled', false);
+            // fill with what is left of the collection amount (oldest first), never more than the GRN due
+            var due = grnNum($tr.data('due')), left = grnRound(pmTarget() - grnAllocated($amt));
+            if (left <= 0.009) {
+                toastr.warning(pmTarget() > 0 ? 'The whole collection amount is already given to the ticked GRNs.' : 'Enter the collection amount first.');
+                $(this).prop('checked', false);
+                $tr.removeClass('grn-picked');
+                $amt.prop('disabled', true).val('');
+                grnCheck();
+                return;
+            }
+            $amt.val(Math.min(due, left).toFixed(2));
+        } else {
+            $amt.prop('disabled', true).val('');
+        }
+        var all = $('#grn_pay_Tbody .grn_pay_chk');
+        $('#grn_pay_all').prop('checked', all.length > 0 && all.filter(':checked').length === all.length);
+        grnCheck();
+    });
+    $(document).on('input change', '#grn_pay_Tbody .grn_pay_amt', function () {
+        // never more than the GRN due, and never more than the collection amount left for this GRN
+        var max = Math.min(grnNum($(this).attr('max')), Math.max(0, grnRound(pmTarget() - grnAllocated($(this)))));
+        if (grnNum($(this).val()) > max) { $(this).val(max.toFixed(2)); }
+        if (grnNum($(this).val()) < 0) { $(this).val(0); }
+        grnCheck();
+    });
+    $(document).on('change', '#grn_pay_all', function () {
+        var on = this.checked;
+        var warned = false;
+        $('#grn_pay_Tbody .grn_pay_chk').each(function () {
+            if (this.checked === on) { return; }
+            if (on && grnRound(pmTarget() - grnAllocated()) <= 0.009) { warned = true; return false; }   // money used up: stop
+            $(this).prop('checked', on).trigger('change');
+        });
+        var all = $('#grn_pay_Tbody .grn_pay_chk');
+        if (warned && !all.filter(':checked').length) { toastr.warning('Enter the collection amount first.'); }
+        $(this).prop('checked', all.length > 0 && all.filter(':checked').length === all.length);
+    });
+    $(document).on('change', '#id_supplier, #id_filter_org', loadGrnDues);
+
+        //===============================================================================================
+        // Update the sum in the pay_amount field
+        function updatePayAmount() {
+            let totalAmount = 0; // Total due amount of all selected rows
+            let totalInvdtlCount = 0; // Total count of invoice details across all selected rows
+            const discountAmt = parseFloat($('[name="discount_amt"]').val()) || 0; // Total discount amount
+        
+            // Collect checked rows only
+            const checkedRows = $('input[name="due_invoice_id[]"]:checked');
+        
+            // Calculate total due amount and total invoice detail count
+            checkedRows.each(function () {
+                const row = $(this).closest('tr');
+                const rowDueAmount = parseFloat(row.find('input[name="due_amount[]"]').val()) || 0;
+                const invdtlCount = row.find('input[name="invoice_dtls_id[]"]').length;
+        
+                totalInvdtlCount += invdtlCount;
+                totalAmount += rowDueAmount;
+        
+                // Clear `gross_disc[]` and `coll_due_amount[]` initially
+                row.find('input[name="gross_disc[]"]').val('');
+                row.find('input[name="coll_due_amount[]"]').val('');
+            });
+        
+            const collectionInput = $('#id_collection_amount');
+            let collectionAmt = parseFloat(collectionInput.val()) || 0;
+        
+            if (collectionAmt > totalAmount) {
+                toastr.warning(`Collection amount (${collectionAmt.toFixed(2)}) cannot exceed the total due amount (${totalAmount.toFixed(2)}).`);
+                collectionAmt = totalAmount;
+                collectionInput.val(collectionAmt.toFixed(2));
+            }
+        
+            let remainingCollectionAmt = collectionAmt - discountAmt;
+        
+            checkedRows.each(function () {
+                const row = $(this).closest('tr');
+                const rowDueAmount = parseFloat(row.find('input[name="due_amount[]"]').val()) || 0;
+                const previousDiscount = parseFloat(row.find('input[name="previous_discount[]"]').val()) || 0;
+        
+                const rowProportion = rowDueAmount / totalAmount;
+                const rowDiscountAmt = discountAmt * rowProportion;
+                let collDueAmount = remainingCollectionAmt * rowProportion;
+        
+                if (collDueAmount > rowDueAmount) {
+                    collDueAmount = rowDueAmount;
+                }
+        
+                // Get all invoice detail IDs for the current row
+                const invdtlInputs = row.find('input[name="invoice_dtls_id[]"]');
+                const invdtlSum = invdtlInputs.length;
+        
+                // Calculate gross_disc[] values proportionally for each invoice detail ID
+                const grossDiscPerInvDtl = rowDiscountAmt / invdtlSum;
+                invdtlInputs.each(function () {
+                    $(this).siblings('input[name="gross_disc[]"]').val(grossDiscPerInvDtl.toFixed(2));
+                });
+        
+                const totalRowDiscount = previousDiscount + rowDiscountAmt;
+                row.find('input[name="total_discount_amt[]"]').val(totalRowDiscount.toFixed(2));
+                row.find('input[name="coll_due_amount[]"]').val(collDueAmount.toFixed(2));
+            });
+        
+            // Reset fields for unchecked rows
+            $('input[name="due_invoice_id[]"]:not(:checked)').each(function () {
+                const row = $(this).closest('tr');
+                const previousDiscount = parseFloat(row.find('input[name="previous_discount[]"]').val()) || 0;
+                row.find('input[name="total_discount_amt[]"]').val(previousDiscount.toFixed(2));
+                row.find('input[name="gross_disc[]"]').val('');
+                row.find('input[name="coll_due_amount[]"]').val('');
+            });
+        
+            console.log('Total Discount Amount:', discountAmt.toFixed(2));
+            console.log('Total Collection Amount:', collectionAmt.toFixed(2));
+            console.log('Remaining Collection Amount:', remainingCollectionAmt.toFixed(2));
+            if (typeof pmRefresh === 'function') { pmRefresh(); }
+            if (typeof grnFitToCollection === 'function') { grnFitToCollection(); }
+        }
+        
+        // Attach event listeners to checkboxes and input fields
+        $(document).on('change', 'input[name="due_invoice_id[]"]', updatePayAmount);
+        $(document).on('input', '[name="discount_amt"]', updatePayAmount);
+        $(document).on('input', '#id_collection_amount', updatePayAmount);
+
+        //===============================================================================================
+
+        // Trigger API call when the dropdown value changes
+        $('#id_filter_org').on('change', function () {
+            var filterOrg = $(this).val();
+            var filterBranch = $('#id_filter_branch').val();
+            var regID = localStorage.getItem("selectedRegId");
+            updateTable(filterOrg, filterBranch, regID);
+        });
+
+        // Initial call to populate table
+        var initialFilterOrg = $('#id_filter_org').val();
+        var initialfilterBranch = $('#id_filter_branch').val();
+        var initialRegID = localStorage.getItem("selectedRegId");
+        // speed: if a client is remembered, fetchRegistrationList() below loads its due invoices once
+        if (!initialRegID) {
+            updateTable(initialFilterOrg, initialfilterBranch, initialRegID);
+        }
+
+        //==============================================================================
+
+        // Function to fetch clients list
+        function fetchRegistrationList() {
+            var orgFilter = $('#id_filter_org').val();
+            var searchQuery = $('#regis_search').val();
+
+            // Show the loader
+            $('.loader-section').show();
+
+            // Make the AJAX request
+            $.ajax({
+                url: "{% url 'get_registration_list' %}",
+                type: 'GET',
+                data: {
+                    'org_filter': orgFilter,
+                    'search_query': searchQuery
+                },
+                dataType: 'json',
+                success: function (response) {
+                    // Hide the loader
+                    $('.loader-section').hide();
+
+                    // Clear the existing table body
+                    $('#regis_Tbody').empty();
+
+                    // Populate the table body with the new data
+                    response.data.forEach(function (regis) {
+                        var row = $('<tr>').attr("data-reg_id", regis.reg_id).append(
+                            $('<td>').text(regis.customer_no),
+                            $('<td>').css("text-align", "left").text(regis.full_name),
+                            $('<td>').css("text-align", "center").text(regis.mobile_number)
+                        ).addClass("regis-row");
+                        $('#regis_Tbody').append(row);
+                    });
+
+                    // Highlight selected row if applicable
+                    highlightSelectedRowOnInit();
+
+                    // speed: the row click handler is bound once (see below), not again on every search key press
+
+                    // Load the remembered client once. Typing in the search box only filters the list,
+                    // it does not load the same client again.
+                    var selectedRegId = localStorage.getItem("selectedRegId");
+                    if (selectedRegId && String(selectedRegId) !== String(loadedRegId)) {
+                        populateRegistrationDetails(selectedRegId);
+                    }
+                },
+                error: function (xhr, status, error) {
+                    // Hide the loader
+                    $('.loader-section').hide();
+                    console.error('Error fetching clients list:', status, error);
+                }
+            });
+        }
+
+        // Bind fetchRegistrationList function to input events
+        $('#id_filter_org, #regis_search').on('change keyup', fetchRegistrationList);
+        handleClientRowSelection();  // bind the row click once
+
+        // Bind an event handler to the change event of #id_filter_org
+        $('#id_filter_org').on('change', function () {
+            // Remove the "selected-row" class from all elements with the class ".regis-row"
+            $('.regis-row').removeClass('selected-row');
+
+            // Clear the supplier details
+            reg_populateTable({});
+
+            // Clear the selected supplier ID from local storage
+            localStorage.removeItem("selectedRegId");
+            loadedRegId = null;
+
+            // Check if there is a selected supplier ID in local storage and populate details
+            var selectedRegId = localStorage.getItem("selectedRegId");
+            if (selectedRegId) {
+                populateRegistrationDetails(selectedRegId);
+            }
+        });
+
+        // Initial fetch
+        fetchRegistrationList();
+
+
+        $('#submitBtn').on('click', function (event) {
+            event.preventDefault();
+        
+            // Check if at least one checkbox is checked
+            if ($('input[name="due_invoice_id[]"]:checked').length === 0) {
+                toastr.error('Please check at least one checkbox first!...');
+                return; // Stop execution if no checkbox is checked
+            }
+            
+            const dueInvoiceData = [];
+            const invoiceDetailData = [];
+            let isValid = true; // Flag to track validation
+        
+            // Collect data for payment_list (due invoices)
+            $('input[name="due_invoice_id[]"]:checked').each(function () {
+                const row = $(this).closest('tr');
+                const invoiceId = $(this).val();
+                const collDueAmount = parseFloat(row.find('input[name="coll_due_amount[]"]').val()) || 0;
+        
+                // Validation check
+                if (collDueAmount <= 0) {
+                    toastr.error("Collection Amount Less than Zero '0' Not Allowed!...");
+                    isValid = false;
+                    return false; // Break out of each loop
+                }
+
+                dueInvoiceData.push({
+                    inv_id: invoiceId,
+                    pay_mode: 1,
+                    pay_type: $('#pay_type').val(),
+                    pay_amt: collDueAmount,
+                    id_comments: $('#id_comments').val(),
+                    id_descriptions: $('#id_descriptions').val(),
+                    org_ids: $('#id_filter_org').val(),
+                    branch_ids: $('#id_filter_branch').val(),
+                    supplier_ids: $('#id_supplier').val(),
+                });
+            });
+
+            // Stop submission if validation fails
+            if (!isValid) return;
+
+            // pay mode lines must add up to the collected amount (and cash refund within cash on hand)
+            if (!pmCheck()) {
+                toastr.error($('#pm_lines .pm-line.bad .pm-line-warn').first().text() || 'Pay mode amounts must add up to the collection amount (' + pmTarget().toFixed(2) + ').');
+                return;
+            }
+            var $missAcc = pmAccountMissing();
+            if ($missAcc) {
+                toastr.error('Please select the ' + $missAcc.find('.pm-acc-lbl').text() + ' for ' + pmModeName($missAcc.find('.pm-mode').val()) + '.');
+                $missAcc.find('.pm-acc').focus();
+                return;
+            }
+            const payModes = pmLines();
+
+            // supplier GRN(s) ticked: their total can not be more than the collection amount
+            const grnPayRows = grnPays();
+            if ($('#grn_pay_Tbody .grn_pay_chk:checked').length && !grnCheck()) {
+                toastr.error('GRN pay amounts (' + grnAllocated().toFixed(2) + ') can not be more than the collection amount (' + pmTarget().toFixed(2) + ').');
+                return;
+            }
+        
+            // Collect data for invoicedtl_list (gross discounts)
+            $('input[name="invoice_dtls_id[]"]').each(function () {
+                const row = $(this).closest('tr');
+                const invoiceDtlId = $(this).val();
+                const grossDisc = parseFloat(row.find('input[name="gross_disc[]"]').val()) || 0;
+        
+                invoiceDetailData.push({
+                    invdtl_id: invoiceDtlId,
+                    gross_dis: grossDisc,
+                });
+            });
+        
+            // Prepare the data to send to the backend
+            const dataToSend = {
+                dueInvoiceData: dueInvoiceData,
+                payModes: payModes,
+                grnPays: grnPayRows,
+                invoiceDetailData: invoiceDetailData,
+                csrfmiddlewaretoken: '{{ csrf_token }}'
+            };
+
+            // Disable button and show loader
+            $('#submitBtn').prop('disabled', true).html('<i class="bx bx-loader-circle"></i> Processing...');
+        
+            // Send the data via AJAX
+            $.ajax({
+                url: '/save_regclient_duecoll_amt/', // Replace with your actual backend URL
+                type: 'POST',
+                data: JSON.stringify(dataToSend),
+                contentType: 'application/json',
+                dataType: 'json',
+                success: function (resp) {
+                    if (resp.success) {
+                        toastr.success(resp.msg);
+                        $('.loader-section').show();
+                        $('#regDueCollform')[0].reset();
+                        pmReset(); pmLoadCashOnHand(); loadGrnDues();
+                        setTimeout(function () {
+                            $('.loader-section').hide();
+                        }, 1100);
+                        var selectedRegId = localStorage.getItem("selectedRegId");
+                        if (selectedRegId) {
+                            populateRegistrationDetails(selectedRegId);
+                        }
+                    } else {
+                        toastr.error(resp.errmsg);
+                    }
+                },
+                complete: function () {
+                    setTimeout(function () {
+                        // Hide loader and re-enable button after delay (e.g., 1.5 seconds)
+                        $('#submitBtn').prop('disabled', false).html('Submit Payment');
+                    }, 3000); // Delay in milliseconds (1000ms = 1s)
+                }
+            });
+        });
+
+        // Function to handle row selection
+        function handleClientRowSelection() {
+            $(document).off("click.regisRow").on("click.regisRow", ".regis-row", function () {
+                var clickedRegId = $(this).data("reg_id");
+
+                $(".regis-row").removeClass("selected-row");
+                $(this).addClass("selected-row");
+                localStorage.setItem("selectedRegId", clickedRegId);
+
+                // one call each: client info, balance and due invoices (populateRegistrationDetails starts all three)
+                populateRegistrationDetails(clickedRegId);
+            });
+        }
+
+        // Function to populate the table with supplier details
+        var loadedRegId = null;  // client whose info / balance / due invoices are on screen now
+        var regDtlXhr = null;
+        function populateRegistrationDetails(regisId) {
+            var orgID = $('#id_filter_org').val();
+            var BranchID = $('#id_filter_branch').val();
+            if (regisId) {
+                loadedRegId = regisId;
+                // speed: balance and due invoices start at the same time as the client info (not after it)
+                fetchAndDisplayClientsTrns(regisId, orgID);
+                updateTable(orgID, BranchID, regisId);
+                if (regDtlXhr) { regDtlXhr.abort(); }
+                regDtlXhr = $.ajax({
+                    type: "GET",
+                    url: "/select_registration_list/" + regisId + "/",
+                    dataType: "json",
+                    success: function (data) {
+                        reg_populateTable(data);
+                    },
+                    error: function (xhr, status, error) {
+                        if (status === 'abort') { return; }
+                        console.log("AJAX Error:", error);
+                    }
+                });
+            }
+        }
+
+        function reg_populateTable(data) {
+            $('#id_reg_id, #id_customer_no, #id_mobile_number, #id_name, #id_address, #id_gender, #id_marital_status, #id_blood_group, #id_dateofbirth').val("");
+
+            if (data.hasOwnProperty('regis_Dtls') && data.regis_Dtls.length > 0) {
+                var regis = data.regis_Dtls[0];
+                $('#id_reg_id').val(regis.reg_id);
+                $('#id_customer_no').val(regis.customer_no);
+                $('#id_mobile_number').val(regis.mobile_number);
+                $('#id_name').val(regis.full_name);
+                $('#id_address').val(regis.address);
+                $('#id_gender').val(regis.gender);
+                $('#id_marital_status').val(regis.marital_status);
+                $('#id_blood_group').val(regis.blood_group);
+                $('#id_dateofbirth').val(regis.dateofbirth);
+            }
+        }
+
+        function highlightSelectedRowOnInit() {
+            var selectedRegId = localStorage.getItem("selectedRegId");
+            if (selectedRegId) {
+                $(".regis-row").each(function () {
+                    if ($(this).data("reg_id").toString() === selectedRegId) {
+                        $(this).addClass("selected-row");
+                        return false;
+                    }
+                });
+            }
+        }
+
+        var trnsXhr = null;
+        function fetchAndDisplayClientsTrns(regisID, orgID) {
+            if (regisID && orgID) {
+                if (trnsXhr) { trnsXhr.abort(); }
+                trnsXhr = $.ajax({
+                    url: "{% url 'get_clients_trans_summary_report' %}",
+                    type: 'GET',
+                    data: {
+                        reg_id: regisID,
+                        org_id: orgID,
+                        balance_only: 1  // speed: server sends only the Balance (same maths), not all rows
+                    },
+                    dataType: 'json',
+                    success: function (response) {
+                        if (response && response.hasOwnProperty('balance')) {
+                            var b = response.balance;
+                            $('#id_reg_balances').val(b === null ? 'NaN' : Number(b).toFixed(2));
+                            return;
+                        }
+
+                        var total_OP_DebitAmt = 0;
+                        var total_OP_CreditAmt = 0;
+                        var total_trns_DebitAmt = 0;
+                        var total_trns_CreditAmt = 0;
+                        var balance = 0;
+
+                        if (Array.isArray(response.combined_data)) {
+                            response.combined_data.forEach(function (transaction) {
+                                // Accumulate totals
+                                if (!isNaN(transaction.op_debit_amt)) {
+                                    total_OP_DebitAmt += parseFloat(transaction.op_debit_amt);
+                                }
+                                if (!isNaN(transaction.op_credit_amt)) {
+                                    total_OP_CreditAmt += parseFloat(transaction.op_credit_amt);
+                                }
+                                if (!isNaN(transaction.trns_debit_amt)) {
+                                    total_trns_DebitAmt += parseFloat(transaction.trns_debit_amt);
+                                }
+                                if (!isNaN(transaction.trns_credit_amt)) {
+                                    total_trns_CreditAmt += parseFloat(transaction.trns_credit_amt);
+                                }
+
+                                // Calculate balance
+                                balance = (total_OP_DebitAmt + total_trns_DebitAmt) - (total_OP_CreditAmt + total_trns_CreditAmt);
+                            });
+
+                            // Set balance or 0 if undefined
+                            $('#id_reg_balances').val(balance.toFixed(2) || 0);
+                        } else {
+                            // No transaction data, set balance to 0
+                            $('#id_reg_balances').val(0);
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        if (status === 'abort') { return; }
+                        console.error('Error fetching transactions:', status, error);
+                    }
+                });
+            }
+        }
+
+        // Initial fetch and display
+        var regisID = $('#id_reg_id').val();
+        var orgID = $('#id_filter_org').val();
+        fetchAndDisplayClientsTrns(regisID, orgID);
+        //updateTable(orgID, regisId);
+    });
+
+    $(document).ready(function () {
+
+        $('#id_filter_org').change(function () {
+            getSupplierOptions();
+        });
+
+        getSupplierOptions();
+
+        function getSupplierOptions() {
+            var selectedOrgId = $('#id_filter_org').val();
+
+            // supplier options update Function
+            $.ajax({
+                url: '/get_list_of_supplier/',
+                method: 'GET',
+                data: { org_id: selectedOrgId },
+                success: function (data) {
+                    $('#id_supplier').empty();
+                    $('#id_supplier').append('<option value="" selected>N/A</option>');
+                    $.each(data.supp_list, function (index, supp) {
+                        $('#id_supplier').append('<option value="' + supp.supplier_id + '" id="' + supp.supplier_id + '">' + supp.supplier_name + '</option>');
+                    });
+                    $('#id_supplier').trigger('change');
+                },
+                error: function (error) {
+                    console.error('Error fetching suppliers:', error);
+                }
+            });
+        }
+    });
+</script>
+<script>
+    // Supplier payment section show/hide (default hidden; last choice remembered in this browser)
+    (function () {
+        var KEY = 'regColl_suppSectionOpen';
+        function setOpen(open, animate) {
+            var $blocks = $('#supp_int_body, #grn_pay_card');
+            if (animate) { open ? $blocks.stop(true, true).slideDown(180) : $blocks.stop(true, true).slideUp(180); }
+            else { $blocks.toggle(open); }
+            $('#supp_int_card').toggleClass('supp-collapsed', !open);
+            $('#supp_toggle_btn').attr('aria-expanded', open ? 'true' : 'false')
+                .find('.supp-toggle-txt').text(open ? 'Hide' : 'Show');
+            try { localStorage.setItem(KEY, open ? '1' : '0'); } catch (e) {}
+        }
+        $(function () {
+            var saved = null;
+            try { saved = localStorage.getItem(KEY); } catch (e) {}
+            setOpen(saved === '1', false);
+            $(document).on('click', '#supp_toggle_btn', function () {
+                setOpen($(this).attr('aria-expanded') !== 'true', true);
+            });
+        });
+    })();
+</script>
+{% endblock %}

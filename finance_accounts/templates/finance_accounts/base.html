@@ -1,0 +1,209 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static humanize %}
+{% block extra_link %}
+<style>
+.fa{--pri:var(--tbc-459790,#459790);--pri-soft:rgba(69,151,144,.10);--pri-line:rgba(69,151,144,.35);--ink:#1f2a37;--mut:#6b7686;--line:#e4e9ee;--card:#fff;--bg2:#f6f8fa;
+  --ok:#15803d;--ok-soft:#e8f6ee;--warn:#b45309;--warn-soft:#fdf3e2;--bad:#b42318;--bad-soft:#fdecea;--info:#1d5fbf;--info-soft:#e9f1fd;
+  color:var(--ink);padding:.75rem .9rem 2rem;font-size:.9rem}
+.fa a{color:var(--pri)}
+.fa-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.1rem 1.25rem;margin-bottom:1rem;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.fa-card.flat{box-shadow:none}
+.fa-card h3{font-size:1.05rem;font-weight:700;margin:0 0 .2rem}
+.fa-card .sub{color:var(--mut);font-size:.82rem;margin:0}
+.fa-head{display:flex;gap:1rem;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin:.25rem 0 1rem}
+.fa-head .ttl{display:flex;gap:.9rem;align-items:flex-start;max-width:760px}
+.fa-ico{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--pri-soft);color:var(--pri);font-size:1.6rem;border:1px dashed var(--pri-line)}
+.fa-ico.sm{width:40px;height:40px;font-size:1.25rem;border-radius:12px}
+.fa-head h1{font-size:1.6rem;font-weight:800;margin:0 0 .2rem;letter-spacing:-.01em}
+.fa-head p{color:var(--mut);margin:0;line-height:1.45}
+.fa-head-right{display:flex;gap:.9rem;align-items:flex-end;flex-wrap:wrap;margin-left:auto}
+.fa-head-right .fa-scope{margin:0}
+.fa-billing-btn{display:inline-flex;align-items:center;gap:.5rem;height:42px;padding:0 18px 0 8px;border-radius:12px;border:0;cursor:pointer;
+  background:linear-gradient(180deg,#14897d,#0f6f65);color:#fff;font-weight:700;font-size:.95rem;text-decoration:none;
+  box-shadow:0 8px 18px -8px rgba(15,111,101,.65)}
+.fa-billing-btn:hover{color:#fff;filter:brightness(1.06)}
+.fa-billing-btn i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.18);font-size:18px}
+/* the theme paints links / icons in the page colour: keep the Billing button clearly white on green */
+main.fa .fa-head-right a.fa-billing-btn,main.fa .fa-head-right a.fa-billing-btn:hover,main.fa .fa-head-right a.fa-billing-btn:visited{
+  background:linear-gradient(180deg,#14897d,#0f6f65)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;text-shadow:none!important}
+main.fa .fa-head-right a.fa-billing-btn i{color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;background:rgba(255,255,255,.22)!important;font-family:'boxicons'!important}
+main.fa .fa-head-right a.fa-billing-btn span{color:#fff!important;-webkit-text-fill-color:#fff!important}
+.fa-scope{display:flex;gap:.5rem;align-items:end;flex-wrap:wrap}
+.fa-scope label,.fa-lbl{display:block;font-size:.78rem;font-weight:600;color:var(--ink);margin-bottom:.25rem}
+.fa .form-control,.fa .form-select{border-radius:10px;border-color:var(--line);font-size:.88rem;min-height:38px}
+.fa .form-control:focus,.fa .form-select:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+.fa-btn{white-space:nowrap;display:inline-flex;align-items:center;gap:.4rem;border-radius:10px;padding:.5rem 1rem;font-weight:700;font-size:.88rem;border:1px solid transparent;cursor:pointer;text-decoration:none;line-height:1.2}
+.fa-btn.pri{background:var(--pri);color:#fff}.fa-btn.pri:hover{filter:brightness(.95);color:#fff}
+.fa-btn.ghost{background:#fff;border-color:var(--line);color:var(--ink)}.fa-btn.ghost:hover{background:var(--bg2)}
+.fa-btn.danger{background:#fff;border-color:#f3c2be;color:var(--bad)}
+.fa-btn.ok{background:var(--ok);color:#fff}
+.fa-btn:disabled{opacity:.45;cursor:not-allowed}
+.fa-btn.lg{padding:.7rem 1.3rem;font-size:.95rem}
+.fa-tag{display:inline-block;font-size:.76rem;font-weight:700;padding:.2rem .6rem;border-radius:999px;background:var(--bg2);color:var(--ink)}
+.fa-tag.ok{background:var(--ok-soft);color:var(--ok)}.fa-tag.warn{background:var(--warn-soft);color:var(--warn)}.fa-tag.bad{background:var(--bad-soft);color:var(--bad)}.fa-tag.info{background:var(--info-soft);color:var(--info)}.fa-tag.muted{background:var(--bg2);color:var(--ink)}
+.fa-steps{background:repeating-radial-gradient(circle at 0 0,transparent 0,transparent 10px),var(--pri-soft);background-image:radial-gradient(var(--pri-line) .8px,transparent .8px);background-size:14px 14px;background-color:#fbfcfd;border:1px solid var(--line);border-radius:18px;padding:.9rem 1rem 1rem;margin-bottom:1.1rem}
+.fa-steps .hd{display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap;margin-bottom:.7rem}.fa-steps .hd b{font-size:1rem}.fa-steps .hd span{color:var(--mut);font-size:.82rem}
+.fa-steps .row4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.fa-step{display:flex;gap:.7rem;background:#fff;border:1px solid var(--line);border-radius:14px;padding:.8rem .9rem;text-decoration:none!important;color:var(--ink)!important;transition:border-color .15s}
+.fa-step:hover{border-color:var(--pri-line)}
+.fa-step.on{border:2px solid var(--pri);background:linear-gradient(0deg,var(--pri-soft),var(--pri-soft)),#fff}
+.fa-step .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--bg2);font-weight:800;font-size:.85rem}
+.fa-step.on .n{background:var(--pri);color:#fff}
+.fa-step .t{font-weight:700;font-size:.95rem}.fa-step .w{color:var(--mut);font-size:.78rem;line-height:1.35;margin:.15rem 0 .45rem}
+@media(max-width:1100px){.fa-steps .row4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.fa-steps .row4{grid-template-columns:1fr}}
+.fa-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1rem}
+.fa-tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:1rem 1.2rem}
+.fa-tile .k{font-size:.74rem;font-weight:800;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+.fa-tile .v{font-size:1.7rem;font-weight:800;margin:.25rem 0 .1rem;font-variant-numeric:tabular-nums}
+.fa-tile .s{color:var(--mut);font-size:.82rem}
+.fa-tile.bad .v{color:var(--bad)}.fa-tile.ok .v{color:var(--ok)}.fa-tile.pri .v{color:var(--pri)}
+.fa-seg{display:inline-flex;flex-wrap:wrap;gap:.2rem;background:var(--bg2);border-radius:12px;padding:.25rem}
+.fa-seg a{padding:.45rem .85rem;border-radius:9px;color:var(--ink)!important;text-decoration:none;font-weight:600;font-size:.86rem;display:inline-flex;gap:.45rem;align-items:center}
+.fa-seg a .c{font-size:.75rem;color:var(--mut);font-weight:700}
+.fa-seg a.on{background:#fff;color:var(--pri)!important;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.fa-seg a.on .c{background:var(--pri-soft);color:var(--pri);border-radius:999px;padding:0 .45rem}
+.fa-table{width:100%;border-collapse:collapse;font-size:.86rem}
+.fa-table th{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);background:var(--bg2);padding:.6rem .7rem;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+.fa-table td{padding:.6rem .7rem;border-bottom:1px solid var(--line);vertical-align:middle}
+.fa-table tr.tot td{font-weight:800;background:#fafbfc;border-top:2px solid var(--line)}
+.fa-table tr.grp td{font-weight:700;background:#fcfdfd}
+.fa-table .empty{text-align:center;color:var(--mut);padding:1.4rem}
+.fa-table tbody tr:hover td{background:#fbfcfd}
+.num{text-align:right!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fa-muted{color:var(--mut);font-size:.82rem}
+.pos{color:var(--ok);font-weight:700}.neg{color:var(--bad);font-weight:700}
+.fa-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1rem}
+.fa-check{list-style:none;padding:0;margin:0}
+.fa-check li{display:flex;gap:.6rem;align-items:flex-start;padding:.45rem 0}
+.fa-check li i{font-size:1.25rem;flex:none}
+.fa-check li.ok i{color:var(--pri)}.fa-check li.warn i{color:var(--warn)}.fa-check li.bad i{color:var(--bad)}
+.fa-sec-h{display:flex;gap:.8rem;align-items:center;padding-bottom:.8rem;margin-bottom:.4rem;border-bottom:1px solid var(--line)}
+.fa-dt-bar{display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;padding:.75rem 0}
+.fa-dt-bar .srch{position:relative;min-width:260px}.fa-dt-bar .srch i{position:absolute;left:.7rem;top:50%;transform:translateY(-50%);color:var(--mut)}
+.fa-dt-bar .srch input{padding-left:2.1rem}
+.fa-dt-foot{display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;padding-top:.8rem}
+.fa-pager{display:flex;gap:.3rem}.fa-pager button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:.35rem .75rem;font-size:.84rem;color:var(--ink)}
+.fa-pager button.on{background:var(--pri);border-color:var(--pri);color:#fff}.fa-pager button:disabled{opacity:.45}
+.fa-alert{border-radius:12px;padding:.7rem 1rem;margin-bottom:.9rem;font-size:.88rem;border:1px solid}
+.fa-alert.success{background:var(--ok-soft);border-color:#bfe5cd;color:#14532d}.fa-alert.error,.fa-alert.danger{background:var(--bad-soft);border-color:#f3c2be;color:#7a1a12}
+.fa-alert.info,.fa-alert.warning{background:var(--warn-soft);border-color:#f2d7a9;color:#6b3c06}
+.fa-den input{width:110px;text-align:right;margin-left:auto}
+.fa-sum{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:.9rem}
+.fa-sum>div{border-radius:12px;background:var(--bg2);padding:.8rem 1rem}.fa-sum>div.hl{background:var(--pri-soft)}
+.fa-sum .k{font-size:.72rem;font-weight:800;letter-spacing:.06em;color:var(--mut);text-transform:uppercase}.fa-sum .v{font-size:1.35rem;font-weight:800}
+details.fa-more>summary{cursor:pointer;color:var(--pri);font-weight:600;list-style:none}details.fa-more>summary::-webkit-details-marker{display:none}
+.fa-detail td{background:#fbfcfd}
+@media print{.no-print,.fa-head .fa-scope,.fa-steps,nav,header,aside,.sidebar,#sidebar,.navbar{display:none!important}.fa-card{box-shadow:none;border:0}}
+.fa-modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:2000;padding:16px;opacity:0;transition:opacity .15s}
+.fa-modal-bg.show{opacity:1}
+.fa-modal{background:#fff;border-radius:16px;max-width:440px;width:100%;box-shadow:0 20px 50px rgba(15,23,42,.25);padding:1.4rem 1.4rem 1.1rem;transform:translateY(8px);transition:transform .15s;font-family:inherit}
+.fa-modal-bg.show .fa-modal{transform:none}
+.fa-modal .mh{display:flex;gap:.8rem;align-items:flex-start}
+.fa-modal .mi{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:1.4rem;background:var(--pri-soft,rgba(69,151,144,.1));color:var(--pri,#459790)}
+.fa-modal .mi.danger{background:#fdecea;color:#b42318}
+.fa-modal h4{margin:0 0 .25rem;font-size:1.1rem;font-weight:700;color:#1f2a37}
+.fa-modal p{margin:0;color:#6b7686;font-size:.92rem;line-height:1.45}
+.fa-modal .big{font-size:1.5rem;font-weight:800;color:var(--pri,#459790);margin-top:.4rem}
+.fa-modal textarea{width:100%;margin-top:.8rem;border:1px solid #e4e9ee;border-radius:10px;padding:.55rem .7rem;font:inherit;font-size:.92rem;min-height:80px}
+.fa-modal textarea:focus{outline:none;border-color:var(--pri,#459790);box-shadow:0 0 0 3px rgba(69,151,144,.12)}
+.fa-modal .err{color:#b42318;font-size:.82rem;margin-top:.35rem;min-height:1em}
+.fa-modal .mf{display:flex;justify-content:flex-end;gap:.5rem;margin-top:1.1rem}
+.fa-modal .fa-btn.danger-solid{background:#b42318;color:#fff}
+</style>
+{% block fa_head %}{% endblock %}
+{% endblock %}
+{% block body %}
+<main class="fa">
+  <div class="fa-head">
+    <div class="ttl">
+      <div class="fa-ico"><i class="bx {{ page_icon }}"></i></div>
+      <div><h1>{% block fa_title %}{{ page_title }}{% endblock %}</h1><p>{% block fa_about %}{{ page_about }}{% endblock %}</p></div>
+    </div>
+    <div class="fa-head-right">
+    {% if pa.btn.billing %}<a class="fa-billing-btn no-print" href="/item_pos_billing/" title="Open POS billing"><i class="bx bx-plus"></i><span>Billing</span></a>{% endif %}
+    {% block fa_scope %}
+    {% if sc.orgs|length > 1 or sc.can_pick and sc.branches|length > 1 or sc.cps|length > 1 %}
+    <form method="get" class="fa-scope no-print">
+      {% if sc.orgs|length > 1 %}<div><label>Organization</label><select name="org" class="form-select" onchange="this.form.submit()">{% for o in sc.orgs %}<option value="{{ o.org_id }}" {% if o.org_id == sc.org_id %}selected{% endif %}>{{ o.org_name }}</option>{% endfor %}</select></div>{% else %}<input type="hidden" name="org" value="{{ sc.org_id }}">{% endif %}
+      {% block fa_branch_pick %}{% if sc.can_pick and sc.branches|length > 1 %}<div><label>Branch</label><select name="branch" class="form-select" onchange="this.form.submit()">{% if not sc.need_branch %}<option value="">All branches</option>{% endif %}{% for b in sc.branches %}<option value="{{ b.branch_id }}" {% if b.branch_id == sc.branch_id %}selected{% endif %}>{{ b.branch_name }}</option>{% endfor %}</select></div>{% endif %}{% endblock %}
+      {% if sc.cps|length > 1 %}<div><label>Cash point</label><select name="cp" class="form-select" onchange="this.form.submit()">{% for c in sc.cps %}<option value="{{ c.pk }}" {% if c.pk == sc.cp %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>{% endif %}
+      {% block fa_scope_extra %}{% endblock %}
+    </form>
+    {% endif %}
+    {% endblock %}
+    </div>
+  </div>
+  {% if messages %}{% for m in messages %}<div class="fa-alert {{ m.tags|default:'info' }}">{{ m }}</div>{% endfor %}{% endif %}
+  {% if sc.cp_blocked %}<div class="fa-alert error">No cash point is given to you. Ask the admin: Accounts &gt; Cash Points &gt; Users.</div>{% endif %}
+  {% if next_url %}<div class="fa-alert info no-print d-flex justify-content-between align-items-center gap-2 flex-wrap"><span><i class="bx bx-receipt"></i> You came from the billing page. When this step is done you will go straight back to billing.</span><a class="fa-btn ghost" href="{{ next_url }}">Back to billing</a></div>{% endif %}
+  {% if steps %}
+  <div class="fa-steps no-print">
+    <div class="hd"><b>Cash Counter: how the day runs</b><span>Work through the steps from left to right. The small tags show what is waiting for you.{% if sc.branches|length > 1 %} Branch: <b>{{ sc.branch_name }}</b>{% endif %}</span></div>
+    <div class="row4">
+      {% for s in steps %}
+      <a class="fa-step {% if s.key == active %}on{% endif %}" href="{% url s.url %}?org={{ sc.org_id }}&branch={{ sc.branch_id|default:'' }}">
+        <span class="n">{{ s.n }}</span>
+        <span><span class="t">{{ s.title }}</span><div class="w">{{ s.who }}</div><span class="fa-tag {{ s.state }}">{{ s.tag }}</span></span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% block fa_body %}{% endblock %}
+</main>
+<script>
+/* Small table helper: search box, "show N entries" and pages for any .fa-dt block. */
+(function(){
+  document.querySelectorAll('.fa-dt').forEach(function(box){
+    var tb=box.querySelector('tbody[data-rows]'); if(!tb) return;
+    var rows=[].slice.call(tb.querySelectorAll('tr.r')), q=box.querySelector('.fa-dt-q'), sz=box.querySelector('.fa-dt-size'),
+        info=box.querySelector('.fa-dt-info'), pg=box.querySelector('.fa-pager'), page=1, empty=tb.querySelector('tr.none');
+    function draw(){
+      var t=(q&&q.value||'').toLowerCase().trim(), n=parseInt(sz&&sz.value||'25',10)||25,
+          hit=rows.filter(function(r){return !t||r.textContent.toLowerCase().indexOf(t)>-1});
+      var pages=Math.max(1,Math.ceil(hit.length/n)); if(page>pages)page=pages;
+      rows.forEach(function(r){r.style.display='none'; var d=r.nextElementSibling; if(d&&d.classList.contains('fa-detail')&&!d.dataset.keep) d.style.display='none';});
+      hit.slice((page-1)*n,page*n).forEach(function(r){r.style.display=''; var d=r.nextElementSibling; if(d&&d.classList.contains('fa-detail')&&d.dataset.open) d.style.display='';});
+      if(empty) empty.style.display=hit.length?'none':'';
+      if(info) info.textContent=hit.length?('Showing '+((page-1)*n+1)+' to '+Math.min(page*n,hit.length)+' of '+hit.length):(box.dataset.none||'Nothing found');
+      if(pg){pg.innerHTML='';
+        function b(lbl,p,dis,on){var e=document.createElement('button');e.type='button';e.textContent=lbl;e.disabled=dis;if(on)e.className='on';e.onclick=function(){page=p;draw()};pg.appendChild(e)}
+        b('First',1,page==1);b('Previous',page-1,page==1);
+        for(var i=Math.max(1,page-2);i<=Math.min(pages,page+2);i++)b(String(i),i,false,i==page);
+        b('Next',page+1,page==pages);b('Last',pages,page==pages);}
+    }
+    if(q)q.addEventListener('input',function(){page=1;draw()}); if(sz)sz.addEventListener('change',function(){page=1;draw()}); draw();
+    box.addEventListener('click',function(e){var a=e.target.closest('[data-toggle-detail]'); if(!a) return; e.preventDefault();
+      var d=a.closest('tr').nextElementSibling; if(d&&d.classList.contains('fa-detail')){ if(d.dataset.open){delete d.dataset.open;d.style.display='none'}else{d.dataset.open='1';d.style.display=''} }});
+  });
+  /* custom confirmation modal: faDialog({title, message, big, ok, cancel, danger, icon, input, minLen}) -> Promise(false | true | text) */
+  window.faDialog=function(o){return new Promise(function(res){
+    var bg=document.createElement('div');bg.className='fa-modal-bg';
+    var ic=o.icon||(o.danger?'bx-error':'bx-help-circle');
+    bg.innerHTML='<div class="fa-modal" role="dialog" aria-modal="true"><div class="mh"><div class="mi'+(o.danger?' danger':'')+'"><i class="bx '+ic+'"></i></div><div style="flex:1"><h4></h4><p class="msg"></p>'+(o.big?'<div class="big"></div>':'')+(o.input?'<textarea></textarea><div class="err"></div>':'')+'</div></div><div class="mf"><button type="button" class="fa-btn ghost c"></button><button type="button" class="fa-btn '+(o.danger?'danger-solid':'pri')+' k"></button></div></div>';
+    bg.querySelector('h4').textContent=o.title||'Are you sure?';bg.querySelector('.msg').textContent=o.message||'';
+    if(o.big)bg.querySelector('.big').textContent=o.big;
+    var ta=bg.querySelector('textarea');if(ta)ta.placeholder=o.input;
+    bg.querySelector('.c').textContent=o.cancel||'Cancel';bg.querySelector('.k').textContent=o.ok||'Yes, continue';
+    (document.querySelector('.fa')||document.body).appendChild(bg);requestAnimationFrame(function(){bg.classList.add('show')});
+    function done(v){bg.classList.remove('show');document.removeEventListener('keydown',key);setTimeout(function(){bg.remove()},150);res(v)}
+    function ok(){if(ta){var t=ta.value.trim();if(t.length<(o.minLen||1)){bg.querySelector('.err').textContent='Please write at least '+(o.minLen||1)+' letters.';ta.focus();return}done(t)}else done(true)}
+    function key(e){if(e.key==='Escape')done(false);else if(e.key==='Enter'&&!ta)ok()}
+    bg.querySelector('.c').onclick=function(){done(false)};bg.querySelector('.k').onclick=ok;
+    bg.addEventListener('click',function(e){if(e.target===bg)done(false)});document.addEventListener('keydown',key);
+    (ta||bg.querySelector('.k')).focus();
+  })};
+  /* keep the billing page to return to on every form of the page */
+  /* every form of a cash page works on the same cash point */
+  {% if sc.cp %}document.querySelectorAll('form[method=post]').forEach(function(f){if(f.querySelector('[name=cp]'))return;var h=document.createElement('input');h.type='hidden';h.name='cp';h.value='{{ sc.cp }}';f.appendChild(h)});{% endif %}
+  {% if next_url %}document.querySelectorAll('form').forEach(function(f){if(f.querySelector('[name=next]'))return;var h=document.createElement('input');h.type='hidden';h.name='next';h.value='{{ next_url|escapejs }}';f.appendChild(h)});{% endif %}
+  /* any form with data-confirm asks first (read when submitted, so pages can change the text) */
+  document.addEventListener('submit',function(e){var f=e.target;if(!f.dataset||!f.dataset.confirm||f.dataset.confirmed)return;e.preventDefault();var sb=e.submitter;
+    faDialog({title:f.dataset.confirmTitle,message:f.dataset.confirm,big:f.dataset.confirmBig,ok:f.dataset.confirmOk,danger:'confirmDanger' in f.dataset,icon:f.dataset.confirmIcon}).then(function(y){if(!y)return;
+      if(sb&&sb.name){var h=document.createElement('input');h.type='hidden';h.name=sb.name;h.value=sb.value;f.appendChild(h)}
+      f.dataset.confirmed='1';HTMLFormElement.prototype.submit.call(f)})},true);
+})();
+</script>
+{% block fa_script %}{% endblock %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'finance_accounts/base.html' %}
+{% block fa_branch_pick %}<input type="hidden" name="branch" value="{{ sc.branch_id|default:'' }}">{% endblock %}
+{% block fa_body %}
+<div class="fa-card">
+  <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-lock-alt"></i></div><div><h3>Daily cash open and close (always on, every branch)</h3><p class="sub">This cannot be switched off.</p></div></div>
+  <ul class="fa-check">
+    <li class="ok"><i class="bx bx-check-circle"></i><div>Every morning open the day in <b>Day Close</b>. Opening cash = yesterday's counted closing cash, plus any extra cash you bring in. No bill or sale until the day is opened.</div></li>
+    <li class="ok"><i class="bx bx-check-circle"></i><div>If an earlier day of the branch is still open, nothing can be billed until that day is counted and closed.</div></li>
+    <li class="ok"><i class="bx bx-check-circle"></i><div>Closing cash = opening cash + all cash in − all cash out. At close you count the drawer; the counted cash is saved and becomes the next day's opening cash.</div></li>
+    <li class="ok"><i class="bx bx-check-circle"></i><div>After a day is closed, no more money entries on it (expense, payments, purchase, bank deposit, salary, loan). Only exception: the admin's fully non-cash collections / payments, when "Non-cash after Day Close" below is ON.</div></li>
+  </ul>
+</div>
+<form method="post" class="fa-card">{% csrf_token %}<input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id|default:'' }}">
+  <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-user-check"></i></div><div><h3>Cashier counter (optional)</h3><p class="sub">When ON, each cashier must also open their own Cash Session before billing, so every cashier's cash is counted separately.</p></div></div>
+  <div class="table-responsive"><table class="fa-table" style="max-width:640px">
+    <thead><tr><th>Branch</th><th>Cashier session needed</th></tr></thead>
+    <tbody>{% for b, on in locks %}<tr><td><b>{{ b.branch_name }}</b></td><td>
+      <div class="fa-seg"><label class="m-0"><input type="radio" class="d-none" name="lock_{{ b.branch_id }}" value="1" {% if on %}checked{% endif %}><a class="{% if on %}on{% endif %}" onclick="this.previousElementSibling.checked=true;this.classList.add('on');this.closest('.fa-seg').querySelectorAll('a')[1].classList.remove('on')">ON</a></label><label class="m-0"><input type="radio" class="d-none" name="lock_{{ b.branch_id }}" value="0" {% if not on %}checked{% endif %}><a class="{% if not on %}on{% endif %}" onclick="this.previousElementSibling.checked=true;this.classList.add('on');this.closest('.fa-seg').querySelectorAll('a')[0].classList.remove('on')">OFF</a></label></div>
+    </td></tr>{% empty %}<tr><td colspan="2" class="empty">This organization has no active branch.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="fa-sec-h mt-4"><div class="fa-ico sm"><i class="bx bx-credit-card"></i></div><div><h3>Non-cash after Day Close (admin only)</h3><p class="sub">When ON, an admin (staff user) can still save Due Collection, Reg. Client Collection, Without Invoice Collection, Supplier Payment and Client Payment after the branch's Day Close, only when the whole amount is paid by Cheque, Card, bKash, Nagad, Upay, uCash or Bank Deposit. Any Cash in the entry (even split with another pay mode) is refused. The entry is saved on that (closed) date and shows as "After Day Close" in bKash / Card Verification. Bills, refunds, cancels, deletes and every other money form stay locked.</p></div></div>
+  <div class="fa-seg"><label class="m-0"><input type="radio" class="d-none" name="noncash_after_close" value="1" {% if noncash_after_close %}checked{% endif %}><a class="{% if noncash_after_close %}on{% endif %}" onclick="this.previousElementSibling.checked=true;this.classList.add('on');this.closest('.fa-seg').querySelectorAll('a')[1].classList.remove('on')">ON</a></label><label class="m-0"><input type="radio" class="d-none" name="noncash_after_close" value="0" {% if not noncash_after_close %}checked{% endif %}><a class="{% if not noncash_after_close %}on{% endif %}" onclick="this.previousElementSibling.checked=true;this.classList.add('on');this.closest('.fa-seg').querySelectorAll('a')[0].classList.remove('on')">OFF</a></label></div>
+  <button class="fa-btn pri mt-3"><i class="bx bx-save"></i> Save</button>
+</form>
+{% endblock %}

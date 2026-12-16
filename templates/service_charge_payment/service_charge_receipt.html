@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Service Charge Receipt - {{ obj.service_id }}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; padding: 24px; background: #f1f5f9; }
+        .receipt { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 28px 32px; position: relative; overflow: hidden; }
+        .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f766e; padding-bottom: 12px; margin-bottom: 16px; }
+        .head h1 { margin: 0; font-size: 20px; color: #0f766e; }
+        .head .sub { font-size: 12px; color: #475569; }
+        .no { text-align: right; font-size: 12px; color: #475569; }
+        .no strong { display: block; font-size: 15px; color: #0f172a; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        td { padding: 7px 4px; border-bottom: 1px solid #e2e8f0; }
+        td.k { color: #475569; width: 42%; }
+        td.v { font-weight: 600; }
+        .amount { margin: 18px 0; display: flex; gap: 12px; }
+        .amount div { flex: 1; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+        .amount .lbl { font-size: 11px; text-transform: uppercase; color: #64748b; letter-spacing: .04em; }
+        .amount .val { font-size: 20px; font-weight: 700; }
+        .paid .val { color: #15803d; }
+        .due .val { color: #c2410c; }
+        .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+        .b-approved { background: #dcfce7; color: #166534; }
+        .b-passing { background: #fee2e2; color: #b91c1c; }
+        .b-paid { background: #dbeafe; color: #1e40af; }
+        .b-partial { background: #ffedd5; color: #c2410c; }
+        .sign { display: flex; justify-content: space-between; margin-top: 46px; font-size: 12px; color: #475569; }
+        .sign div { border-top: 1px solid #94a3b8; padding-top: 4px; width: 40%; text-align: center; }
+        .foot { margin-top: 18px; font-size: 11px; color: #94a3b8; text-align: center; }
+        .watermark { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%) rotate(-25deg); font-size: 72px; font-weight: 800; color: rgba(185, 28, 28, .07); pointer-events: none; white-space: nowrap; }
+        .actions { text-align: center; margin: 16px 0 0; }
+        .actions button { background: #0f766e; color: #fff; border: 0; border-radius: 6px; padding: 8px 18px; font-size: 14px; cursor: pointer; }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .receipt { border: 0; border-radius: 0; }
+            .actions { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt">
+        {% if not obj.is_approved %}<div class="watermark">NOT APPROVED</div>{% endif %}
+        <div class="head">
+            <div>
+                <h1>Service Charge Money Receipt</h1>
+                <div class="sub">{{ org.org_name }}</div>
+            </div>
+            <div class="no">
+                Receipt No
+                <strong>{{ obj.service_id }}</strong>
+                {{ obj.creater_date|date:"d M Y" }}
+            </div>
+        </div>
+
+        <table>
+            <tr><td class="k">Organization</td><td class="v">{{ org.org_name }}</td></tr>
+            <tr><td class="k">Service Month</td><td class="v">{{ obj.service_month|title }} {{ obj.service_year }}</td></tr>
+            <tr><td class="k">Monthly Service Charge</td><td class="v">{{ month_amt }}</td></tr>
+            <tr><td class="k">Transaction Id</td><td class="v">{{ obj.payment_trans_id|default:"-" }}</td></tr>
+            <tr><td class="k">Reference</td><td class="v">{{ obj.reference|default:"-" }}</td></tr>
+            <tr><td class="k">Approval</td><td class="v">
+                {% if obj.is_approved %}
+                <span class="badge b-approved">Approved</span>
+                {% if approved_by %}<span style="font-weight:400; font-size:12px;"> by {{ approved_by }}{% if obj.approved_on %}, {{ obj.approved_on|date:"d M Y h:i A" }}{% endif %}</span>{% endif %}
+                {% else %}
+                <span class="badge b-passing">Is Passing (not approved)</span>
+                {% endif %}
+            </td></tr>
+            <tr><td class="k">Month Status (after this payment)</td><td class="v">
+                {% if due_after > 0 %}<span class="badge b-partial">Partial</span>{% else %}<span class="badge b-paid">Fully Paid</span>{% endif %}
+            </td></tr>
+        </table>
+
+        <div class="amount">
+            <div class="paid"><div class="lbl">This Payment</div><div class="val">{{ paid }}</div></div>
+            <div><div class="lbl">Total Paid (this month)</div><div class="val">{{ paid_till_now }}</div></div>
+            <div class="due"><div class="lbl">Remaining Due</div><div class="val">{{ due_after }}</div></div>
+        </div>
+
+        <div class="sign">
+            <div>Received By{% if creator_name %}<br>{{ creator_name }}{% endif %}</div>
+            <div>Authorized Signature</div>
+        </div>
+
+        <div class="foot">Printed on {{ printed_on|date:"d M Y h:i A" }}</div>
+    </div>
+    <div class="actions"><button type="button" onclick="window.print()">Print</button></div>
+    <script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
+</body>
+</html>

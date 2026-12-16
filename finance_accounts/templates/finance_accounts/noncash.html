@@ -1,0 +1,61 @@
+{% extends 'finance_accounts/base.html' %}
+{% load humanize fa_tags %}
+{% block fa_body %}
+{% if not tabs.3.2 %}
+<div class="fa-card">
+  <h3>No bKash, card or cheque payment in these dates</h3>
+  <p class="sub" style="font-size:.9rem">This page lists bills and collections paid by bKash, Nagad, Upay, card or cheque, so you can match each one with the statement. It fills by itself when a cashier takes a payment with one of those pay modes in POS or due collection (with the mobile no. / TrxID or card info).</p>
+</div>
+{% endif %}
+<div class="fa-tiles">
+  {% for k, lbl, n, amt in tiles %}<div class="fa-tile {% if k == 'DISPUTED' and n %}bad{% elif k == 'VERIFIED' %}{% endif %}"><div class="k">{{ lbl }}</div><div class="v">{{ n }}</div><div class="s">Tk {{ amt|tk }}</div></div>{% endfor %}
+</div>
+<div class="fa-card fa-dt" data-none="No payments found">
+  <form method="get" class="row g-3 align-items-end">
+    <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id|default:'' }}"><input type="hidden" name="tab" value="{{ tab }}">
+    <div class="col-md-3"><label class="fa-lbl">From</label><input type="date" name="from" value="{{ d_from|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></div>
+    <div class="col-md-3"><label class="fa-lbl">To</label><input type="date" name="to" value="{{ d_to|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></div>
+    <div class="col-md-3"><label class="fa-lbl">Paid by</label><select name="mode" class="form-select" onchange="this.form.submit()"><option value="">All (bKash, card ...)</option>{% for m in modes %}<option {% if m == mode %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+  </form>
+  <form method="post" id="fa_nc">{% csrf_token %}
+    <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id|default:'' }}"><input type="hidden" name="from" value="{{ d_from|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ d_to|date:'Y-m-d' }}"><input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="mode" value="{{ mode }}">
+    <input type="hidden" name="mark" id="fa_mark"><input type="hidden" name="note" id="fa_note">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+      <div class="fa-seg">{% for k, t, n in tabs %}<a class="{% if k == tab %}on{% endif %}" href="?org={{ sc.org_id }}&branch={{ sc.branch_id|default:'' }}&from={{ d_from|date:'Y-m-d' }}&to={{ d_to|date:'Y-m-d' }}&mode={{ mode }}&tab={{ k }}">{{ t }} <span class="c">{{ n }}</span></a>{% endfor %}</div>
+      <div class="d-flex align-items-center gap-2 no-print"><span class="fa-muted" id="fa_sel">Tick payments to act on them</span>
+        <button type="button" class="fa-btn pri fa-act" data-mark="VERIFIED" disabled><i class="bx bx-check"></i> Verify</button>
+        <button type="button" class="fa-btn ghost fa-act" data-mark="DISPUTED" disabled><i class="bx bx-error"></i> Dispute</button>
+        <button type="button" class="fa-btn ghost fa-act" data-mark="PENDING" disabled><i class="bx bx-undo"></i> Undo</button></div>
+    </div>
+    {% with ph='Search TrxID, mobile, bill no. or customer' %}{% include 'finance_accounts/_dtbar.html' %}{% endwith %}
+    <div class="table-responsive"><table class="fa-table">
+      <thead><tr><th><input type="checkbox" id="fa_all"></th><th>Date</th>{% if not sc.branch_id %}<th>Branch</th>{% endif %}<th>Bill / receipt</th><th>Customer</th><th>Paid by</th><th>TrxID / mobile / card</th><th>Taken by</th><th class="num">Amount</th><th>Status</th><th class="no-print" style="width:1%">Invoice</th></tr></thead>
+      <tbody data-rows>
+      {% for r in rows %}<tr class="r"><td><input type="checkbox" class="fa-pick" name="pick" value="{{ r.src }}:{{ r.id }}"></td><td>{{ r.date|date:"d M Y" }}{% if r.after_close %}<div><span class="fa-tag info" title="Saved by the admin after this day's Day Close (non-cash only)">After Day Close</span></div>{% endif %}</td>{% if not sc.branch_id %}<td><span class="fa-tag info">{{ r.branch|default:'-' }}</span></td>{% endif %}<td>{{ r.doc }}</td><td>{{ r.who }}</td><td><span class="fa-tag">{{ r.mode }}</span></td><td>{{ r.ref|default:'-' }}</td><td>{{ r.by }}</td><td class="num"><b>{{ r.amount|tk }}</b></td>
+        <td>{% if r.status == 'VERIFIED' %}<span class="fa-tag ok">Verified</span>{% elif r.status == 'DISPUTED' %}<span class="fa-tag bad">Disputed</span>{% else %}<span class="fa-tag warn">Waiting</span>{% endif %}{% if r.checked_by %}<div class="fa-muted">{{ r.checked_by }}{% if r.note %}: {{ r.note }}{% endif %}</div>{% endif %}</td>
+        <td class="no-print">{% if r.inv %}<button type="button" class="fa-btn ghost fa-inv" data-id="{{ r.inv }}" title="Preview invoice {{ r.inv }}" style="padding:.35rem .6rem"><i class="bx bx-show"></i> View</button>{% else %}<span class="fa-muted">-</span>{% endif %}</td></tr>
+      {% endfor %}
+      <tr class="none"><td colspan="{% if not sc.branch_id %}11{% else %}10{% endif %}" class="empty">{% if tab == 'PENDING' %}Nothing waiting. Every payment in these dates is checked.{% else %}No payments here.{% endif %}</td></tr>
+      </tbody></table></div>
+    {% include 'finance_accounts/_dtfoot.html' %}
+  </form>
+</div>
+{% endblock %}
+{% block fa_script %}
+<script>
+(function(){var f=document.getElementById('fa_nc'),all=document.getElementById('fa_all'),sel=document.getElementById('fa_sel');
+function picks(){return [].slice.call(f.querySelectorAll('.fa-pick:checked'))}
+function upd(){var n=picks().length;f.querySelectorAll('.fa-act').forEach(function(b){b.disabled=!n});sel.textContent=n?(n+' ticked'):'Tick payments to act on them'}
+f.addEventListener('change',function(e){if(e.target.classList.contains('fa-pick'))upd()});
+all.addEventListener('change',function(){f.querySelectorAll('tr.r').forEach(function(tr){if(tr.style.display!=='none'){var c=tr.querySelector('.fa-pick');if(c)c.checked=all.checked}});upd()});
+function go(m,note){document.getElementById('fa_mark').value=m;document.getElementById('fa_note').value=note||'';f.submit()}
+f.querySelectorAll('.fa-act').forEach(function(b){b.addEventListener('click',function(){var m=b.dataset.mark,n=picks().length;
+  if(m==='DISPUTED'){faDialog({title:'Mark '+n+' payment'+(n>1?'s':'')+' as disputed?',message:'Write what is wrong, e.g. not found in the bKash statement.',input:'What is wrong with these payments?',minLen:5,ok:'Mark disputed',danger:true}).then(function(t){if(t)go(m,t)})}
+  else go(m,'')})});upd();
+/* Invoice preview: the same receipt the Invoice List shows, in the large modal */
+f.addEventListener('click',function(e){var b=e.target.closest('.fa-inv');if(!b)return;e.preventDefault();
+  var url="{% url 'receipt_modal' %}?id="+encodeURIComponent(b.dataset.id)+"&org_id={{ sc.org_id }}";
+  if(typeof modal_lg==='function'){modal_lg('Invoice Receipt',url)}else{window.open(url,'_blank')}});
+})();
+</script>
+{% endblock %}

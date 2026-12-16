@@ -1,0 +1,859 @@
+{% load static %}
+{# Shared Add / Edit customer registration modal. Included with is_edit=True|False #}
+<div class="crm-modal" id="crmRegModal">
+    <form id="{% if is_edit %}editcust_form{% else %}cust_form{% endif %}" enctype="multipart/form-data">
+        <input type="hidden" id="id_reg_id" name="reg_id" value="{% if is_edit and reg_data.pk %}{{ reg_data.pk }}{% endif %}">
+
+        <!-- ═══ HEADER ═══ -->
+        <div class="crm-head">
+            <div class="crm-head-tile">
+                {% if is_edit %}<i class='bx bx-edit-alt'></i>{% else %}<i class='bx bx-user-plus'></i>{% endif %}
+            </div>
+            <div class="crm-head-text">
+                <div class="crm-eyebrow">Customer Registry</div>
+                <h2 class="crm-title">{% if is_edit %}Update Customers Info{% else %}Add New Customers Info{% endif %}</h2>
+                <p class="crm-sub">
+                    {% if is_edit %}Review and update the customer's details.{% else %}Register a new customer.{% endif %}
+                    Fields marked <span class="crm-req">*</span> are required.
+                </p>
+            </div>
+            <button type="button" class="crm-close" data-bs-dismiss="modal" aria-label="Close">
+                <i class='bx bx-x'></i>
+            </button>
+        </div>
+
+        <div class="crm-body">
+            <!-- ═══ DETAILS + PHOTO ═══ -->
+            <div class="crm-top">
+                <div class="crm-card crm-details">
+                    <div class="crm-card-head">
+                        <div class="crm-card-label"><i class='bx bx-id-card'></i> Customer Details</div>
+                        <div class="crm-card-note">Basic identity &amp; contact info</div>
+                    </div>
+
+                    <div class="crm-grid">
+                        <!-- Org Name -->
+                        <div class="crm-field crm-span-2">
+                            <label for="id_org_id" class="crm-label">Org Name <span class="crm-req">*</span></label>
+                            <div class="crm-ic">
+                                <i class='bx bx-buildings'></i>
+                                <select class="form-select crm-input" id="id_org_id" name="org_id" required>
+                                    <option value="" {% if not reg_data.org_id.org_id %}selected{% endif %} disabled>Choose here</option>
+                                    {% for org in org_list %}
+                                    <option id="{{ org.org_id }}" value="{{ org.org_id }}" {% if is_edit and reg_data.org_id.org_id == org.org_id %}selected{% endif %}>
+                                        {{ org.org_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Full Name -->
+                        <div class="crm-field crm-span-2">
+                            <label for="full_name" class="crm-label">Full Name <span class="crm-req">*</span></label>
+                            <div class="crm-ic">
+                                <i class='bx bx-user'></i>
+                                <input type="text" class="form-control crm-input" id="full_name" name="full_name"
+                                    value="{% if is_edit and reg_data.full_name %}{{ reg_data.full_name }}{% endif %}"
+                                    autocomplete="off" required>
+                            </div>
+                        </div>
+
+                        <!-- Gender -->
+                        <div class="crm-field">
+                            <label class="crm-label">Gender <span class="crm-req">*</span></label>
+                            <div class="crm-seg">
+                                <input type="radio" name="gender" id="maleRadio" value="Male"
+                                    {% if is_edit %}{% if reg_data.gender == 'Male' %}checked{% endif %}{% else %}checked{% endif %} required>
+                                <label for="maleRadio"><i class='bx bx-male'></i> Male</label>
+
+                                <input type="radio" name="gender" id="femaleRadio" value="Female"
+                                    {% if is_edit and reg_data.gender == 'Female' %}checked{% endif %} required>
+                                <label for="femaleRadio"><i class='bx bx-female'></i> Female</label>
+
+                                <input type="radio" name="gender" id="othersRadio" value="Others"
+                                    {% if is_edit and reg_data.gender == 'Others' %}checked{% endif %} required>
+                                <label for="othersRadio"><i class='bx bx-group'></i> Others</label>
+                            </div>
+                        </div>
+
+                        <!-- Marital Status -->
+                        <div class="crm-field">
+                            <label for="marital_status" class="crm-label">Marital Status <span class="crm-req">*</span></label>
+                            <select class="form-select crm-input" id="marital_status" name="marital_status" required>
+                                <option {% if not reg_data.marital_status %}selected{% endif %} disabled>Choose Marital Status</option>
+                                <option value="Single" {% if is_edit and reg_data.marital_status == 'Single' %}selected{% endif %}>Single</option>
+                                <option value="Maried" {% if is_edit and reg_data.marital_status == 'Maried' %}selected{% endif %}>Maried</option>
+                                <option value="Unmaried" {% if is_edit and reg_data.marital_status == 'Unmaried' %}selected{% endif %}>Unmaried</option>
+                                <option value="Others" {% if is_edit and reg_data.marital_status == 'Others' %}selected{% endif %}>Others</option>
+                            </select>
+                        </div>
+
+                        <!-- Mobile Number -->
+                        <div class="crm-field">
+                            <label for="mobile_number" class="crm-label">Mobile Number <span class="crm-req">*</span></label>
+                            <div class="crm-ic">
+                                <i class='bx bx-phone'></i>
+                                <input type="number" class="form-control crm-input" id="mobile_number" name="mobile_number"
+                                    value="{% if is_edit and reg_data.mobile_number %}{{ reg_data.mobile_number }}{% endif %}"
+                                    autocomplete="off" required>
+                            </div>
+                        </div>
+
+                        <!-- Date of Birth / Age -->
+                        <div class="crm-field">
+                            <label for="dateofbirthage" class="crm-label">Date of Birth/Age <span class="crm-req">*</span></label>
+                            <div class="crm-dob">
+                                <div class="crm-ic">
+                                    <i class='bx bx-calendar'></i>
+                                    <input type="text" class="form-control crm-input datepicker" id="dateofbirthage" name="dateofbirth"
+                                        value="{% if is_edit and reg_data.dateofbirth %}{{ reg_data.dateofbirth|date:'Y-m-d' }}{% endif %}"
+                                        placeholder="YYYY-MM-DD" autocomplete="off" required>
+                                </div>
+                                <span class="crm-or">OR</span>
+                                <div class="crm-ic">
+                                    <i class='bx bx-hourglass'></i>
+                                    <input type="text" class="form-control crm-input" id="age" placeholder="Age, e.g. 2y 6m" autocomplete="off">
+                                </div>
+                            </div>
+                            <div class="crm-hint"><i class='bx bx-info-circle'></i> Type an age (25, 2y 6m, 15d) to fill the date automatically</div>
+                        </div>
+
+                        <!-- Blood Group -->
+                        <div class="crm-field">
+                            <label for="blood_group" class="crm-label">Blood Group <span class="crm-req">*</span></label>
+                            <select class="form-select crm-input" id="blood_group" name="blood_group" required>
+                                <option {% if not reg_data.blood_group %}selected{% endif %} disabled>Choose Blood Group</option>
+                                <option value="O+" {% if is_edit and reg_data.blood_group == 'O+' %}selected{% endif %}>O+</option>
+                                <option value="O-" {% if is_edit and reg_data.blood_group == 'O-' %}selected{% endif %}>O-</option>
+                                <option value="A+" {% if is_edit and reg_data.blood_group == 'A+' %}selected{% endif %}>A+</option>
+                                <option value="A-" {% if is_edit and reg_data.blood_group == 'A-' %}selected{% endif %}>A-</option>
+                                <option value="B+" {% if is_edit and reg_data.blood_group == 'B+' %}selected{% endif %}>B+</option>
+                                <option value="B-" {% if is_edit and reg_data.blood_group == 'B-' %}selected{% endif %}>B-</option>
+                                <option value="AB+" {% if is_edit and reg_data.blood_group == 'AB+' %}selected{% endif %}>AB+</option>
+                                <option value="AB-" {% if is_edit and reg_data.blood_group == 'AB-' %}selected{% endif %}>AB-</option>
+                            </select>
+                        </div>
+
+                        <!-- Customers Type -->
+                        <div class="crm-field">
+                            <label for="patient_type" class="crm-label">Customers Type <span class="crm-req">*</span></label>
+                            <select class="form-select crm-input" id="patient_type" name="patient_type" required>
+                                <option {% if not reg_data.patient_type %}selected{% endif %} disabled>Choose Customers Type</option>
+                                <option value="General Customers" {% if is_edit and reg_data.patient_type == 'General Customers' %}selected{% endif %}>General Customers</option>
+                                <option value="Corporate Customers" {% if is_edit and reg_data.patient_type == 'Corporate Customers' %}selected{% endif %}>Corporate Customers</option>
+                                <option value="VIP Customers" {% if is_edit and reg_data.patient_type == 'VIP Customers' %}selected{% endif %}>VIP Customers</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Photo card -->
+                <div class="crm-card crm-photo">
+                    <div class="crm-card-label crm-photo-label"><i class='bx bx-camera'></i> Customer Photo</div>
+                    <div class="crm-avatar">
+                        <div id="display_image">
+                            {% if is_edit and reg_data.customer_img %}
+                            <img class="crm-avatar-img" id="selected_image" src="{{ reg_data.customer_img.url }}">
+                            {% else %}
+                            <img class="crm-avatar-img" id="selected_image" src="{% static 'images/profile_img/user.png' %}">
+                            {% endif %}
+                        </div>
+                        <label for="id_customer_img" class="crm-avatar-badge" title="Choose photo">
+                            <i class='bx bxs-camera'></i>
+                        </label>
+                    </div>
+                    <input type="file" name="customer_img" accept="image/*" id="id_customer_img" style="display:none;"
+                        onchange="displaySelectedImage(this); crmPhotoPicked();">
+                    <label for="id_customer_img" class="crm-photo-btn">
+                        <i class='bx bx-upload'></i>
+                        <span id="crmPhotoBtnText">{% if is_edit and reg_data.customer_img %}Change photo{% else %}Upload photo{% endif %}</span>
+                    </label>
+                    <div class="crm-photo-note">Optional · JPG or PNG</div>
+                </div>
+            </div>
+
+            <!-- ═══ OPTIONAL SECTIONS ═══ -->
+            <div class="crm-sections">
+                <!-- C/O Information -->
+                <div class="crm-sec">
+                    <button class="crm-sec-head collapsed" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#CO-Information" aria-expanded="false" aria-controls="CO-Information">
+                        <span class="crm-sec-icon"><i class='bx bx-user-voice'></i></span>
+                        <span class="crm-sec-text">
+                            <span class="crm-sec-title">C/O Information</span>
+                            <span class="crm-sec-sub">Care-of person, relationship &amp; mobile</span>
+                        </span>
+                        <span class="crm-pill">Optional</span>
+                        <i class='bx bx-chevron-down crm-chev'></i>
+                    </button>
+                    <div id="CO-Information" class="collapse">
+                        <div class="crm-sec-body crm-grid">
+                            <div class="crm-field crm-span-2">
+                                <label for="co_name" class="crm-label">C/O Name</label>
+                                <input type="text" id="co_name" name="co_name" class="form-control crm-input"
+                                    value="{% if is_edit and reg_data.co_name %}{{ reg_data.co_name }}{% endif %}" autocomplete="off">
+                            </div>
+                            <div class="crm-field">
+                                <label for="co_relationship" class="crm-label">Relationship</label>
+                                <input type="text" class="form-control crm-input" id="co_relationship" name="co_relationship"
+                                    value="{% if is_edit and reg_data.co_relationship %}{{ reg_data.co_relationship }}{% endif %}" autocomplete="off">
+                            </div>
+                            <div class="crm-field">
+                                <label for="co_mobile_number" class="crm-label">Mobile Number</label>
+                                <input type="number" class="form-control crm-input" id="co_mobile_number" name="co_mobile_number"
+                                    value="{% if is_edit and reg_data.co_mobile_number %}{{ reg_data.co_mobile_number }}{% endif %}" autocomplete="off">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contact Information -->
+                <div class="crm-sec">
+                    <button class="crm-sec-head collapsed" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#Contact-Information" aria-expanded="false" aria-controls="Contact-Information">
+                        <span class="crm-sec-icon"><i class='bx bx-map'></i></span>
+                        <span class="crm-sec-text">
+                            <span class="crm-sec-title">Contact Information</span>
+                            <span class="crm-sec-sub">Division, district, thana &amp; address</span>
+                        </span>
+                        <span class="crm-pill">Optional</span>
+                        <i class='bx bx-chevron-down crm-chev'></i>
+                    </button>
+                    <div id="Contact-Information" class="collapse">
+                        <div class="crm-sec-body crm-grid">
+                            <div class="crm-field">
+                                <label for="division" class="crm-label">Division</label>
+                                <select class="form-select crm-input" id="division" name="division">
+                                    <option {% if not is_edit %}selected{% endif %} disabled>Choose Division</option>
+                                    {% for divis in divisions %}
+                                    <option value="{{ divis.lookup_id }}" {% if is_edit and reg_data and reg_data.division|stringformat:"s" == divis.lookup_id|stringformat:"s" %}selected{% endif %}>
+                                        {{ divis.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="crm-field">
+                                <label for="district" class="crm-label">District</label>
+                                <select class="form-select crm-input" id="district" name="district">
+                                    <option {% if not is_edit %}selected{% endif %} disabled>Choose District</option>
+                                    {% for dist in districts %}
+                                    <option value="{{ dist.lookup_id }}" {% if is_edit and reg_data and reg_data.district|stringformat:"s" == dist.lookup_id|stringformat:"s" %}selected{% endif %}>
+                                        {{ dist.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="crm-field">
+                                <label for="thana_upazila" class="crm-label">Thana/Upazila</label>
+                                <select class="form-select crm-input" id="thana_upazila" name="thana_upazila">
+                                    <option {% if not is_edit %}selected{% endif %} disabled>Choose Thana/Upazila</option>
+                                    {% for upazila in upazilas %}
+                                    <option value="{{ upazila.lookup_id }}" {% if is_edit and reg_data and reg_data.thana_upazila|stringformat:"s" == upazila.lookup_id|stringformat:"s" %}selected{% endif %}>
+                                        {{ upazila.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="crm-field">
+                                <label for="address" class="crm-label">Address</label>
+                                <textarea class="form-control crm-input" id="address" name="address" rows="1"
+                                    autocomplete="off">{% if is_edit and reg_data.address %}{{ reg_data.address }}{% endif %}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Others Information -->
+                <div class="crm-sec">
+                    <button class="crm-sec-head collapsed" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#Others-Information" aria-expanded="false" aria-controls="Others-Information">
+                        <span class="crm-sec-icon"><i class='bx bx-id-card'></i></span>
+                        <span class="crm-sec-text">
+                            <span class="crm-sec-title">Others Information</span>
+                            <span class="crm-sec-sub">Occupation, religion, identity &amp; parents</span>
+                        </span>
+                        <span class="crm-pill">Optional</span>
+                        <i class='bx bx-chevron-down crm-chev'></i>
+                    </button>
+                    <div id="Others-Information" class="collapse">
+                        <div class="crm-sec-body crm-grid">
+                            <div class="crm-field">
+                                <label for="occupation" class="crm-label">Occupation</label>
+                                <input type="text" class="form-control crm-input" id="occupation" name="occupation"
+                                    value="{% if is_edit and reg_data.occupation %}{{ reg_data.occupation }}{% endif %}" autocomplete="off">
+                            </div>
+                            <div class="crm-field">
+                                <label for="religion" class="crm-label">Religion</label>
+                                <select class="form-select crm-input" id="religion" name="religion">
+                                    <option {% if not reg_data.religion %}selected{% endif %} disabled>Choose Religion</option>
+                                    <option value="Islam" {% if is_edit and reg_data.religion == 'Islam' %}selected{% endif %}>Islam</option>
+                                    <option value="Sritian" {% if is_edit and reg_data.religion == 'Sritian' %}selected{% endif %}>Sritian</option>
+                                    <option value="Hindu" {% if is_edit and reg_data.religion == 'Hindu' %}selected{% endif %}>Hindu</option>
+                                    <option value="Boddo" {% if is_edit and reg_data.religion == 'Boddo' %}selected{% endif %}>Boddo</option>
+                                    <option value="Others" {% if is_edit and reg_data.religion == 'Others' %}selected{% endif %}>Others</option>
+                                </select>
+                            </div>
+                            <div class="crm-field">
+                                <label for="nationality" class="crm-label">Nationality</label>
+                                <input type="text" class="form-control crm-input" id="nationality" name="nationality"
+                                    value="{% if is_edit and reg_data.nationality %}{{ reg_data.nationality }}{% endif %}" autocomplete="off">
+                            </div>
+                            <div class="crm-field">
+                                <label for="email" class="crm-label">Email</label>
+                                <input type="email" class="form-control crm-input" id="email" name="email"
+                                    value="{% if is_edit and reg_data.email %}{{ reg_data.email }}{% endif %}" autocomplete="off">
+                            </div>
+                            <div class="crm-field">
+                                <label for="identity_mark" class="crm-label">Identity Mark</label>
+                                <input type="text" class="form-control crm-input" id="identity_mark" name="identity_mark"
+                                    value="{% if is_edit and reg_data.identity_mark %}{{ reg_data.identity_mark }}{% endif %}" autocomplete="off">
+                            </div>
+                            <div class="crm-field">
+                                <label for="father_name" class="crm-label">Father Name</label>
+                                <input type="text" class="form-control crm-input" id="father_name" name="father_name"
+                                    value="{% if is_edit and reg_data.father_name %}{{ reg_data.father_name }}{% endif %}" autocomplete="off">
+                            </div>
+                            <div class="crm-field">
+                                <label for="mother_name" class="crm-label">Mother Name</label>
+                                <input type="text" class="form-control crm-input" id="mother_name" name="mother_name"
+                                    value="{% if is_edit and reg_data.mother_name %}{{ reg_data.mother_name }}{% endif %}" autocomplete="off">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Emergency Contact -->
+                <div class="crm-sec">
+                    <button class="crm-sec-head collapsed" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#Emergency-Contact" aria-expanded="false" aria-controls="Emergency-Contact">
+                        <span class="crm-sec-icon crm-sec-icon-warm"><i class='bx bx-phone-call'></i></span>
+                        <span class="crm-sec-text">
+                            <span class="crm-sec-title">Emergency Contact</span>
+                            <span class="crm-sec-sub">Who to call in an emergency</span>
+                        </span>
+                        <span class="crm-pill">Optional</span>
+                        <i class='bx bx-chevron-down crm-chev'></i>
+                    </button>
+                    <div id="Emergency-Contact" class="collapse">
+                        <div class="crm-sec-body crm-grid">
+                            <div class="crm-field crm-span-2">
+                                <label for="emergency_con_name" class="crm-label">Name</label>
+                                <input type="text" class="form-control crm-input" id="emergency_con_name" name="emergency_con_name"
+                                    value="{% if is_edit and reg_data.emergency_con_name %}{{ reg_data.emergency_con_name }}{% endif %}" autocomplete="off">
+                            </div>
+                            <div class="crm-field">
+                                <label for="emergency_con_mobile" class="crm-label">Mobile Number</label>
+                                <input type="number" class="form-control crm-input" id="emergency_con_mobile" name="emergency_con_mobile"
+                                    value="{% if is_edit and reg_data.emergency_con_mobile %}{{ reg_data.emergency_con_mobile }}{% endif %}" autocomplete="off">
+                            </div>
+                            <div class="crm-field">
+                                <label for="emergency_con_rel" class="crm-label">Relationship</label>
+                                <select class="form-select crm-input" id="emergency_con_rel" name="emergency_con_rel">
+                                    <option {% if not reg_data.emergency_con_rel %}selected{% endif %} disabled>Choose Relationship</option>
+                                    <option value="Self" {% if is_edit and reg_data.emergency_con_rel == 'Self' %}selected{% endif %}>Self</option>
+                                    <option value="Father" {% if is_edit and reg_data.emergency_con_rel == 'Father' %}selected{% endif %}>Father</option>
+                                    <option value="Mother" {% if is_edit and reg_data.emergency_con_rel == 'Mother' %}selected{% endif %}>Mother</option>
+                                    <option value="Brother" {% if is_edit and reg_data.emergency_con_rel == 'Brother' %}selected{% endif %}>Brother</option>
+                                    <option value="Sister" {% if is_edit and reg_data.emergency_con_rel == 'Sister' %}selected{% endif %}>Sister</option>
+                                    <option value="Spouse" {% if is_edit and reg_data.emergency_con_rel == 'Spouse' %}selected{% endif %}>Spouse</option>
+                                    <option value="Children" {% if is_edit and reg_data.emergency_con_rel == 'Children' %}selected{% endif %}>Children</option>
+                                    <option value="Uncle" {% if is_edit and reg_data.emergency_con_rel == 'Uncle' %}selected{% endif %}>Uncle</option>
+                                    <option value="Grand Father" {% if is_edit and reg_data.emergency_con_rel == 'Grand Father' %}selected{% endif %}>Grand Father</option>
+                                    <option value="Grand Mother" {% if is_edit and reg_data.emergency_con_rel == 'Grand Mother' %}selected{% endif %}>Grand Mother</option>
+                                    <option value="Manager" {% if is_edit and reg_data.emergency_con_rel == 'Manager' %}selected{% endif %}>Manager</option>
+                                    <option value="Colleague" {% if is_edit and reg_data.emergency_con_rel == 'Colleague' %}selected{% endif %}>Colleague</option>
+                                </select>
+                            </div>
+                            <div class="crm-field crm-span-2">
+                                <label for="emergency_con_address" class="crm-label">Address</label>
+                                <textarea class="form-control crm-input" id="emergency_con_address" name="emergency_con_address"
+                                    rows="3" autocomplete="off">{% if is_edit and reg_data.emergency_con_address %}{{ reg_data.emergency_con_address }}{% endif %}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ FOOTER ═══ -->
+        <div class="crm-foot">
+            <button type="button" class="crm-btn crm-btn-ghost" data-bs-dismiss="modal">
+                <i class='bx bx-x'></i> Close
+            </button>
+            <button id="addUserBtn" name="submit" type="submit" class="crm-btn crm-btn-primary">
+                {% if is_edit %}<i class='bx bx-check'></i> Update Customers{% else %}<i class='bx bx-user-plus'></i> Add Customers{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+
+<style>
+    /* Modal host: remove the shared modal's square corners / padding while this form is open */
+    .modal-content.crm-host { border: 0; border-radius: 18px !important; overflow: hidden; background: #fff; }
+    .modal-content.crm-host > .modal-body { padding: 0 !important; }
+
+    .crm-modal {
+        --crm-a: #0f766e;
+        --crm-a2: #14a394;
+        --crm-pale: #e8f6f3;
+        --crm-line: #e2ecea;
+        --crm-line2: #cfdfdc;
+        --crm-ink: #12302c;
+        --crm-muted: #64748b;
+        --crm-bg: #f5f9f8;
+        font-family: 'Sora', var(--font-main, sans-serif);
+        color: var(--crm-ink);
+        background: var(--crm-bg);
+    }
+
+    /* Header */
+    .crm-modal .crm-head {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        padding: 1.4rem 1.6rem 1.2rem;
+        border-top: 3px solid var(--crm-a2);
+        border-bottom: 1px solid var(--crm-line);
+        background-color: #eef7f5;
+        background-image: radial-gradient(rgba(15, 118, 110, .10) 1px, transparent 1px);
+        background-size: 16px 16px;
+    }
+    .crm-modal .crm-head-tile {
+        flex: 0 0 auto;
+        width: 52px; height: 52px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 14px;
+        color: #fff; font-size: 1.55rem;
+        background: linear-gradient(135deg, var(--crm-a), var(--crm-a2));
+        box-shadow: 0 6px 16px rgba(15, 118, 110, .28);
+        margin-top: .2rem;
+    }
+    .crm-modal .crm-eyebrow {
+        font-size: .72rem; font-weight: 700;
+        letter-spacing: .14em; text-transform: uppercase;
+        color: var(--crm-a);
+    }
+    .crm-modal .crm-title {
+        margin: .1rem 0 .15rem;
+        font-size: 1.35rem; font-weight: 700;
+        color: var(--crm-ink);
+        letter-spacing: -.01em;
+    }
+    .crm-modal .crm-sub { margin: 0; font-size: .84rem; color: var(--crm-muted); }
+    .crm-modal .crm-req { color: #e11d48; font-weight: 600; }
+    .crm-modal .crm-close {
+        margin-left: auto;
+        width: 40px; height: 40px;
+        display: flex; align-items: center; justify-content: center;
+        border: 1px solid var(--crm-line2); border-radius: 10px;
+        background: #fff; color: var(--crm-ink); font-size: 1.4rem;
+        cursor: pointer; transition: .15s;
+    }
+    .crm-modal .crm-close:hover { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+
+    /* Body */
+    .crm-modal .crm-body { padding: 1.25rem 1.6rem .5rem; }
+    .crm-modal .crm-top {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 1.1rem;
+        align-items: stretch;
+    }
+    .crm-modal .crm-card {
+        background: #fff;
+        border: 1px solid var(--crm-line);
+        border-radius: 14px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .04);
+    }
+    .crm-modal .crm-details { padding: 1.1rem 1.25rem 1.2rem; }
+    .crm-modal .crm-card-head {
+        display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+        padding-bottom: .8rem; margin-bottom: .9rem;
+        border-bottom: 1px dashed var(--crm-line2);
+    }
+    .crm-modal .crm-card-label {
+        display: flex; align-items: center; gap: .5rem;
+        font-size: .78rem; font-weight: 700;
+        letter-spacing: .12em; text-transform: uppercase;
+        color: var(--crm-a);
+    }
+    .crm-modal .crm-card-label i { font-size: 1.1rem; }
+    .crm-modal .crm-card-note { font-size: .78rem; color: var(--crm-muted); }
+
+    /* Grid + fields */
+    .crm-modal .crm-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .85rem 1rem;
+    }
+    .crm-modal .crm-span-2 { grid-column: 1 / -1; }
+    .crm-modal .crm-field { min-width: 0; }
+    .crm-modal .crm-label {
+        display: block;
+        margin-bottom: .3rem;
+        font-size: .8rem; font-weight: 500;
+        color: #334155;
+    }
+    .crm-modal .crm-input,
+    .crm-modal .form-control.crm-input,
+    .crm-modal .form-select.crm-input {
+        width: 100%;
+        min-height: 40px;
+        padding: .45rem .8rem;
+        font-size: .84rem;
+        font-family: inherit;
+        color: var(--crm-ink);
+        background-color: #fff;
+        border: 1px solid var(--crm-line2);
+        border-radius: 10px;
+        box-shadow: none;
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .crm-modal .form-select.crm-input { padding-right: 2.2rem; }
+    .crm-modal textarea.crm-input { min-height: 40px; resize: vertical; }
+    .crm-modal .crm-input:focus {
+        border-color: var(--crm-a2);
+        box-shadow: 0 0 0 3px rgba(20, 163, 148, .15);
+        outline: 0;
+    }
+    .crm-modal .crm-input::placeholder { color: #a3b1bf; }
+    .crm-modal input[type=number].crm-input::-webkit-outer-spin-button,
+    .crm-modal input[type=number].crm-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .crm-modal input[type=number].crm-input { -moz-appearance: textfield; }
+
+    /* Input with leading icon */
+    .crm-modal .crm-ic { position: relative; }
+    .crm-modal .crm-ic > i {
+        position: absolute; left: .8rem; top: 50%;
+        transform: translateY(-50%);
+        font-size: 1.1rem; color: #7b8a99;
+        pointer-events: none; z-index: 2;
+    }
+    .crm-modal .crm-ic > .crm-input { padding-left: 2.35rem; }
+
+    /* Gender segmented toggle */
+    .crm-modal .crm-seg {
+        position: relative;
+        display: flex; gap: 3px;
+        padding: 3px;
+        min-height: 40px;
+        background: #eef4f3;
+        border: 1px solid var(--crm-line2);
+        border-radius: 10px;
+    }
+    .crm-modal .crm-seg input[type=radio] {
+        position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none;
+    }
+    .crm-modal .crm-seg label {
+        flex: 1 1 0;
+        display: flex; align-items: center; justify-content: center; gap: .3rem;
+        margin: 0; padding: .3rem .4rem;
+        font-size: .82rem; font-weight: 500;
+        color: #475569;
+        border: 1px solid transparent; border-radius: 8px;
+        cursor: pointer; user-select: none;
+        transition: .15s;
+    }
+    .crm-modal .crm-seg label i { font-size: 1.05rem; }
+    .crm-modal .crm-seg label:hover { color: var(--crm-a); }
+    .crm-modal .crm-seg input[type=radio]:checked + label {
+        background: #fff;
+        color: var(--crm-a);
+        font-weight: 600;
+        border-color: var(--crm-a2);
+        box-shadow: 0 1px 4px rgba(15, 118, 110, .15);
+    }
+    .crm-modal .crm-seg input[type=radio]:focus-visible + label { box-shadow: 0 0 0 3px rgba(20, 163, 148, .25); }
+
+    /* DOB OR Age */
+    .crm-modal .crm-dob {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+        gap: .5rem;
+    }
+    .crm-modal .crm-or { font-size: .7rem; font-weight: 700; letter-spacing: .08em; color: #7b8a99; }
+    .crm-modal .crm-hint {
+        display: flex; align-items: center; gap: .3rem;
+        margin-top: .35rem;
+        font-size: .74rem; color: var(--crm-muted);
+    }
+    .crm-modal .crm-hint i { color: var(--crm-a2); font-size: .95rem; }
+
+    /* Photo card */
+    .crm-modal .crm-photo {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: .9rem;
+        padding: 1.5rem 1rem;
+        background-color: #f1f9f7;
+        background-image: radial-gradient(rgba(15, 118, 110, .14) 1px, transparent 1px);
+        background-size: 14px 14px;
+        border: 1.5px dashed #b9d9d3;
+    }
+    .crm-modal .crm-photo-label { justify-content: center; }
+    .crm-modal .crm-avatar { position: relative; width: 168px; height: 168px; }
+    .crm-modal #display_image {
+        width: 168px; height: 168px;
+        border-radius: 50%;
+        padding: 5px;
+        background: #fff;
+        box-shadow: 0 6px 20px rgba(15, 48, 44, .14);
+    }
+    .crm-modal .crm-avatar-img {
+        width: 100%; height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+        display: block;
+    }
+    .crm-modal .crm-avatar-badge {
+        position: absolute; top: 4px; right: 4px;
+        width: 42px; height: 42px;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0;
+        border-radius: 50%;
+        border: 3px solid #fff;
+        background: var(--crm-a);
+        color: #fff; font-size: 1.2rem;
+        cursor: pointer;
+        box-shadow: 0 3px 10px rgba(15, 118, 110, .35);
+        transition: .15s;
+    }
+    .crm-modal .crm-avatar-badge:hover { background: var(--crm-a2); }
+    .crm-modal .crm-photo-btn {
+        display: inline-flex; align-items: center; gap: .45rem;
+        margin: 0;
+        padding: .5rem 1.15rem;
+        font-size: .86rem; font-weight: 600;
+        color: var(--crm-a);
+        background: #fff;
+        border: 1px solid var(--crm-line2);
+        border-radius: 999px;
+        cursor: pointer;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
+        transition: .15s;
+    }
+    .crm-modal .crm-photo-btn:hover { border-color: var(--crm-a2); background: var(--crm-pale); }
+    .crm-modal .crm-photo-btn i { font-size: 1.1rem; }
+    .crm-modal .crm-photo-note { font-size: .76rem; color: var(--crm-muted); }
+
+    /* Optional sections */
+    .crm-modal .crm-sections {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .9rem 1.1rem;
+        margin-top: 1.1rem;
+        align-items: start;
+    }
+    .crm-modal .crm-sec {
+        background: #fff;
+        border: 1px solid var(--crm-line);
+        border-radius: 14px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .04);
+        overflow: hidden;
+    }
+    .crm-modal .crm-sec-head {
+        width: 100%;
+        display: flex; align-items: center; gap: .85rem;
+        padding: .85rem 1.1rem;
+        background: #fff; border: 0;
+        text-align: left;
+        cursor: pointer;
+        transition: background .15s;
+    }
+    .crm-modal .crm-sec-head:hover { background: #fafdfc; }
+    .crm-modal .crm-sec-icon {
+        flex: 0 0 auto;
+        width: 44px; height: 44px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 12px;
+        background: var(--crm-pale);
+        border: 1px solid #d3ebe6;
+        color: var(--crm-a); font-size: 1.3rem;
+    }
+    .crm-modal .crm-sec-icon-warm { background: #fff1ee; border-color: #fbd5cc; color: #e0573b; }
+    .crm-modal .crm-sec-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+    .crm-modal .crm-sec-title { font-size: .98rem; font-weight: 600; color: var(--crm-ink); }
+    .crm-modal .crm-sec-sub { font-size: .78rem; color: var(--crm-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .crm-modal .crm-pill {
+        flex: 0 0 auto;
+        padding: .2rem .65rem;
+        font-size: .66rem; font-weight: 700;
+        letter-spacing: .1em; text-transform: uppercase;
+        color: #475569;
+        background: #f1f5f4;
+        border: 1px solid var(--crm-line2);
+        border-radius: 999px;
+    }
+    .crm-modal .crm-chev { flex: 0 0 auto; font-size: 1.5rem; color: var(--crm-a); transition: transform .2s; }
+    .crm-modal .crm-sec-head:not(.collapsed) .crm-chev { transform: rotate(180deg); }
+    .crm-modal .crm-sec-head:not(.collapsed) { border-bottom: 1px dashed var(--crm-line2); }
+    .crm-modal .crm-sec-body { padding: 1rem 1.1rem 1.15rem; }
+
+    /* Footer */
+    .crm-modal .crm-foot {
+        display: flex; justify-content: flex-end; gap: .75rem;
+        padding: 1rem 1.6rem 1.25rem;
+        margin-top: .75rem;
+        border-top: 1px solid var(--crm-line);
+        background: #fff;
+    }
+    .crm-modal .crm-btn {
+        display: inline-flex; align-items: center; gap: .4rem;
+        padding: .6rem 1.3rem;
+        font-size: .88rem; font-weight: 600; font-family: inherit;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: .15s;
+    }
+    .crm-modal .crm-btn i { font-size: 1.15rem; }
+    .crm-modal .crm-btn-ghost { background: #fff; color: #475569; border: 1px solid var(--crm-line2); }
+    .crm-modal .crm-btn-ghost:hover { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+    .crm-modal .crm-btn-primary {
+        color: #fff; border: 0;
+        background: linear-gradient(135deg, var(--crm-a), var(--crm-a2));
+        box-shadow: 0 6px 16px rgba(15, 118, 110, .28);
+    }
+    .crm-modal .crm-btn-primary:hover { filter: brightness(1.06); }
+    .crm-modal .crm-btn-primary:disabled { opacity: .65; cursor: not-allowed; }
+
+    /* Responsive */
+    @media (max-width: 991px) {
+        .crm-modal .crm-top { grid-template-columns: 1fr; }
+        .crm-modal .crm-photo { order: -1; }
+        .crm-modal .crm-sections { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 575px) {
+        .crm-modal .crm-head, .crm-modal .crm-body, .crm-modal .crm-foot { padding-left: 1rem; padding-right: 1rem; }
+        .crm-modal .crm-grid { grid-template-columns: 1fr; }
+        .crm-modal .crm-card-note { display: none; }
+        .crm-modal .crm-pill { display: none; }
+    }
+</style>
+
+<script>
+    (function () {
+        var formSel = '#{% if is_edit %}editcust_form{% else %}cust_form{% endif %}';
+        var $form = $(formSel);
+
+        /* Rounded host modal while this form is shown; restore when the shared modal closes */
+        var $host = $form.closest('.modal-content');
+        $host.addClass('crm-host');
+        $host.closest('.modal').one('hidden.bs.modal', function () { $host.removeClass('crm-host'); });
+
+        /* Photo button text */
+        window.crmPhotoPicked = function () {
+            var input = document.getElementById('id_customer_img');
+            var txt = document.getElementById('crmPhotoBtnText');
+            if (txt && input && input.files && input.files.length) txt.textContent = 'Change photo';
+        };
+
+        /* Save / Update (same endpoint + behaviour as before) */
+        $form.on('submit', function (e) {
+            e.preventDefault();
+            var formData = new FormData($(this)[0]);
+
+            $.ajax({
+                headers: {
+                    "X-CSRFToken": '{{ csrf_token }}'
+                },
+                url: "{% url 'save_update_customer_registrations' %}",
+                data: formData,
+                cache: false,
+                contentType: false,
+                processData: false,
+                method: 'POST',
+                type: 'POST',
+                dataType: 'json',
+                success: function (resp) {
+                    if (resp.msg) {
+                        toastr.success(resp.msg);
+                        location.reload();
+                    } else {
+                        toastr.error(resp.errmsg);
+                    }
+                }
+            });
+        });
+
+        /* ── DOB <-> Age ───────────────────────────────── */
+        var dobEl = document.getElementById('dateofbirthage');
+        var ageEl = document.getElementById('age');
+
+        function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+        function parseYmd(v) {
+            var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec((v || '').trim());
+            if (!m) return null;
+            var d = new Date(+m[1], +m[2] - 1, +m[3]);
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        // DOB typed / picked -> show age
+        function onDateOfBirthChange() {
+            if (!dobEl || !ageEl) return;
+            var selectedDate = parseYmd(dobEl.value);
+            if (!selectedDate) { ageEl.value = ''; return; }
+            var currentDate = new Date();
+
+            var ageYears = currentDate.getFullYear() - selectedDate.getFullYear();
+            var ageMonths = currentDate.getMonth() - selectedDate.getMonth();
+            var ageDays = currentDate.getDate() - selectedDate.getDate();
+
+            if (ageDays < 0) {
+                var lastDayOfPrevMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 0).getDate();
+                ageDays += lastDayOfPrevMonth;
+                ageMonths--;
+            }
+            if (ageMonths < 0) {
+                ageYears--;
+                ageMonths += 12;
+            }
+            ageEl.value = ageYears + ' Y, ' + ageMonths + ' M, ' + ageDays + ' D';
+        }
+
+        // Age typed ("25", "2y 6m", "15d", "28 Y, 1 M, 22 D") -> fill DOB
+        function onAgeTyped() {
+            if (!dobEl || !ageEl) return;
+            var txt = (ageEl.value || '').toLowerCase();
+            var re = /(\d+)\s*([ymd])?/g, m, y = 0, mo = 0, d = 0, found = false;
+            while ((m = re.exec(txt)) !== null) {
+                var n = parseInt(m[1], 10);
+                if (isNaN(n)) continue;
+                found = true;
+                if (m[2] === 'm') mo += n;
+                else if (m[2] === 'd') d += n;
+                else y += n;            // plain number or "y" = years
+            }
+            if (!found || y > 150) return;
+
+            var dt = new Date();
+            dt.setHours(0, 0, 0, 0);
+            dt.setFullYear(dt.getFullYear() - y);
+            dt.setMonth(dt.getMonth() - mo);
+            dt.setDate(dt.getDate() - d);
+            dobEl.value = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate());
+        }
+
+        if (window.jQuery && $.fn.datepicker) {
+            $(dobEl).datepicker({
+                dateFormat: 'yy-mm-dd',
+                changeYear: true,
+                changeMonth: true,
+                yearRange: "1900:2100",
+                onSelect: onDateOfBirthChange
+            });
+        }
+        if (dobEl) {
+            dobEl.addEventListener('input', onDateOfBirthChange);
+            dobEl.addEventListener('change', onDateOfBirthChange);
+            if (dobEl.value) onDateOfBirthChange();   // edit: show age for saved DOB
+        }
+        if (ageEl) {
+            ageEl.addEventListener('input', onAgeTyped);
+            ageEl.addEventListener('blur', function () { if (dobEl.value) onDateOfBirthChange(); });
+            ageEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); ageEl.blur(); } });
+        }
+    })();
+</script>

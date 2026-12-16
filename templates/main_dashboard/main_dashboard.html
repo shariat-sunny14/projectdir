@@ -1,0 +1,92 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+
+{% block title %} Dashboard {% endblock %}
+{% block extra_link %}
+<link rel="stylesheet" href="{% static 'main_dashboard/css/main_dashboard_styles.css' %}">
+{% endblock %}
+
+{% block body %}
+<main>
+
+    <!-- ═══ LOADER ═══ -->
+    <div id="ld">
+        <div class="ld-rings">
+            <div class="ld-ring a"></div>
+            <div class="ld-ring b"></div>
+            <div class="ld-ring c"></div>
+        </div>
+        <span class="ld-txt">Loading workspace…</span>
+    </div>
+
+    <div class="dash">
+
+        <!-- ═══ TOPBAR ═══ -->
+        <div class="topbar">
+            <div class="t-orb t-orb1"></div>
+            <div class="t-orb t-orb2"></div>
+            <div class="t-orb t-orb3"></div>
+
+            <div class="tb-brand">
+                <div class="tb-logobox"><i class='bx bxs-grid-alt'></i></div>
+                <div>
+                    <div class="tb-title">Module Dashboard</div>
+                    <div class="tb-sub">System control panel</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══ MODULE SECTIONS ═══ -->
+        {% if user.is_authenticated %}
+            {% for module_id, module_data in grouped_data.items %}
+            <div class="mod">
+
+                <!-- heading -->
+                <div class="mod-hd">
+                    <span class="mod-badge">{{ forloop.counter|stringformat:"02d" }}</span>
+                    <span class="mod-name">{{ module_data.module_name }}</span>
+                    <span class="mod-rule"></span>
+                </div>
+
+                <!-- cards -->
+                <div class="feat-grid">
+                    {% for type_name, type_data in module_data.types.items %}
+                        {% for feature in type_data.features %}
+                        <div class="feat-card">
+                            <a href="{{ feature.feature_page_link }}" class="nav__link">
+                                <div class="feat-ico">
+                                    <i class="{{ feature.feature_icon }}"></i>
+                                </div>
+                                <span class="feat-name">{{ feature.feature_name }}</span>
+                                <span class="feat-arr">&#x2197;</span>
+                            </a>
+                        </div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+
+            </div>
+            {% endfor %}
+        {% endif %}
+
+    </div><!-- /dash -->
+</main>
+
+<script>
+    window.addEventListener("load", function () {
+        /* stagger card animations */
+        document.querySelectorAll(".feat-card").forEach(function (el, i) {
+            el.style.animationDelay = (40 + i * 30) + "ms";
+        });
+
+        /* hide loader */
+        setTimeout(function () {
+            var el = document.getElementById("ld");
+            if (el) {
+                el.classList.add("out");
+                setTimeout(function () { el.style.display = "none"; }, 520);
+            }
+        }, 1100);
+    });
+</script>
+{% endblock %}

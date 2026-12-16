@@ -1,0 +1,226 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'local_purchase/css/local_purchase.css' %}">
+<!--========== from js file ==========-->
+<script src="{% static 'G_R_N_style/js/G_R_N_with_without.js' %}"></script>
+{% endblock %}
+
+{% block body %}
+<main class="lpr-main">
+<section class="lpr-page-wrapper">
+
+    <!-- ══════════ HEADER ══════════ -->
+    <header class="lpr-header">
+        <div class="lpr-header__left">
+            <div class="lpr-header__icon-wrap">
+                <i class='bx bx-file'></i>
+            </div>
+            <div class="lpr-header__title-block">
+                <span class="lpr-header__eyebrow">Reports</span>
+                <h1 class="lpr-header__title">Local Purchase — Details Report</h1>
+            </div>
+        </div>
+    </header>
+
+    <!-- ══════════ FILTER CARD ══════════ -->
+    <div class="lpr-filter-card">
+        <div class="lpr-filter-card__body">
+
+            <div class="lpr-filter-group">
+                <span class="lpr-filter-label">From</span>
+                <input type="text" class="lpr-input datepicker" id="op_start" name="op_start" autocomplete="off" placeholder="Start date">
+            </div>
+
+            <div class="lpr-filter-group">
+                <span class="lpr-filter-label">To</span>
+                <input type="text" class="lpr-input datepicker" id="op_end" name="op_end" autocomplete="off" placeholder="End date">
+            </div>
+
+            <div class="lpr-filter-divider"></div>
+
+            <div class="lpr-filter-group">
+                <span class="lpr-filter-label">Organisation</span>
+                <select id="id_org_id" name="filter_org" class="lpr-select">
+                    {% for org in org_list %}
+                    <option id="{{ org.org_id }}" value="{{ org.org_id }}">{{ org.org_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ══════════ TABLE CARD ══════════ -->
+    <div class="lpr-table-card">
+
+        <!-- loader overlay -->
+        <div class="lpr-loader-overlay loader">
+            <div class="lpr-spinner"></div>
+            <span class="lpr-loader-text">Fetching records…</span>
+        </div>
+
+        <div class="lpr-table-wrap">
+            <table id="LPReport_tb" class="lpr-table table table-striped" style="width:100%; margin-bottom:0.5rem;">
+                <thead>
+                    <tr class="lpr-thead__top">
+                        <th rowspan="2" style="width:9%;">Date</th>
+                        <th rowspan="2" style="width:9%;">Trans ID</th>
+                        <th rowspan="2" style="width:11%;">Name</th>
+                        <th rowspan="2" style="width:9%;">Mobile</th>
+                        <th colspan="4" style="width:47%;">Local Purchase Descriptions</th>
+                        <th rowspan="2" style="width:9%;">Total</th>
+                    </tr>
+                    <tr class="lpr-thead__sub">
+                        <th style="width:32%;">Item Details</th>
+                        <th style="width:5%;">Qty.</th>
+                        <th style="width:5%;">Rate</th>
+                        <th style="width:5%;">Dis.(%)</th>
+                    </tr>
+                </thead>
+                <tbody id="LPReport_Tbody">
+                    <!-- populated by AJAX -->
+                </tbody>
+                <tfoot id="LPReport_Tfoot" class="lpr-tfoot" style="display:none;">
+                    <tr>
+                        <td colspan="8" class="lpr-tfoot__label">Grand Total <span id="lpr_count" class="lpr-tfoot__count"></span></td>
+                        <td class="lpr-tfoot__amt" id="lpr_grand_total">0.00</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+</section>
+</main>
+
+<!-- ══════════ SCRIPTS — all logic unchanged ══════════ -->
+<script>
+    $(document).ready(function () {
+        var orgID   = $('#id_org_id').val();
+        var opStart = $('#op_start').val();
+        var opEnd   = $('#op_end').val();
+
+        fetchAndDisplayClientsDetailsTrns(orgID, opStart, opEnd);
+
+        $('#op_start, #op_end, #id_org_id').on('change', function () {
+            orgID   = $('#id_org_id').val();
+            opStart = $('#op_start').val();
+            opEnd   = $('#op_end').val();
+            fetchAndDisplayClientsDetailsTrns(orgID, opStart, opEnd);
+        });
+
+        /* ── number helpers (display only) ── */
+        function lprMoney(v) {
+            var n = parseFloat(v) || 0;
+            return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        function lprQty(v) {
+            var n = parseFloat(v) || 0;
+            return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        }
+        function lprEsc(t) {
+            return $('<div>').text(t == null ? '' : String(t)).html();
+        }
+
+        function fetchAndDisplayClientsDetailsTrns(orgID, opStart, opEnd) {
+            if (orgID) {
+                $.ajax({
+                    url:      "{% url 'local_purchase_details_reports' %}",
+                    type:     'GET',
+                    data:     { 'org_id': orgID, 'op_start': opStart, 'op_end': opEnd },
+                    dataType: 'json',
+                    success: function (response) {
+                        console.log(response);
+                        $('#LPReport_tb tbody').empty();
+                        var grandTotal = 0, rowCount = 0;
+
+                        if (Array.isArray(response)) {
+                            response.forEach(function (transaction) {
+                                /* every column gets the same line rows so item, qty, rate and dis. stay level */
+                                var tagLine   = transaction.branch ? '<div class="lpr-line lpr-line--tag"></div>' : '';
+                                var itemNames = transaction.branch
+                                    ? '<div class="lpr-line lpr-line--tag"><span class="lpr-branch-tag">' + lprEsc(transaction.branch) + '</span></div>'
+                                    : '';
+                                var itemQtyUoM = tagLine, itemSalesRate = tagLine, itemDisPer = tagLine;
+
+                                if (transaction.details_data && Array.isArray(transaction.details_data)) {
+                                    transaction.details_data.forEach(function (detail, idx) {
+                                        itemNames += '<div class="lpr-line lpr-line--item"><span class="lpr-item-no">' + (idx + 1) + '.</span>'
+                                                   + '<span class="lpr-item-name">' + lprEsc(detail.item_name) + '</span></div>';
+                                        itemQtyUoM += '<div class="lpr-line">' + lprQty(detail.qty)
+                                                   + (detail.uom ? ' <span class="lpr-uom">' + lprEsc(detail.uom) + '</span>' : '') + '</div>';
+                                        itemSalesRate += '<div class="lpr-line">' + lprMoney(detail.sales_rate) + '</div>';
+                                        var disPerc = parseFloat(detail.dis_perc) || 0;
+                                        itemDisPer += '<div class="lpr-line">'
+                                                   + (disPerc ? lprQty(disPerc) + '%' : '<span class="lpr-muted">&mdash;</span>') + '</div>';
+                                    });
+                                }
+
+                                var amt = parseFloat(transaction.trns_amt) || 0;
+                                grandTotal += amt;
+                                rowCount++;
+
+                                var row = $('<tr>');
+                                row.append(
+                                    $('<td class="lpr-td--center lpr-td--date">').text(transaction.trans_date),
+                                    $('<td class="lpr-td--center lpr-td--id">').text(transaction.trans_no),
+                                    $('<td class="lpr-td--left lpr-td--name">').text(transaction.clients_name),
+                                    $('<td class="lpr-td--center">').text(transaction.clients_phone),
+                                    $('<td class="lpr-td--left lpr-td--lines">').html(itemNames),
+                                    $('<td class="lpr-td--num lpr-td--lines">').html(itemQtyUoM),
+                                    $('<td class="lpr-td--num lpr-td--lines">').html(itemSalesRate),
+                                    $('<td class="lpr-td--num lpr-td--lines">').html(itemDisPer),
+                                    $('<td class="lpr-td--total">').html(
+                                        '<span class="lpr-total">' + lprMoney(amt) + '</span>'
+                                    )
+                                );
+                                $('#LPReport_tb tbody').append(row);
+                            });
+                        }
+
+                        if (rowCount === 0) {
+                            $('#LPReport_tb tbody').append(
+                                '<tr class="lpr-empty-row"><td colspan="9"><i class="bx bx-folder-open"></i>'
+                                + '<span>No local purchase found for this date range</span></td></tr>'
+                            );
+                            $('#LPReport_Tfoot').hide();
+                        } else {
+                            $('#lpr_grand_total').text(lprMoney(grandTotal));
+                            $('#lpr_count').text('(' + rowCount + ' LP)');
+                            $('#LPReport_Tfoot').show();
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('AJAX request failed:', error);
+                    }
+                });
+            }
+        }
+    });
+
+    /* ── Default date = today ── */
+    window.addEventListener("DOMContentLoaded", function () {
+        var today = new Date();
+        var formattedDate = today.getFullYear() + '-' +
+            (today.getMonth() + 1).toString().padStart(2, '0') + '-' +
+            today.getDate().toString().padStart(2, '0');
+        document.getElementById('op_start').value = formattedDate;
+        document.getElementById('op_end').value   = formattedDate;
+    });
+
+    /* ── Loader ── */
+    window.addEventListener("load", () => {
+        document.querySelector(".loader").classList.add("loader-hidden");
+    });
+
+    function startLoader() { document.querySelector(".loader").classList.remove("loader-hidden"); }
+    function endLoader() {
+        var loader = document.querySelector(".loader");
+        loader.classList.remove("loader-hidden");
+        setTimeout(() => { loader.classList.add("loader-hidden"); }, 500);
+    }
+</script>
+{% endblock %}

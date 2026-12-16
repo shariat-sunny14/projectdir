@@ -1,0 +1,95 @@
+/* =====================================================================
+   TBOX premium summary table (screen)  -  tbox_summary_table.css
+   For the on-screen Sales / Collections / Due report pages.
+   Use: <table class="table tb-sum tb-sum-n6"> (n6 / n7 = first amount column),
+   add tb-sum-inv3 when the invoice no. is the 3rd column.
+   Same look as tbox_detail_table.css (printed detail reports).
+   ===================================================================== */
+table.table.tb-sum {
+    --cd-ink: #0f172a; --cd-mut: #64748b; --cd-line: #e8eef3;
+    --cd-brand: #0f4c47; --cd-brand-2: #14796f; --cd-tint: #eef6f5; --cd-gold: #b8892b;
+    border-collapse: separate !important; border-spacing: 0; width: 100%;
+    font-size: 13px; color: var(--cd-ink); margin: 0 !important;
+    font-variant-numeric: tabular-nums; background: #fff;
+    border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 0 0 1px #e2e8f0;
+}
+table.table.tb-sum > :not(caption) > * > * { box-shadow: none !important; }
+
+/* ---------- header ---------- */
+table.table.tb-sum > thead > tr { border: 0 !important; }
+table.table.tb-sum > thead > tr > th { border: 0 !important; white-space: normal; line-height: 1.25; }
+table.table.tb-sum > thead > tr:first-child > th {
+    background: var(--cd-brand) !important; color: #fff !important;
+    font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+    padding: 11px 8px !important; border-right: 1px solid rgba(255, 255, 255, .10) !important;
+}
+table.table.tb-sum > thead > tr:first-child > th:last-child { border-right: 0 !important; background: var(--cd-gold) !important; }
+table.table.tb-sum > thead > tr:nth-child(2) > th {
+    background: var(--cd-tint) !important; color: var(--cd-brand) !important;
+    font-size: 10.5px; font-weight: 700; padding: 6px 8px !important;
+    border-bottom: 2px solid var(--cd-brand) !important; border-right: 1px solid #d5e6e3 !important;
+}
+table.table.tb-sum > thead > tr:nth-child(2) > th:last-child { border-right: 0 !important; color: var(--cd-gold) !important; }
+
+/* ---------- data rows ---------- */
+table.table.tb-sum > tbody > tr > td {
+    border: 0 !important; border-bottom: 1px solid var(--cd-line) !important;
+    padding: 10px 8px !important; background: #fff !important; vertical-align: middle; line-height: 1.35;
+    transition: background-color .12s ease;
+}
+table.table.tb-sum > tbody > tr:not(:has(> td[colspan])):nth-child(even) > td { background: #f9fbfb !important; }
+table.table.tb-sum > tbody > tr:not(:has(> td[colspan])):hover > td { background: #eef6f5 !important; }
+table.table.tb-sum > tbody > tr:not(:has(> td[colspan])) > td:first-child { color: var(--cd-mut); font-weight: 600; }
+table.table.tb-sum > tbody > tr:not(:has(> td[colspan])) > td:nth-child(2) { font-weight: 700; color: var(--cd-brand); white-space: nowrap; }
+table.table.tb-sum.tb-sum-inv3 > tbody > tr:not(:has(> td[colspan])) > td:nth-child(2) { font-weight: 400; color: var(--cd-mut); }
+table.table.tb-sum.tb-sum-inv3 > tbody > tr:not(:has(> td[colspan])) > td:nth-child(3) { font-weight: 700; color: var(--cd-brand); white-space: nowrap; }
+/* amounts: right aligned */
+table.table.tb-sum.tb-sum-n6 > tbody > tr:not(:has(> td[colspan])) > td:nth-child(n+6),
+table.table.tb-sum.tb-sum-n7 > tbody > tr:not(:has(> td[colspan])) > td:nth-child(n+7) {
+    text-align: right !important; white-space: nowrap;
+}
+table.table.tb-sum.tb-sum-n6 > thead > tr > th:nth-child(n+6),
+table.table.tb-sum.tb-sum-n7 > thead > tr:first-child > th:nth-child(n+7),
+table.table.tb-sum > thead > tr:nth-child(2) > th { text-align: right !important; }
+/* last column (Total Sale / Net Coll. / Total Dues) */
+table.table.tb-sum > tbody > tr:not(:has(> td[colspan])) > td:last-child {
+    background: #fbf6ea !important; color: #7a5a14 !important; font-weight: 800;
+}
+table.table.tb-sum > tbody > tr:not(:has(> td[colspan])):hover > td:last-child { background: #f6ecd2 !important; }
+/* rows the page marks red (due collection): keep red, add a marker */
+table.table.tb-sum > tbody > tr[style*="ff2600"] > td { color: #c2410c !important; }
+table.table.tb-sum > tbody > tr[style*="ff2600"] > td:first-child { box-shadow: inset 3px 0 0 #ea580c !important; }
+
+/* ---------- grand total: merged label + amounts ---------- */
+table.table.tb-sum > tbody > tr:has(> td[colspan]:first-child + td + td) > td {
+    background: var(--cd-brand) !important; color: #fff !important; font-weight: 800 !important;
+    text-align: right !important; padding: 12px 8px !important; border: 0 !important;
+    font-size: 13px !important; white-space: nowrap;
+}
+table.table.tb-sum > tbody > tr:has(> td[colspan]:first-child + td + td) > td:first-child {
+    letter-spacing: 1.5px; text-transform: uppercase; font-size: 11.5px !important;
+}
+table.table.tb-sum > tbody > tr > td[colspan]:first-child:empty:has(+ td + td)::before { content: "GRAND TOTAL"; opacity: .9; }
+table.table.tb-sum > tbody > tr:has(> td[colspan]:first-child + td + td) > td:last-child { background: var(--cd-gold) !important; }
+
+/* ---------- summary ledger: label + one value ---------- */
+table.table.tb-sum > tbody > tr:has(> td[colspan]:first-child + td:last-child) > td:first-child {
+    background: #fff !important; color: #475569; border-bottom: 1px dotted #e2e8f0 !important;
+    font-size: 13px !important; padding: 7px 16px !important; text-align: right !important;
+}
+table.table.tb-sum > tbody > tr:has(> td[colspan]:first-child + td:last-child) > td:last-child {
+    text-align: right !important; font-weight: 700; color: var(--cd-ink); min-width: 110px;
+    background: #f8fafc !important; border-left: 3px solid var(--cd-brand-2) !important;
+    border-bottom: 1px dotted #e2e8f0 !important; padding: 7px 12px !important; font-size: 13px !important;
+}
+table.table.tb-sum > tbody > tr:has(> td[colspan][style*="bold"]:first-child + td:last-child) > td:first-child { color: var(--cd-ink); font-weight: 700 !important; }
+table.table.tb-sum > tbody > tr:has(> td[colspan][style*="bold"]:first-child + td:last-child) > td:last-child {
+    background: var(--cd-tint) !important; color: var(--cd-brand);
+}
+/* section titles */
+table.table.tb-sum > tbody > tr > td[colspan]:only-child {
+    background: #fff !important; color: var(--cd-brand); font-size: 13px !important; font-weight: 800 !important;
+    letter-spacing: 1.2px; text-transform: uppercase; padding: 22px 12px 8px !important;
+    border-bottom: 2px solid var(--cd-brand) !important;
+}
+table.table.tb-sum > tbody > tr > td[colspan]:only-child:empty { border: 0 !important; padding: 6px !important; }

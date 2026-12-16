@@ -1,0 +1,429 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<link rel="stylesheet" href="{% static 'fixed_asset/css/fixed_asset.css' %}" />
+{% endblock %}
+
+{% block body %}
+<main>
+  <section>
+    <main class="container-fluid fa-page">
+
+      <div class="fa-shell">
+
+        <!-- ── PAGE HEADER ── -->
+        <div class="fa-header">
+          <div class="fa-header-left">
+            <div class="fa-header-icon">
+              <i class='bx bx-server'></i>
+            </div>
+            <div>
+              <div class="fa-header-title">Fixed Asset Report Bank</div>
+              <div class="fa-header-sub">Generate & print asset-wise reports by store, supplier and organisation</div>
+            </div>
+          </div>
+          <div class="fa-header-badge">
+            <i class='bx bx-shield-quarter'></i> Asset Module
+          </div>
+        </div>
+
+        <!-- ── TWO-COLUMN LAYOUT ── -->
+        <div class="fa-layout">
+
+          <!-- LEFT — REPORT LIST PANEL -->
+          <aside class="fa-sidebar">
+            <div class="fa-sidebar-head">
+              <span class="fa-sidebar-title">Report List</span>
+              <span class="fa-report-count" id="reportCount"></span>
+            </div>
+
+            <div class="fa-search-wrap">
+              <i class='bx bx-search fa-search-icon'></i>
+              <input id="searchBox" class="fa-search" placeholder="Search reports…" />
+            </div>
+
+            <nav class="fa-report-list" id="reportList">
+              <div class="fa-report-item" onclick="showReport(this, 'fixedAsset')">
+                <div class="fa-item-icon-wrap"><i class='bx bx-shield-plus'></i></div>
+                <div class="fa-item-body">
+                  <span class="fa-item-name">Fixed Asset Report</span>
+                  <span class="fa-item-desc">Store, supplier & org filter</span>
+                </div>
+                <i class='bx bx-chevron-right fa-item-arrow'></i>
+              </div>
+            </nav>
+          </aside>
+
+          <!-- RIGHT — REPORT DETAIL PANEL -->
+          <div class="fa-content" id="reportBody">
+            <div class="panel-box">
+              <div class="panel-head">
+                <div class="panel-head-icon"><i class='bx bx-shield-plus'></i></div>
+                <div>
+                  <div class="panel-head-title">Fixed Asset Report</div>
+                  <div class="panel-head-sub">Configure filters then click Print to generate</div>
+                </div>
+              </div>
+              <div class="fa-form">
+                <div class="fa-field">
+                  <label class="fa-label"><i class='bx bx-store-alt'></i> Store</label>
+                  <div class="fa-select-wrap">
+                    <select id="id_store_name" name="store_name" class="fa-select" required></select>
+                    <i class='bx bx-chevron-down fa-select-arrow'></i>
+                  </div>
+                </div>
+                <div class="fa-field">
+                  <label class="fa-label"><i class='bx bx-package'></i> Supplier</label>
+                  <div class="fa-select-wrap">
+                    <select id="id_supplier" name="supplier" class="fa-select"></select>
+                    <i class='bx bx-chevron-down fa-select-arrow'></i>
+                  </div>
+                </div>
+                <div class="fa-field">
+                  <label class="fa-label"><i class='bx bx-buildings'></i> Organisation</label>
+                  <div class="fa-select-wrap">
+                    <select id="id_filter_org" name="filter_org" class="fa-select">
+                      {% for org in org_list %}
+                      <option value="{{ org.org_id }}">{{ org.org_name }}</option>
+                      {% endfor %}
+                    </select>
+                    <i class='bx bx-chevron-down fa-select-arrow'></i>
+                  </div>
+                </div>
+                <div class="fa-action-row">
+                  <button id="stockReportPDF" class="fa-print-btn stock_report" data-id="">
+                    <i class='bx bxs-printer'></i> Asset Report
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+  </section>
+</main>
+
+<script>
+  // ══════════════════════════════════════════════════════
+  //  REPORT COUNT
+  // ══════════════════════════════════════════════════════
+  document.addEventListener("DOMContentLoaded", function () {
+    document.getElementById('reportCount').innerText =
+      document.querySelectorAll('.fa-report-item').length;
+  });
+
+  // ══════════════════════════════════════════════════════
+  //  BRANCH LOADER  — standalone, called from anywhere
+  // ══════════════════════════════════════════════════════
+  function loadBranches(orgId) {
+    if (!orgId) return;
+    $.ajax({
+      url: '/get_branch_options/',
+      method: 'GET',
+      data: { org_id: orgId },
+      success: function (data) {
+        var $branch = $('#id_branch_id');
+        $branch.empty();
+
+        // ★ সবার আগে "All Branch" option
+        $branch.append('<option value="">All Branch</option>');
+
+        if (data.branch_list && data.branch_list.length > 0) {
+          $.each(data.branch_list, function (i, branch) {
+            $branch.append(
+              $('<option>', {
+                value: branch.branch_id,
+                text : branch.branch_name
+              })
+            );
+          });
+        }
+      },
+      error: function (err) {
+        console.error('Branch load error:', err);
+      }
+    });
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  FIXED ASSET PANEL INIT
+  // ══════════════════════════════════════════════════════
+  function initFixedAssetReport() {
+
+    // Store load
+    $.ajax({
+      url: "{% url 'get_user_stores' %}",
+      type: 'GET',
+      dataType: 'json',
+      success: function (response) {
+        if (response.stores) {
+          var $sel = $('#id_store_name');
+          $sel.empty().append('<option value="1">All Store</option>');
+          $.each(response.stores, function (i, store) {
+            $sel.append(
+              $('<option>', { value: store.store_id, text: store.store_name })
+            );
+          });
+          $sel.trigger('change');
+        }
+      }
+    });
+
+    // Org → supplier
+    $(document).off('change', '#id_filter_org').on('change', '#id_filter_org', function () {
+      var orgId = $(this).val();
+      $.ajax({
+        url: '/get_list_of_supplier/',
+        method: 'GET',
+        data: { org_id: orgId },
+        success: function (data) {
+          $('#id_supplier')
+            .empty()
+            .append('<option value="1">All Supplier</option>');
+          $.each(data.supp_list, function (i, supp) {
+            $('#id_supplier').append(
+              $('<option>', { value: supp.supplier_id, text: supp.supplier_name })
+            );
+          });
+        }
+      });
+    });
+
+    $('#id_filter_org').trigger('change');
+
+    // Store → data-id
+    $(document).off('change', '#id_store_name').on('change', '#id_store_name', function () {
+      $('#stockReportPDF').attr('data-id', $(this).val());
+    });
+
+    // Asset print
+    $(document).off('click', '.stock_report').on('click', '.stock_report', function (e) {
+      e.preventDefault();
+      const stockId    = $('#id_store_name').val();
+      const orgId      = $('#id_filter_org').val();
+      const supplierId = $('#id_supplier').val();
+      if (!stockId) { alert("Store not selected"); return; }
+      const url = "{% url 'fixed_asset_report_dtls_view' store_id=0 %}"
+        .replace('0', stockId)
+        + "?org_id=" + orgId
+        + "&supplier_id=" + supplierId;
+      window.open(url, '_blank');
+    });
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  PROFIT LOSS PANEL INIT  ★ key fix here
+  // ══════════════════════════════════════════════════════
+  function initProfitLossReport() {
+
+    // ── 1. Set default dates ──────────────────────────────
+    var today    = new Date();
+    var firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+
+    function fmtDate(d) {
+      return d.getFullYear()
+        + '-' + String(d.getMonth() + 1).padStart(2, '0')
+        + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    $('#id_from_date').val(fmtDate(firstDay));
+    $('#id_to_date').val(fmtDate(today));
+
+    $('.datepicker').datepicker({ dateFormat: 'yy-mm-dd' });
+
+    // ── 2. Org → branch (on change) ───────────────────────
+    $(document).off('change', '#id_profitloos_org')
+               .on('change',  '#id_profitloos_org', function () {
+                 loadBranches($(this).val());
+               });
+
+    // ── 3. ★ Auto-load branch for currently selected org ──
+    //    Use setTimeout(0) to ensure the DOM option values
+    //    are fully painted before we read .val()
+    setTimeout(function () {
+      var initialOrg = $('#id_profitloos_org').val();
+      if (initialOrg) {
+        loadBranches(initialOrg);
+      }
+    }, 0);
+
+    // ── 4. Profit Loss print ───────────────────────────────
+    $(document).off('click', '.profitLossReport').on('click', '.profitLossReport', function (e) {
+      e.preventDefault();
+
+      var orgId    = $('#id_profitloos_org').val();
+      var branchId = $('#id_branch_id').val();
+      var fromDate = $('#id_from_date').val();
+      var toDate   = $('#id_to_date').val();
+
+      if (!orgId)    { alert("Organisation not selected"); return; }
+      if (!fromDate) { alert("From date not selected");    return; }
+      if (!toDate)   { alert("To date not selected");      return; }
+      if (new Date(fromDate) > new Date(toDate)) {
+        alert("From date cannot be after To date"); return;
+      }
+
+      var url = "{% url 'profit_loss_report_view' %}"
+        + "?org_id="    + encodeURIComponent(orgId)
+        + "&from_date=" + encodeURIComponent(fromDate)
+        + "&to_date="   + encodeURIComponent(toDate);
+
+      if (branchId) {
+        url += "&branch_id=" + encodeURIComponent(branchId);
+      }
+
+      window.open(url, '_blank');
+    });
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  PAGE LOAD
+  // ══════════════════════════════════════════════════════
+  $(document).ready(function () {
+    initFixedAssetReport();
+  });
+
+  // ══════════════════════════════════════════════════════
+  //  REPORT PANEL SWITCH
+  // ══════════════════════════════════════════════════════
+  function showReport(el, type) {
+
+    document.querySelectorAll(".fa-report-item")
+            .forEach(item => item.classList.remove("active"));
+    el.classList.add("active");
+
+    var body = document.getElementById("reportBody");
+
+    // ─────────────────────────────────
+    //  Fixed Asset Panel
+    // ─────────────────────────────────
+    if (type === "fixedAsset") {
+      body.innerHTML = `
+        <div class="panel-box">
+          <div class="panel-head">
+            <div class="panel-head-icon"><i class='bx bx-shield-plus'></i></div>
+            <div>
+              <div class="panel-head-title">Fixed Asset Report</div>
+              <div class="panel-head-sub">Configure filters then click Print to generate</div>
+            </div>
+          </div>
+          <div class="fa-form">
+            <div class="fa-field">
+              <label class="fa-label"><i class='bx bx-store-alt'></i> Store</label>
+              <div class="fa-select-wrap">
+                <select id="id_store_name" class="fa-select"></select>
+                <i class='bx bx-chevron-down fa-select-arrow'></i>
+              </div>
+            </div>
+            <div class="fa-field">
+              <label class="fa-label"><i class='bx bx-package'></i> Supplier</label>
+              <div class="fa-select-wrap">
+                <select id="id_supplier" class="fa-select"></select>
+                <i class='bx bx-chevron-down fa-select-arrow'></i>
+              </div>
+            </div>
+            <div class="fa-field">
+              <label class="fa-label"><i class='bx bx-buildings'></i> Organisation</label>
+              <div class="fa-select-wrap">
+                <select id="id_filter_org" class="fa-select">
+                  {% for org in org_list %}
+                  <option value="{{ org.org_id }}">{{ org.org_name }}</option>
+                  {% endfor %}
+                </select>
+                <i class='bx bx-chevron-down fa-select-arrow'></i>
+              </div>
+            </div>
+            <div class="fa-action-row">
+              <button id="stockReportPDF" class="fa-print-btn stock_report" data-id="">
+                <i class='bx bxs-printer'></i> Asset Report
+              </button>
+            </div>
+          </div>
+        </div>`;
+
+      initFixedAssetReport();
+    }
+
+    // ─────────────────────────────────
+    //  Profit & Loss Panel
+    // ─────────────────────────────────
+    if (type === "profitLoss") {
+      body.innerHTML = `
+        <div class="panel-box">
+          <div class="panel-head">
+            <div class="panel-head-icon"><i class='bx bx-line-chart'></i></div>
+            <div>
+              <div class="panel-head-title">Profit &amp; Loss Report</div>
+              <div class="panel-head-sub">Configure filters then click Print to generate</div>
+            </div>
+          </div>
+          <div class="fa-form">
+
+            <div class="fa-field">
+              <label class="fa-label"><i class='bx bx-calendar'></i> From Date</label>
+              <div class="fa-select-wrap">
+                <input type="text" class="fa-select datepicker"
+                       id="id_from_date" autocomplete="off">
+              </div>
+            </div>
+
+            <div class="fa-field">
+              <label class="fa-label"><i class='bx bx-calendar'></i> To Date</label>
+              <div class="fa-select-wrap">
+                <input type="text" class="fa-select datepicker"
+                       id="id_to_date" autocomplete="off">
+              </div>
+            </div>
+
+            <div class="fa-field">
+              <label class="fa-label"><i class='bx bx-buildings'></i> Organisation</label>
+              <div class="fa-select-wrap">
+                <select id="id_profitloos_org" class="fa-select">
+                  {% for org in org_list %}
+                  <option value="{{ org.org_id }}">{{ org.org_name }}</option>
+                  {% endfor %}
+                </select>
+                <i class='bx bx-chevron-down fa-select-arrow'></i>
+              </div>
+            </div>
+
+            <div class="fa-field">
+              <label class="fa-label"><i class='bx bx-git-branch'></i> Branch</label>
+              <div class="fa-select-wrap">
+                <select id="id_branch_id" class="fa-select">
+                  <option value="">Loading…</option>
+                </select>
+                <i class='bx bx-chevron-down fa-select-arrow'></i>
+              </div>
+            </div>
+
+            <div class="fa-action-row">
+              <button id="profitLossPDF" class="fa-print-btn profitLossReport">
+                <i class='bx bxs-printer'></i> Profit Loss Report
+              </button>
+            </div>
+
+          </div>
+        </div>`;
+
+      // ★ innerHTML inject শেষ হওয়ার পরপরই init call
+      initProfitLossReport();
+    }
+  }
+
+  // ══════════════════════════════════════════════════════
+  //  SEARCH FILTER
+  // ══════════════════════════════════════════════════════
+  document.getElementById("searchBox").addEventListener("keyup", function () {
+    var val = this.value.toLowerCase();
+    document.querySelectorAll(".fa-report-item").forEach(function (item) {
+      item.style.display = item.textContent.toLowerCase().includes(val) ? "flex" : "none";
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,458 @@
+<!-- ============================================================
+     AI সহায়তা — Premium Modal (HTML + CSS + JS, single file)
+     Drop the <style> block into your CSS file and the rest into
+     your template. IDs / classes used by the JS are preserved so
+     your existing /ajax/feature-titles/ and /ajax/feature-detail/
+     endpoints work unchanged.
+============================================================ -->
+
+<!-- Open Button (example) -->
+<button id="openAIModalBtn" class="ai-assistant" aria-expanded="false">
+    <i class="fa-solid fa-headset"></i>
+    <span>AI সহায়তা</span>
+</button>
+
+<!-- Modal -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+
+        <div class="modal-glow" aria-hidden="true"></div>
+
+        <div class="modal-head">
+            <div class="modal-avatar">
+                <span class="modal-avatar-pulse"></span>
+                <svg viewBox="0 0 24 24" fill="none" style="stroke: var(--tbc-06231f, #06231f)" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 11a7 7 0 0 1-14 0"></path>
+                    <line x1="12" y1="18" x2="12" y2="22"></line>
+                    <line x1="8" y1="22" x2="16" y2="22"></line>
+                </svg>
+            </div>
+            <div class="modal-head-text">
+                <p class="modal-title" id="modalTitle">AI সহায়তা</p>
+                <p class="modal-sub">যেকোনো ফিচারে চাপুন, শুনে নিন</p>
+            </div>
+            <button class="close-btn" id="closeBtn" aria-label="বন্ধ করুন">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round">
+                    <line x1="4" y1="4" x2="16" y2="16"></line>
+                    <line x1="16" y1="4" x2="4" y2="16"></line>
+                </svg>
+            </button>
+        </div>
+
+        <div class="status-strip" id="statusStrip">
+            <div class="bars">
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p class="status-text" id="statusText">লোড হচ্ছে...</p>
+            <button class="stop-btn" id="stopBtn">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+                থামান
+            </button>
+        </div>
+
+        <!-- Voice warning banner (hidden by default) -->
+        <div id="voiceWarning" class="voice-warning" style="display:none;">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            এই ডিভাইসে বাংলা ভয়েস পাওয়া যায়নি, তাই ইংরেজি উচ্চারণে শোনাতে পারে।
+        </div>
+
+        <!-- Search Field -->
+        <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="searchInput" class="search-input" placeholder="ফিচার খুঁজুন..." autocomplete="off" disabled style="width: 40rem;" />
+            <button id="searchClearBtn" class="search-clear" style="display:none;" aria-label="মুছে ফেলুন">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round">
+                    <line x1="4" y1="4" x2="16" y2="16"></line>
+                    <line x1="16" y1="4" x2="4" y2="16"></line>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Category + Feature Filter -->
+        <div class="filter-wrap">
+            <div class="filter-select-wrap">
+                <select id="categoryFilter" class="filter-select" disabled>
+                    <option value="">সব ক্যাটাগরি</option>
+                </select>
+                <svg class="filter-caret" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <div class="filter-select-wrap">
+                <select id="featureFilter" class="filter-select" disabled>
+                    <option value="">সব ফিচার</option>
+                </select>
+                <svg class="filter-caret" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <button id="filterResetBtn" class="filter-reset-btn" style="display:none;" title="ফিল্টার মুছুন">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                রিসেট
+            </button>
+        </div>
+
+        <div class="options" id="options">
+            <p class="loading-text">তথ্য লোড হচ্ছে...</p>
+        </div>
+
+        <p class="modal-foot">ব্রাউজারের Text-to-Speech ব্যবহার করে বাংলায় পড়া হচ্ছে। সাউন্ড অন আছে কিনা দেখে নিন।</p>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const openBtn = document.getElementById('openAIModalBtn');
+    const closeBtn = document.getElementById('closeBtn');
+    const overlay = document.getElementById('overlay');
+    const optionsEl = document.getElementById('options');
+    const statusStrip = document.getElementById('statusStrip');
+    const statusText = document.getElementById('statusText');
+    const stopBtn = document.getElementById('stopBtn');
+    const searchInput = document.getElementById('searchInput');
+    const searchClearBtn = document.getElementById('searchClearBtn');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const featureFilter = document.getElementById('featureFilter');
+    const filterResetBtn = document.getElementById('filterResetBtn');
+
+    const detailCache = {};
+    let titlesLoaded = false;
+    let allResults = []; // sob feature titles cache (with type_id/type_name/feature_id/feature_name)
+
+    // ================= Category icon palette (deterministic by name) =================
+    const CATEGORY_ICONS = [
+        { color: '#00d9c0', tint: 'rgba(0,217,192,.14)', path: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
+        { color: '#ffcf6b', tint: 'rgba(255,207,107,.14)', path: '<path d="M12 2 3 7v6c0 5 4 9 9 9s9-4 9-9V7Z"/>' },
+        { color: '#ff6b6b', tint: 'rgba(255,107,107,.14)', path: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 1 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z"/>' },
+        { color: '#8b9bff', tint: 'rgba(139,155,255,.16)', path: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v4M16 4v4"/>' },
+        { color: '#5be8c1', tint: 'rgba(91,232,193,.14)', path: '<path d="M12 20V10M6 20V4M18 20v-6"/>' },
+        { color: '#ff9f6b', tint: 'rgba(255,159,107,.14)', path: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4.5 5-7 8-7s6.5 2.5 8 7"/>' }
+    ];
+    function hashStr(str) {
+        let h = 0;
+        for (let i = 0; i < (str || '').length; i++) { h = (h * 31 + str.charCodeAt(i)) >>> 0; }
+        return h;
+    }
+    function iconForCategory(name) {
+        return CATEGORY_ICONS[hashStr(name) % CATEGORY_ICONS.length];
+    }
+
+    // ================= AJAX: Load titles =================
+    function loadTitles() {
+        optionsEl.innerHTML = `<p class="loading-text">তথ্য লোড হচ্ছে...</p>`;
+        searchInput.disabled = true;
+        categoryFilter.disabled = true;
+        featureFilter.disabled = true;
+
+        fetch("/ajax/feature-titles/")
+            .then(res => res.json())
+            .then(data => {
+                if (!data.success || data.results.length === 0) {
+                    optionsEl.innerHTML = `<p class="loading-text">কোনো ফিচার তথ্য পাওয়া যায়নি।</p>`;
+                    return;
+                }
+                allResults = data.results;
+                buildCategoryOptions();
+                buildFeatureOptions();
+                applyFilters();
+                titlesLoaded = true;
+                searchInput.disabled = false;
+                categoryFilter.disabled = false;
+                featureFilter.disabled = false;
+                statusText.innerHTML = 'একটি ফিচার বেছে নিন, AI আপনাকে <b>বলে</b> শোনাবে।';
+            })
+            .catch(err => {
+                console.error(err);
+                optionsEl.innerHTML = `<p class="loading-text">তথ্য লোড করতে সমস্যা হয়েছে।</p>`;
+            });
+    }
+
+    // ================= Filter dropdown builders =================
+    function buildCategoryOptions() {
+        const catMap = new Map();
+        allResults.forEach(it => {
+            if (it.type_id != null && it.type_name) catMap.set(String(it.type_id), it.type_name);
+        });
+        const sorted = [...catMap.entries()].sort((a, b) => a[1].localeCompare(b[1], 'bn'));
+        categoryFilter.innerHTML = '<option value="">সব ক্যাটাগরি</option>' +
+            sorted.map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
+    }
+
+    // feature filter category onujayee dynamically build hoy
+    function buildFeatureOptions() {
+        const selectedCat = categoryFilter.value;
+        let source = allResults;
+        if (selectedCat) {
+            source = source.filter(it => String(it.type_id) === String(selectedCat));
+        }
+        const featMap = new Map();
+        source.forEach(it => {
+            if (it.feature_id != null && it.feature_name) featMap.set(String(it.feature_id), it.feature_name);
+        });
+        const sorted = [...featMap.entries()].sort((a, b) => a[1].localeCompare(b[1], 'bn'));
+
+        const prevSelected = featureFilter.value;
+        featureFilter.innerHTML = '<option value="">সব ফিচার</option>' +
+            sorted.map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
+
+        if (prevSelected && featMap.has(prevSelected)) {
+            featureFilter.value = prevSelected;
+        }
+    }
+
+    // ================= Group by category (type_name) =================
+    function groupByCategory(list) {
+        const groups = {};
+        const order = [];
+        list.forEach(it => {
+            const key = it.type_name || 'অন্যান্য';
+            if (!groups[key]) {
+                groups[key] = [];
+                order.push(key);
+            }
+            groups[key].push(it);
+        });
+        order.sort((a, b) => a.localeCompare(b, 'bn'));
+        return { groups, order };
+    }
+
+    function buildOptions(results) {
+        if (!results || results.length === 0) {
+            optionsEl.innerHTML = `<p class="no-result-text">কোনো ফলাফল পাওয়া যায়নি।</p>`;
+            return;
+        }
+
+        const { groups, order } = groupByCategory(results);
+        const bnDigits = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+        const toBn = n => String(n).split('').map(d => bnDigits[+d] ?? d).join('');
+
+        optionsEl.innerHTML = order.map(cat => {
+            const icon = iconForCategory(cat);
+            const items = groups[cat];
+            return `
+            <div class="category-group">
+                <div class="category-head">
+                    <span class="category-icon" style="--cat-color:${icon.color}; --cat-tint:${icon.tint};">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icon.path}</svg>
+                    </span>
+                    <span class="category-title">${cat}</span>
+                    <span class="category-rule"></span>
+                    <span class="category-count">${toBn(items.length)}টি</span>
+                </div>
+                <div class="category-items">
+                    ${items.map(it => `
+                        <button class="opt" data-id="${it.id}">
+                            <span class="opt-icon">
+                                <svg class="icon-static" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M8 5v14l11-7z"/>
+                                </svg>
+                                <span class="icon-playing"><span></span><span></span><span></span></span>
+                            </span>
+                            <span class="opt-body">
+                                <span class="opt-label">${it.title}</span>
+                                ${it.desc ? `<span class="opt-desc">${it.desc}</span>` : ''}
+                            </span>
+                        </button>
+                    `).join('')}
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    // ================= Search + Filter: combine + sort =================
+    function normalize(str) {
+        return (str || '').toString().toLowerCase().trim();
+    }
+
+    function applyFilters() {
+        const q = normalize(searchInput.value);
+        const catVal = categoryFilter.value;
+        const featVal = featureFilter.value;
+
+        let filtered = allResults;
+
+        if (catVal) {
+            filtered = filtered.filter(it => String(it.type_id) === String(catVal));
+        }
+        if (featVal) {
+            filtered = filtered.filter(it => String(it.feature_id) === String(featVal));
+        }
+        if (q) {
+            filtered = filtered.filter(it =>
+                normalize(it.title).includes(q) || normalize(it.desc).includes(q)
+            );
+            filtered = [...filtered].sort((a, b) => {
+                const aTitle = normalize(a.title);
+                const bTitle = normalize(b.title);
+                const aStarts = aTitle.startsWith(q) ? 0 : 1;
+                const bStarts = bTitle.startsWith(q) ? 0 : 1;
+                if (aStarts !== bStarts) return aStarts - bStarts;
+                return aTitle.localeCompare(bTitle, 'bn');
+            });
+        }
+
+        filterResetBtn.style.display = (q || catVal || featVal) ? 'inline-flex' : 'none';
+        buildOptions(filtered);
+    }
+
+    let searchDebounce = null;
+    searchInput.addEventListener('input', (e) => {
+        const val = e.target.value;
+        searchClearBtn.style.display = val ? 'flex' : 'none';
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(() => applyFilters(), 150);
+    });
+
+    searchClearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchClearBtn.style.display = 'none';
+        applyFilters();
+        searchInput.focus();
+    });
+
+    categoryFilter.addEventListener('change', () => {
+        buildFeatureOptions();
+        applyFilters();
+    });
+
+    featureFilter.addEventListener('change', () => {
+        applyFilters();
+    });
+
+    filterResetBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchClearBtn.style.display = 'none';
+        categoryFilter.value = '';
+        buildFeatureOptions();
+        featureFilter.value = '';
+        applyFilters();
+    });
+
+    // ================= AJAX: Fetch detail (text + audio_url) =================
+    function fetchDetail(docId) {
+        if (detailCache[docId]) {
+            return Promise.resolve(detailCache[docId]);
+        }
+        return fetch(`/ajax/feature-detail/${docId}/`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) detailCache[docId] = data;
+                return data;
+            });
+    }
+
+    // ================= Modal open/close =================
+    function openModal() {
+        overlay.classList.add('open');
+        openBtn.setAttribute('aria-expanded', 'true');
+        if (!titlesLoaded) loadTitles();
+    }
+    function closeModal() {
+        overlay.classList.remove('open');
+        openBtn.setAttribute('aria-expanded', 'false');
+        stopSpeaking();
+        searchInput.value = '';
+        searchClearBtn.style.display = 'none';
+        categoryFilter.value = '';
+        featureFilter.value = '';
+        if (titlesLoaded) {
+            buildFeatureOptions();
+            applyFilters();
+        }
+    }
+
+    openBtn.addEventListener('click', openModal);
+    closeBtn.addEventListener('click', closeModal);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    // ================= Audio playback (gTTS based, no browser voice needed) =================
+    let currentAudio = null;
+
+    function setSpeaking(on, label) {
+        statusStrip.classList.toggle('speaking', on);
+        statusText.innerHTML = on
+            ? `AI এখন বলছে: <b>${label}</b>`
+            : 'একটি ফিচার বেছে নিন, AI আপনাকে <b>বলে</b> শোনাবে।';
+    }
+
+    function stopSpeaking() {
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio.currentTime = 0;
+            currentAudio = null;
+        }
+        setSpeaking(false);
+        document.querySelectorAll('.opt.active').forEach(b => b.classList.remove('active'));
+    }
+
+    function speak(audioUrl, label, btnEl) {
+        if (!audioUrl) {
+            statusText.textContent = 'অডিও পাওয়া যায়নি।';
+            return;
+        }
+
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio.currentTime = 0;
+        }
+        document.querySelectorAll('.opt.active').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        statusText.textContent = 'অডিও লোড হচ্ছে...';
+
+        const audio = new Audio(audioUrl);
+        currentAudio = audio;
+
+        audio.onplay = () => setSpeaking(true, label);
+
+        audio.onended = () => {
+            setSpeaking(false);
+            if (btnEl) btnEl.classList.remove('active');
+            if (currentAudio === audio) currentAudio = null;
+        };
+
+        audio.onerror = () => {
+            console.error('Audio load/play error for URL:', audioUrl);
+            statusText.textContent = 'অডিও চালাতে সমস্যা হয়েছে।';
+            setSpeaking(false);
+            if (btnEl) btnEl.classList.remove('active');
+            if (currentAudio === audio) currentAudio = null;
+        };
+
+        audio.play().catch(err => {
+            console.error('Audio play failed:', err);
+            statusText.textContent = 'অডিও চালু করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।';
+            if (btnEl) btnEl.classList.remove('active');
+        });
+    }
+
+    // ================= Click a title -> fetch detail -> play audio =================
+    optionsEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.opt');
+        if (!btn) return;
+        const docId = btn.dataset.id;
+
+        statusText.textContent = 'অডিও তৈরি হচ্ছে...';
+
+        fetchDetail(docId).then(data => {
+            if (!data.success) {
+                statusText.textContent = 'তথ্য পাওয়া যায়নি।';
+                return;
+            }
+            speak(data.audio_url, data.title, btn);
+        }).catch(() => {
+            statusText.textContent = 'তথ্য আনতে সমস্যা হয়েছে।';
+        });
+    });
+
+    stopBtn.addEventListener('click', stopSpeaking);
+
+});
+</script>

@@ -1,0 +1,85 @@
+{% extends 'finance_accounts/base.html' %}
+{% load humanize fa_tags %}
+{% block fa_body %}
+{% if mine %}
+  <div class="fa-card">
+    <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-store"></i></div><div><h3>Your session {{ mine.no }} is open {% if mine.counter %}<span class="fa-tag info">{{ mine.counter }}</span>{% endif %}</h3><p class="sub">Opened at {{ mine.opened_on|date:"h:i A, d M Y" }}. Every bill, collection and payment you enter is counted here.</p></div></div>
+    <div class="fa-tiles mt-3 mb-0">
+      <div class="fa-tile"><div class="k">Opening cash</div><div class="v">{{ mine.opening_float|tk }}</div></div>
+      <div class="fa-tile"><div class="k">Cash taken</div><div class="v">{{ figures.cash_in|tk }}</div></div>
+      <div class="fa-tile"><div class="k">Cash paid out</div><div class="v">{{ figures.cash_out|tk }}</div></div>
+      <div class="fa-tile pri"><div class="k">Should be in the drawer</div><div class="v">{{ figures.expected|tk }}</div></div>
+    </div>
+    {% if figures.noncash_named %}<p class="fa-muted mt-3 mb-0"><i class="bx bx-info-circle"></i> Not in the drawer (taken by bKash / card / cheque): {% for k, v in figures.noncash_named.items %}<b>{{ k }} {{ v|tk }}</b>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  </div>
+  <div class="fa-grid2">
+    <div class="fa-card">
+      <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-money"></i></div><div><h3>Count the drawer and close</h3><p class="sub">Count the notes and coins at the end of your shift</p></div></div>
+      <form method="post" data-confirm-title="Close your session now?" data-confirm="You will need a new session to take more bills." data-confirm-ok="Yes, close session" data-confirm-icon="bx-lock-alt">{% csrf_token %}
+        <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="action" value="close"><input type="hidden" name="session" value="{{ mine.pk }}">
+        {% with expected=figures.expected %}{% include 'finance_accounts/_count.html' %}{% endwith %}
+        <label class="fa-lbl mt-3">Note <span class="fa-muted" style="font-weight:400">(needed when the count does not match)</span></label>
+        <input name="note" class="form-control" placeholder="e.g. Tk 10 short">
+        <div class="text-end mt-3"><button class="fa-btn pri lg"><i class="bx bx-check"></i> Close my session</button></div>
+      </form>
+    </div>
+    <div class="fa-card fa-dt" data-none="Nothing yet">
+      <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-receipt"></i></div><div><h3>My cash entries</h3><p class="sub">Cash taken or paid at your counter in this session (the same entries Day Close shows)</p></div></div>
+      {% with ph='Search type or bill no.' %}{% include 'finance_accounts/_dtbar.html' %}{% endwith %}
+      <div class="table-responsive"><table class="fa-table"><thead><tr><th>Time</th><th>Type</th><th>Ref</th><th class="num">In</th><th class="num">Out</th></tr></thead>
+      <tbody data-rows>{% for p in figures.rows %}<tr class="r"><td>{{ p.ts|date:"h:i A" }}</td><td>{{ src_label|get:p.src|default:p.src }}</td><td>{{ p.ref }}</td><td class="num">{% if p.amount > 0 %}{{ p.amount|money }}{% endif %}</td><td class="num">{% if p.amount < 0 %}{{ p.amount|neg|money }}{% endif %}</td></tr>{% endfor %}
+      <tr class="none"><td colspan="5" class="empty">Nothing yet. Bills you take will show here.</td></tr></tbody></table></div>
+      {% include 'finance_accounts/_dtfoot.html' %}
+    </div>
+  </div>
+{% else %}
+  <div class="fa-card">
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-6">
+        <h3><i class="bx bx-store"></i> You have no cash session open</h3>
+        <p class="sub" style="font-size:.9rem;line-height:1.55">A session is your counter for one shift. Open it with the cash you start with (the <b>opening cash</b>), then take bills as usual. At the end of the shift you count the drawer and close the session; the manager checks it afterwards.</p>
+        <p class="fa-muted mt-2 mb-0">{% if enforced %}<i class="bx bx-lock-alt"></i> In this branch billing is locked until you open a session.{% else %}This branch does not force sessions, but opening one is how your cash gets checked.{% endif %}</p>
+      </div>
+      <div class="col-lg-6">
+        {% if not day %}
+          <div class="fa-alert warning mb-0">Today is not opened yet for this branch. The manager opens it in <a href="{% url 'fa_day_close' %}?org={{ sc.org_id }}&branch={{ sc.branch_id }}">Day Close</a>, then you can open your session.</div>
+        {% elif day.status != 'OPEN' %}
+          <div class="fa-alert warning mb-0">Today is already closed for this branch.</div>
+        {% else %}
+        <form method="post" class="row g-2 align-items-end">{% csrf_token %}
+          <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="action" value="open">
+          <div class="col-sm-4"><label class="fa-lbl">Cash drawer</label>
+            {% if drawers %}<select name="cash_point" class="form-select">{% for d in drawers %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select><div class="fa-muted mt-1">Billing will use this cash point.</div>{% elif uses_cp %}<input class="form-control" value="No cash point given to you" readonly><div class="fa-muted mt-1" style="color:var(--bad)">Ask the admin: Accounts &gt; Cash Points &gt; Users.</div>{% else %}<input name="counter" class="form-control" placeholder="e.g. Counter 1"><div class="fa-muted mt-1">No cash points set up for this branch yet (Accounts &gt; Cash Points).</div>{% endif %}</div>
+          <div class="col-sm-4"><label class="fa-lbl">Opening cash (Tk)</label><input type="number" step="0.01" min="0" name="opening_float" value="{{ suggest|stringformat:'s' }}" class="form-control"></div>
+          <div class="col-sm-4"><button class="fa-btn pri w-100 justify-content-center" {% if uses_cp and not drawers %}disabled{% endif %}><i class="bx bx-check"></i> Open my session</button></div>
+          {% if suggest %}<div class="col-12 fa-muted">First session today: the day opened with Tk {{ suggest|tk }} in the drawer.</div>{% endif %}
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+<div class="fa-card fa-dt" data-none="No session yet">
+  <div class="fa-sec-h"><div class="fa-ico sm"><i class="bx bx-history"></i></div><div><h3>My recent sessions</h3><p class="sub">Click Details to see what was counted and what the manager decided</p></div></div>
+  <div class="table-responsive"><table class="fa-table">
+    <thead><tr><th>Session</th><th>Opened</th><th>Closed</th><th class="num">Should be</th><th class="num">Counted</th><th class="num">Difference</th><th>Status</th><th></th></tr></thead>
+    <tbody data-rows>
+    {% for s in recent %}
+      <tr class="r"><td><b>{{ s.no }}</b><div class="fa-muted">{{ s.counter|default:'' }}</div></td><td>{{ s.opened_on|date:"Y-m-d h:i A" }}</td><td>{{ s.closed_on|date:"Y-m-d h:i A"|default:'-' }}</td>
+        <td class="num">{% if s.status != 'OPEN' %}{{ s.expected|tk }}{% endif %}</td><td class="num">{% if s.status != 'OPEN' %}{{ s.counted|tk }}{% endif %}</td>
+        <td class="num">{% if s.status != 'OPEN' %}{% if s.difference %}<span class="{% if s.difference < 0 %}neg{% else %}pos{% endif %}">{{ s.difference|tk }}</span>{% else %}<span class="pos">Matches</span>{% endif %}{% endif %}</td>
+        <td>{% if s.status == 'OPEN' %}<span class="fa-tag info">Open</span>{% elif s.status == 'CLOSED' %}<span class="fa-tag warn">Waiting for review</span>{% else %}<span class="fa-tag ok">Reviewed</span>{% endif %}</td>
+        <td class="num"><a href="#" data-toggle-detail>Details</a></td></tr>
+      <tr class="fa-detail" style="display:none"><td colspan="8">
+        <div class="row g-3">
+          <div class="col-md-4"><b>Opening cash</b> {{ s.opening_float|tk }}<br><b>Cash taken</b> {{ s.cash_in|tk }}<br><b>Cash paid</b> {{ s.cash_out|tk }}</div>
+          <div class="col-md-4"><b>Not in the drawer</b><br>{% for k, v in s.noncash_named.items %}{{ k }} {{ v|tk }}<br>{% empty %}<span class="fa-muted">none</span>{% endfor %}</div>
+          <div class="col-md-4"><b>Your note</b> {{ s.note|default:'-' }}<br><b>Manager</b> {% if s.reviewed_by %}{{ s.reviewed_by|uname }} ({{ s.reviewed_on|date:"d M h:i A" }}){% else %}-{% endif %}<br><b>Manager's note</b> {{ s.review_note|default:'-' }}</div>
+        </div></td></tr>
+    {% endfor %}
+    <tr class="none"><td colspan="8" class="empty">You have not used a session yet</td></tr>
+    </tbody></table></div>
+  {% include 'finance_accounts/_dtfoot.html' %}
+</div>
+{% endblock %}

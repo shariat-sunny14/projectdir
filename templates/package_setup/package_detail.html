@@ -1,0 +1,172 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:var(--tbc-132a27, #132a27); --bg:var(--tbc-f5fbfa, #f5fbfa); --surface:#FFFFFF;
+    --border:var(--tbc-e4f0ee, #e4f0ee); --border-soft:var(--tbc-eef6f5, #eef6f5);
+    --muted:#6B7280; --muted-2:#9198A6;
+    --accent:var(--tbc-0e8f76, #0e8f76); --accent-deep:var(--tbc-0a6f5a, #0a6f5a); --accent-soft:var(--tbc-e3f4ef, #e3f4ef);
+    --gold:#B9924A; --gold-soft:#F8F0DE;
+    --radius-lg:16px; --radius-md:12px; --radius-sm:8px;
+    --shadow-card:0 1px 2px rgba(var(--tbc-rgb-132a27, 19, 42, 39), .04), 0 10px 26px -14px rgba(var(--tbc-rgb-132a27, 19, 42, 39), .14);
+    --font-display:'Fraunces', Georgia, serif;
+    --font-body:'Inter', -apple-system, sans-serif;
+    --font-mono:'IBM Plex Mono', ui-monospace, monospace;
+  }
+
+  .pkg-shell{ background:var(--bg); padding:28px 24px 60px; font-family:var(--font-body); color:var(--ink); }
+
+  .pkg-topbar{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; }
+  .pkg-eyebrow{ display:inline-block; font-family:var(--font-mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-deep); background:var(--accent-soft); padding:4px 10px; border-radius:999px; margin-bottom:10px; }
+  .pkg-title{ font-family:var(--font-display); font-weight:600; font-size:28px; margin:0; }
+  .pkg-topbar-actions{ display:flex; gap:8px; flex-shrink:0; padding-top:4px; }
+
+  .pkg-btn-primary{ font-family:var(--font-body); font-weight:600; font-size:14px; padding:10px 18px; border-radius:999px; border:none; background:var(--ink); color:#fff; text-decoration:none; transition:background .15s ease; }
+  .pkg-btn-primary:hover{ background:var(--accent-deep); color:#fff; }
+  .pkg-btn-secondary{ font-family:var(--font-body); font-weight:600; font-size:14px; padding:10px 18px; border-radius:999px; border:1px solid var(--border); background:var(--tb-card, #fff); color:var(--ink); text-decoration:none; }
+  .pkg-btn-secondary:hover{ border-color:var(--ink); }
+
+  .pkg-card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-card); overflow:hidden; margin-bottom:20px; }
+  .pkg-card-head{ padding:16px 22px; border-bottom:1px solid var(--border-soft); font-family:var(--font-display); font-weight:600; font-size:15px; }
+
+  .pkg-meta-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:18px; padding:22px; }
+  .pkg-meta-item{ display:flex; flex-direction:column; gap:6px; }
+  .pkg-meta-label{ font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .pkg-meta-value{ font-size:14.5px; color:var(--ink); font-weight:500; }
+  .pkg-meta-value.is-mono{ font-family:var(--font-mono); }
+  .pkg-meta-value.is-dash{ color:var(--muted-2); }
+  .pkg-meta-item.is-full{ grid-column:1 / -1; }
+
+  .pkg-status{ display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; padding:4px 11px; border-radius:999px; width:fit-content; }
+  .pkg-status .dot{ width:6px; height:6px; border-radius:50%; }
+  .pkg-status.is-active{ background:var(--gold-soft); color:#8A6C2E; }
+  .pkg-status.is-active .dot{ background:var(--gold); }
+  .pkg-status.is-inactive{ background:#F1F2F6; color:var(--muted); }
+  .pkg-status.is-inactive .dot{ background:var(--muted-2); }
+
+  .pkg-table{ width:100%; border-collapse:collapse; font-size:14px; }
+  .pkg-table thead th{ text-align:left; font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); background:#fafdfd; padding:12px 22px; border-bottom:1px solid var(--border); font-weight:600; }
+  .pkg-table tbody td{ padding:13px 22px; border-bottom:1px solid var(--border-soft); }
+  .pkg-table tbody tr:last-child td{ border-bottom:none; }
+  .pkg-table tbody tr:hover{ background:#fafefd; }
+  .pkg-idx{ font-family:var(--font-mono); color:var(--muted-2); font-size:13px; }
+  .pkg-feature-name{ font-weight:600; }
+  .pkg-module-tag{ font-family:var(--font-mono); font-size:12px; background:var(--accent-soft); color:var(--accent-deep); padding:3px 9px; border-radius:6px; }
+  .pkg-type-tag{ font-family:var(--font-mono); font-size:12px; color:var(--gold); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .pkg-empty-row{ text-align:center; color:var(--muted); padding:36px 20px; font-size:14px; }
+</style>
+<!--========== from js file ==========-->
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<div class="pkg-shell">
+    <div class="pkg-topbar">
+        <div style="display:flex; align-items:center; gap:14px;">
+            {% if package.package_img %}
+                <img src="{{ package.package_img.url }}" alt="{{ package.package_name }}" style="width:56px; height:56px; object-fit:cover; border-radius:var(--radius-md); border:1px solid var(--border);">
+            {% endif %}
+            <div>
+                <span class="pkg-eyebrow">Package Setup</span>
+                <h4 class="pkg-title">{{ package.package_name }}</h4>
+            </div>
+        </div>
+        <div class="pkg-topbar-actions">
+            <a href="{% url 'package_setup:package_edit' package.package_id %}" class="pkg-btn-primary">Edit</a>
+            <a href="{% url 'package_setup:package_list' %}" class="pkg-btn-secondary">Back</a>
+        </div>
+    </div>
+
+    <div class="pkg-card">
+        <div class="pkg-meta-grid">
+            <div class="pkg-meta-item">
+                <span class="pkg-meta-label">Package No</span>
+                {% if package.package_no %}
+                    <span class="pkg-meta-value is-mono">{{ package.package_no }}</span>
+                {% else %}
+                    <span class="pkg-meta-value is-dash">—</span>
+                {% endif %}
+            </div>
+            <div class="pkg-meta-item">
+                <span class="pkg-meta-label">Package Code</span>
+                {% if package.package_code %}
+                    <span class="pkg-meta-value is-mono">{{ package.package_code }}</span>
+                {% else %}
+                    <span class="pkg-meta-value is-dash">—</span>
+                {% endif %}
+            </div>
+            <div class="pkg-meta-item">
+                <span class="pkg-meta-label">Status</span>
+                {% if package.is_active %}
+                    <span class="pkg-status is-active"><span class="dot"></span>Active</span>
+                {% else %}
+                    <span class="pkg-status is-inactive"><span class="dot"></span>Inactive</span>
+                {% endif %}
+            </div>
+            <div class="pkg-meta-item">
+                <span class="pkg-meta-label">Installation Fee</span>
+                <span class="pkg-meta-value is-mono">{{ package.installation_fee|default_if_none:"—" }}</span>
+            </div>
+            <div class="pkg-meta-item">
+                <span class="pkg-meta-label">Installation Discount</span>
+                <span class="pkg-meta-value is-mono">{{ package.installation_discount|default_if_none:"0" }} ({{ package.installation_discount_percentage|default_if_none:"0" }}%)</span>
+            </div>
+            <div class="pkg-meta-item">
+                <span class="pkg-meta-label">Net Installation Fee</span>
+                <span class="pkg-meta-value is-mono">{{ package.net_installation_fee|floatformat:2 }}</span>
+            </div>
+            <div class="pkg-meta-item">
+                <span class="pkg-meta-label">Service Fee</span>
+                <span class="pkg-meta-value is-mono">{{ package.service_fee|default_if_none:"—" }}</span>
+            </div>
+            <div class="pkg-meta-item">
+                <span class="pkg-meta-label">Service Discount</span>
+                <span class="pkg-meta-value is-mono">{{ package.service_discount|default_if_none:"0" }} ({{ package.service_discount_percentage|default_if_none:"0" }}%)</span>
+            </div>
+            <div class="pkg-meta-item">
+                <span class="pkg-meta-label">Net Service Fee</span>
+                <span class="pkg-meta-value is-mono">{{ package.net_service_fee|floatformat:2 }}</span>
+            </div>
+            <div class="pkg-meta-item is-full">
+                <span class="pkg-meta-label">Description</span>
+                {% if package.package_description %}
+                    <span class="pkg-meta-value">{{ package.package_description }}</span>
+                {% else %}
+                    <span class="pkg-meta-value is-dash">—</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="pkg-card">
+        <div class="pkg-card-head">এই প্যাকেজের ফিচার সমূহ (Features in this Package)</div>
+        <table class="pkg-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Feature Name</th>
+                    <th>Module</th>
+                    <th>Type</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pf in features %}
+                <tr>
+                    <td class="pkg-idx">{{ forloop.counter }}</td>
+                    <td class="pkg-feature-name">{{ pf.feature_id.feature_name }}</td>
+                    <td><span class="pkg-module-tag">{{ pf.feature_id.module_id.module_name }}</span></td>
+                    <td><span class="pkg-type-tag">{{ pf.feature_id.type_id.type_name }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="pkg-empty-row">কোনো ফিচার নেই</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

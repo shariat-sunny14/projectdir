@@ -1,0 +1,24 @@
+{% load fa_tags %}
+<div class="fa-open-box" data-base="{{ base|stringformat:'s'|default:'0' }}">
+  <div class="row g-3">
+    <div class="col-sm-6"><label class="fa-lbl">1. {% if first_day %}Cash in the drawer now{% else %}Cash on Hand from last day close{% endif %} (Tk)</label>
+      {% if first_day %}<input type="number" step="0.01" min="0" name="first_cash" value="{{ base|stringformat:'s' }}" class="form-control fa-o-base" required>
+      <div class="fa-muted mt-1">First day of this branch: count the drawer and type the amount.</div>
+      {% else %}<input type="text" value="{{ base|tk }}" class="form-control fa-o-ro" readonly>
+      {% if allow_drawer %}<input type="number" step="0.01" min="0" name="drawer_cash" value="" placeholder="Type the cash in the drawer now" class="form-control fa-o-drawer" style="display:none">{% endif %}
+      <div class="fa-muted mt-1 fa-o-rohelp">{% if last %}Counted at the close of {{ last.date|date:"d M Y" }}.{% else %}Carried from the last closed day.{% endif %} Fixed automatically.</div>
+      {% if allow_drawer %}<div class="fa-muted mt-1 fa-o-dhelp" style="display:none">Last close counted Tk {{ base|tk }}. Type what is really in the drawer now; the day starts with this cash.</div>
+      <label class="d-flex align-items-center gap-2 mt-2" style="cursor:pointer"><input type="checkbox" name="drawer_diff" value="1" class="form-check-input m-0 fa-o-dchk"> The drawer has a different amount now (type it in box 1)</label>{% endif %}{% endif %}
+    </div>
+    <div class="col-sm-6"><label class="fa-lbl">2. Extra cash (Tk)</label>
+      <input type="number" step="0.01" min="0" name="extra_cash" value="{{ extra|default:0|stringformat:'s' }}" class="form-control fa-o-extra">
+      <div class="fa-muted mt-1">Cash added now, before billing. Leave 0 if none.</div></div>
+    {% if allow_drawer and not first_day %}<div class="col-12 fa-o-dbox" style="display:none"><label class="fa-lbl">Why is the drawer different from the last close? (required)</label>
+      <input name="drawer_note" class="form-control fa-o-dnote" placeholder="e.g. Owner took Tk 40,950 after the close"></div>{% endif %}
+    <div class="col-sm-6 fa-o-more"><label class="fa-lbl">Where did the extra cash come from?</label><select name="extra_source" class="form-select fa-o-src"><option value="">Choose</option>
+      <option value="CAPITAL" {% if src == 'CAPITAL' %}selected{% endif %}>Owner put it in</option><option value="BANK" {% if src == 'BANK' %}selected{% endif %}>Taken out of the bank</option><option value="OTHER" {% if src == 'OTHER' %}selected{% endif %}>Other</option></select></div>
+    <div class="col-sm-6 fa-o-more fa-o-bankbox"><label class="fa-lbl">Which bank?</label><select name="extra_bank" class="form-select"><option value="">Choose</option>{% for b in banks %}<option value="{{ b.bank_id }}" {% if b.bank_id == bank %}selected{% endif %}>{{ b.bank_name }} {{ b.account_no|default:'' }}</option>{% endfor %}</select></div>
+    <div class="col-12 fa-o-more"><label class="fa-lbl">Note</label><input name="extra_note" value="{{ note|default:'' }}" class="form-control" placeholder="optional"></div>
+  </div>
+  <div class="fa-sum mt-3"><div class="hl"><div class="k">Opening cash = Cash on Hand + Extra cash</div><div class="v fa-o-total">{{ base|tk }}</div><div class="fa-muted">Billing of the day starts with this cash</div></div></div>
+</div>

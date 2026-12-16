@@ -1,0 +1,577 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<style>
+  /* ─── Design Tokens ─────────────────────────────── */
+  :root {
+    --hrm-primary:       var(--tbc-27d6bf, #27d6bf);
+    --hrm-primary-light: var(--tbc-f2fbfa, #f2fbfa);
+    --hrm-primary-dark:  var(--tbc-297c71, #297c71);
+    --hrm-success:       #059669;
+    --hrm-success-light: #d1fae5;
+    --hrm-danger:        #e11d48;
+    --hrm-danger-light:  #ffe4e6;
+    --hrm-warning:       #d97706;
+    --hrm-warning-light: #fef3c7;
+    --hrm-surface:       #ffffff;
+    --hrm-bg:            var(--tbc-f1f9f8, #f1f9f8);
+    --hrm-border:        var(--tbc-e3efee, #e3efee);
+    --hrm-text:          var(--tbc-102926, #102926);
+    --hrm-muted:         #64748b;
+    --hrm-radius:        14px;
+    --hrm-shadow:        0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
+    --hrm-shadow-md:     0 4px 24px rgba(var(--tbc-rgb-27d6bf, 39, 214, 191), .12), 0 1px 4px rgba(0,0,0,.06);
+  }
+
+  /* ─── Filter Panel ──────────────────────────────── */
+  .hrm-filter {
+    background: var(--hrm-surface);
+    border: 1px solid var(--hrm-border);
+    border-radius: var(--hrm-radius);
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--hrm-shadow);
+  }
+  .hrm-filter .filter-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--hrm-muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hrm-filter .filter-title i { font-size: 16px; color: var(--hrm-primary); }
+
+  .hrm-filter .form-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--hrm-muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 5px;
+    display: block;
+  }
+  .hrm-filter select,
+  .hrm-filter input[type="text"] {
+    width: 100%;
+    border: 1.5px solid var(--hrm-border);
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--hrm-text);
+    background: var(--tbc-f8fcfb, #f8fcfb);
+    transition: border-color .2s, box-shadow .2s;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .hrm-filter select:focus,
+  .hrm-filter input[type="text"]:focus {
+    border-color: var(--hrm-primary);
+    box-shadow: 0 0 0 3px rgba(var(--tbc-rgb-27d6bf, 39, 214, 191), .12);
+    background: var(--tb-card, #fff);
+  }
+
+  /* ─── Toolbar ───────────────────────────────────── */
+  .hrm-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .hrm-stat-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hrm-stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1.5px solid var(--hrm-border);
+    background: var(--hrm-surface);
+    color: var(--hrm-text);
+  }
+  .hrm-stat-pill .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .hrm-stat-pill.total  .dot { background: var(--hrm-primary); }
+  .hrm-stat-pill.active .dot { background: var(--hrm-success); }
+  .hrm-stat-pill.inactive .dot { background: var(--hrm-danger); }
+  .hrm-stat-pill .val {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  /* ─── Buttons ───────────────────────────────────── */
+  .hrm-btn-primary {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--hrm-primary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background .2s, box-shadow .2s, transform .15s;
+    box-shadow: 0 2px 8px rgba(var(--tbc-rgb-27d6bf, 39, 214, 191), .25);
+  }
+  .hrm-btn-primary:hover {
+    background: var(--hrm-primary-dark);
+    box-shadow: var(--hrm-shadow-md);
+    transform: translateY(-1px);
+    color: #fff;
+  }
+  .hrm-btn-ghost {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent;
+    color: var(--hrm-muted);
+    border: 1.5px solid var(--hrm-border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all .2s;
+  }
+  .hrm-btn-ghost:hover {
+    background: var(--hrm-bg);
+    color: var(--hrm-text);
+    border-color: var(--tbc-cce0dd, #cce0dd);
+  }
+  .hrm-btn-filter {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--hrm-primary);
+    color: #fff; border: none;
+    border-radius: 9px;
+    padding: 8px 16px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .hrm-btn-filter:hover { background: var(--hrm-primary-dark); }
+  .hrm-btn-reset {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--tbc-f1f9f8, #f1f9f8);
+    color: var(--hrm-muted);
+    border: 1.5px solid var(--hrm-border);
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-size: 14px; font-weight: 500;
+    text-decoration: none;
+    transition: all .2s;
+  }
+  .hrm-btn-reset:hover { background: var(--tbc-e3efee, #e3efee); color: var(--hrm-text); }
+
+  /* ─── Table Card ────────────────────────────────── */
+  .hrm-table-card {
+    background: var(--hrm-surface);
+    border: 1px solid var(--hrm-border);
+    border-radius: var(--hrm-radius);
+    overflow: hidden;
+    box-shadow: var(--hrm-shadow);
+  }
+  .hrm-table-card table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .hrm-table-card thead tr {
+    background: var(--tbc-f8fcfb, #f8fcfb);
+    border-bottom: 1.5px solid var(--hrm-border);
+  }
+  .hrm-table-card thead th {
+    padding: 12px 16px;
+    text-align: left;
+    font-family: 'Outfit', sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--hrm-muted);
+    white-space: nowrap;
+  }
+  .hrm-table-card tbody tr {
+    border-bottom: 1px solid var(--tbc-f1f9f8, #f1f9f8);
+    transition: background .15s, transform .15s;
+    cursor: default;
+  }
+  .hrm-table-card tbody tr:last-child { border-bottom: none; }
+  .hrm-table-card tbody tr:hover {
+    background: #fafafa;
+  }
+  .hrm-table-card tbody td {
+    padding: 13px 16px;
+    color: var(--hrm-text);
+    vertical-align: middle;
+  }
+
+  /* ─── Employee Name Cell ─────────────────────────── */
+  .emp-name-link {
+    display: flex; align-items: center; gap: 10px;
+    text-decoration: none;
+  }
+  .emp-avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--hrm-primary-light);
+    color: var(--hrm-primary);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    letter-spacing: .02em;
+  }
+  .emp-name-text {
+    font-weight: 600;
+    color: var(--hrm-text);
+    font-size: 13.5px;
+    transition: color .15s;
+  }
+  .emp-name-link:hover .emp-name-text { color: var(--hrm-primary); }
+
+  /* ─── Badges ────────────────────────────────────── */
+  .hrm-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .hrm-badge.code {
+    background: var(--hrm-primary-light);
+    color: var(--hrm-primary);
+    font-family: 'Outfit', monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+  .hrm-badge.active {
+    background: var(--hrm-success-light);
+    color: var(--hrm-success);
+  }
+  .hrm-badge.inactive {
+    background: var(--hrm-danger-light);
+    color: var(--hrm-danger);
+  }
+  .hrm-badge .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .hrm-badge.active .status-dot  { background: var(--hrm-success); }
+  .hrm-badge.inactive .status-dot { background: var(--hrm-danger); }
+
+  /* ─── Salary cell ───────────────────────────────── */
+  .salary-val {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: #059669;
+  }
+
+  /* ─── Action Buttons ─────────────────────────────── */
+  .hrm-actions { display: flex; gap: 5px; }
+  .hrm-action-btn {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1.5px solid var(--hrm-border);
+    background: transparent;
+    text-decoration: none;
+    transition: all .18s;
+    font-size: 15px;
+    color: var(--hrm-muted);
+  }
+  .hrm-action-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,.10); }
+  .hrm-action-btn.view:hover  { background: var(--tbc-f3fbfa, #f3fbfa); border-color: var(--tbc-28dcc4, #28dcc4); color: var(--tbc-28dcc4, #28dcc4); }
+  .hrm-action-btn.edit:hover  { background: var(--hrm-primary-light); border-color: var(--hrm-primary); color: var(--hrm-primary); }
+  .hrm-action-btn.del:hover   { background: var(--hrm-danger-light); border-color: var(--hrm-danger); color: var(--hrm-danger); }
+
+  /* ─── Counter cell ───────────────────────────────── */
+  .row-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--tbc-f1f9f8, #f1f9f8);
+    color: var(--hrm-muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: 'Outfit', sans-serif;
+  }
+
+  /* ─── Empty state ────────────────────────────────── */
+  .hrm-empty {
+    padding: 60px 24px;
+    text-align: center;
+    color: var(--hrm-muted);
+  }
+  .hrm-empty i {
+    font-size: 44px;
+    display: block;
+    margin-bottom: 12px;
+    opacity: .35;
+  }
+  .hrm-empty p { margin: 0; font-size: 14px; }
+  .hrm-empty a { color: var(--hrm-primary); font-weight: 600; text-decoration: none; }
+
+  /* ─── Page header ────────────────────────────────── */
+  .hrm-page-header {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 22px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--hrm-border);
+  }
+  .hrm-page-header .icon-box {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: var(--hrm-primary-light);
+    color: var(--hrm-primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .hrm-page-header h1 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--hrm-text);
+    margin: 0 0 2px;
+  }
+  .hrm-page-header p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--hrm-muted);
+  }
+
+  /* ─── Filter row helper ──────────────────────────── */
+  .filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+  .filter-actions { display: flex; gap: 8px; }
+
+  @media (max-width: 640px) {
+    .hrm-page-header h1 { font-size: 18px; }
+    .filter-actions { flex-wrap: wrap; }
+  }
+
+  /* ─── Fade-in animation ──────────────────────────── */
+  @keyframes hrmFadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .hrm-wrap { animation: hrmFadeUp .35s ease both; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="hrm-wrap" style="margin-top: 1rem;">
+
+  <!-- Page Header -->
+  <div class="hrm-page-header">
+    <div class="icon-box"><i class='bx bxs-group'></i></div>
+    <div>
+      <h1>Employees</h1>
+      <p>Manage your workforce across all branches and organisations</p>
+    </div>
+  </div>
+
+  <!-- Filter Panel -->
+  <div class="hrm-filter">
+    <div class="filter-title"><i class='bx bx-filter-alt'></i> Filter Employees</div>
+      <form method="get">
+        <div class="filter-grid">
+          <div>
+            <label class="form-label">Organisation</label>
+            {{ form.org_id }}
+          </div>
+          <div>
+            <label class="form-label">Branch</label>
+            {{ form.branch_id }}
+            {# ── বর্তমানে GET এ যা সিলেক্ট করা আছে তা JS দিয়ে re-select করার জন্য ── #}
+            <span id="branch_id_selected" data-value="{{ form.branch_id.value|default_if_none:'' }}" style="display:none;"></span>
+          </div>
+          <div>
+            <label class="form-label">Search</label>
+            {{ form.search }}
+          </div>
+          <div>
+            <label class="form-label">Status</label>
+            {{ form.is_active }}
+          </div>
+          <div>
+            <label class="form-label" style="visibility:hidden;">Go</label>
+            <div class="filter-actions">
+              <button type="submit" class="hrm-btn-filter">
+                <i class='bx bx-search-alt-2'></i> Filter
+              </button>
+              <a href="{% url 'hrm:employee_list' %}" class="hrm-btn-reset">
+                <i class='bx bx-x'></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="hrm-toolbar">
+    <div class="hrm-stat-pills">
+      <div class="hrm-stat-pill total">
+        <span class="dot"></span>
+        <span class="val">{{ total }}</span> Total
+      </div>
+      <div class="hrm-stat-pill active">
+        <span class="dot"></span>
+        <span class="val">{{ total_active }}</span> Active
+      </div>
+      <div class="hrm-stat-pill inactive">
+        <span class="dot"></span>
+        <span class="val">{{ total_inactive }}</span> Inactive
+      </div>
+    </div>
+
+    <a href="{% url 'hrm:employee_add' %}" class="hrm-btn-primary">
+      <i class='bx bx-user-plus'></i> Add Employee
+    </a>
+
+  </div>
+
+  <!-- Table -->
+  <div class="hrm-table-card">
+    <div style="overflow-x: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Code</th>
+            <th>Name</th>
+            <th>Designation</th>
+            <th>Phone</th>
+            <th>Organisation</th>
+            <th>Branch</th>
+            <th>Joining Date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for emp in employees %}
+          <tr>
+            <td><span class="row-num">{{ forloop.counter }}</span></td>
+            <td><span class="hrm-badge code">{{ emp.emp_code|default:"—" }}</span></td>
+            <td>
+              <a href="{% url 'hrm:employee_detail' emp.pk %}" class="emp-name-link">
+                <div class="emp-avatar">
+                  {{ emp.first_name|first|upper }}{{ emp.last_name|first|upper }}
+                </div>
+                <span class="emp-name-text">{{ emp.full_name|default:"—" }}</span>
+              </a>
+            </td>
+            <td style="color: var(--hrm-muted);">{{ emp.designation|default:"—" }}</td>
+            <td style="color: var(--hrm-muted); font-size:13px;">{{ emp.phone|default:"—" }}</td>
+            <td style="color: var(--hrm-muted);">{{ emp.org_id.org_name|default:"—" }}</td>
+            <td style="color: var(--hrm-muted);">{{ emp.branch_id.branch_name|default:"—" }}</td>
+            <td style="color: var(--hrm-muted); font-size:13px;">{{ emp.joining_date|date:"d M Y"|default:"—" }}</td>
+            <td>
+              {% if emp.is_active %}
+              <span class="hrm-badge active"><span class="status-dot"></span> Active</span>
+              {% else %}
+              <span class="hrm-badge inactive"><span class="status-dot"></span> Inactive</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="hrm-actions">
+                <a href="{% url 'hrm:employee_detail' emp.pk %}" class="hrm-action-btn view" title="View">
+                  <i class='bx bx-show'></i>
+                </a>
+                <a href="{% url 'hrm:employee_edit' emp.pk %}" class="hrm-action-btn edit" title="Edit">
+                  <i class='bx bx-edit-alt'></i>
+                </a>
+                {% comment %} <a href="{% url 'hrm:employee_delete' emp.pk %}" class="hrm-action-btn del" title="Delete">
+                  <i class='bx bx-trash'></i>
+                </a> {% endcomment %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="12">
+              <div class="hrm-empty">
+                <i class='bx bx-user-x'></i>
+                <p>No employees found. <a href="{% url 'hrm:employee_add' %}">Add your first employee →</a></p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const orgSelect    = document.getElementById('id_org_id');
+    const branchSelect = document.getElementById('id_branch_id');
+    const selectedHolder = document.getElementById('branch_id_selected');
+    const preSelectedBranch = selectedHolder ? selectedHolder.dataset.value : '';
+
+    function loadBranches(orgId, keepSelected) {
+        if (!branchSelect) return;
+        branchSelect.innerHTML = '<option value="">-- All Branches --</option>';
+        if (!orgId) return;
+
+        fetch(`{% url 'hrm:ajax_branches' %}?org_id=${orgId}`)
+            .then(res => res.json())
+            .then(data => {
+                (data.branches || []).forEach(b => {
+                    const opt = document.createElement('option');
+                    opt.value = b.branch_id;
+                    opt.text = b.branch_name || b.branch_id;
+                    if (keepSelected && String(b.branch_id) === String(keepSelected)) {
+                        opt.selected = true;
+                    }
+                    branchSelect.appendChild(opt);
+                });
+            })
+            .catch(() => {});
+    }
+
+    if (orgSelect) {
+        orgSelect.addEventListener('change', function () {
+            loadBranches(this.value, null);
+        });
+
+        // Page load-এ org আগে থেকে সিলেক্ট থাকলে branch dropdown পপুলেট করা
+        if (orgSelect.value) {
+            loadBranches(orgSelect.value, preSelectedBranch);
+        }
+    }
+});
+</script>
+{% endblock %}

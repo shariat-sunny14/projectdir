@@ -1,0 +1,345 @@
+<main>
+    <section>
+        <div class="container-fluid">
+            <!-- Main Heading -->
+            <div class="row">
+                <div class="col col-md-4 col-md-6 dashboar-head tb-head">
+                    <div class="d-sm-flex align-items-center mb-2">
+                        <i class='bx bx-buildings text-success req-head-icon'></i>
+                        <h1 class="h3 text-success req-head"><span class="tb-eyebrow">Inventory</span>Details Consumptions Report<span class="tb-page-sub">Item level internal consumption</span></h1>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--  -->
+    <section>
+        <div class="card" style="margin-bottom: 0.5rem;">
+            <div class="card-body">
+                <div class="report-filter">
+                    <!-- Date Range Filter -->
+                    <div class="date-range">
+                        <div class="row date_range-body" style="display:flex; font-size: 0.8rem;">
+                            <div class="date_range-element" style="display:flex">
+                                <div class="row store_row" style="flex-grow: 1;">
+                                    <label for="storeSelect" class="col-auto col-form-label">
+                                        Store Name:
+                                    </label>
+                                    <div class="col-sm-8">
+                                        <select id="storeSelect" name="expire_store" class="form-select store_Selectbox"
+                                            aria-label="Default select example" required>
+                                            <!--  -->
+                                            
+                                        </select>
+                                    </div>
+                                </div>
+                                <!--  -->
+                                <div class="row store_row" style="flex-grow: 2;">
+                                    <label for="id_item_batch" class="col-auto col-form-label">
+                                        Batch Name:
+                                    </label>
+                                    <div class="col-sm-8">
+                                        <select id="id_item_batch" name="item_batch" class="form-select store_Selectbox"
+                                            aria-label="Default select example" required>
+                                            <option value="1" selected>All Batch</option>
+                                            {% for batch in stock_batch %}
+                                            <option id="{{batch.stock_id}}" value="{{batch.item_batch}}">
+                                                {{batch.item_batch}}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                <!--  -->
+                                <div class="row store_row" style="flex-grow: 0;">
+                                    <div class="date_range-element" style="display:flex">
+                                        <!-- expire date from -->
+                                        <div class="row g-3 align-items-center">
+                                            <div class="col-auto">
+                                                <label for="details_start" class="col-form-label">From :</label>
+                                            </div>
+                                            <div class="col-auto">
+                                                <input type="text" class="form-control item_inputbox datepicker"
+                                                    id="details_start" name="details_start" autocomplete="off" required>
+                                            </div>
+                                        </div>
+                                        <!-- expire date end -->
+                                        <div class="row g-3 align-items-center" style="margin-left: 15px;">
+                                            <div class="col-auto">
+                                                <label for="details_end" class="col-form-label">To :</label>
+                                            </div>
+                                            <div class="col-auto">
+                                                <input type="text" class="form-control item_inputbox datepicker"
+                                                    id="details_end" name="details_end" autocomplete="off" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!--  -->
+                                <div class="row g-3 align-items-center" style="flex-grow: 0;">
+                                    <div class="col-auto" style="margin-left: 1rem;">
+                                        <button id="generateDetailsConsPDF" class="btn btn-warning invBtn btn-xs text-white"
+                                            style="margin-right: 0.5rem;">
+                                            PDF Report
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!--  -->
+    <!-- containt start -->
+    <section>
+        <div class="card">
+            <div class="card-body" style="padding: 0.2rem 0.2rem;">
+                <div class="col-xl-12">
+                    <div class="detailsCons-TB" style="border: 1px solid var(--tbc-3da9b8, #3da9b8);">
+                        <table id="detailsConsTable" class="table table-striped" style="width: 100%;">
+                            <thead class="text-center table-header">
+                                <tr style="border-style: hidden!important;">
+                                    <th style="text-align:left; width: 12%;">
+                                        <span style="margin-left: 1rem;">Consumption Date</span>
+                                    </th>
+                                    <th style="text-align:left; width: 35%;">
+                                        <span style="margin-left: 1rem;">Item Name</span>
+                                    </th>
+                                    <th style="text-align:left; width: 15%;">
+                                        <span style="margin-left: 1rem;">Store Name</span>
+                                    </th>
+                                    <th style="text-align:center; width: 10%;">
+                                        Batch Name
+                                    </th>
+                                    <th style="text-align:center; width: 8%;">
+                                        Sales Qty
+                                    </th>
+                                    <th style="text-align:center; width: 8%;">
+                                        Cancel Qty
+                                    </th>
+                                    <th style="text-align:center; width: 10%;">
+                                        Tot Consump Qty
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="DetailsConsTBody" class="table-body-row">
+                                <!--  -->
+
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+<script>
+    //
+    $(document).ready(function () {
+        $.ajax({
+            url: "{% url 'get_user_stores' %}",
+            type: 'GET',
+            dataType: 'json',
+            success: function (response) {
+                if (response.stores) {
+                    var select = $('#storeSelect');
+                    select.empty();
+                    $('#storeSelect').append('<option value="1" selected>All Store</option>');
+                    $.each(response.stores, function (index, store) {
+                        select.append($('<option>', {
+                            value: store.store_id,
+                            id: store.store_id,
+                            text: store.store_name
+                        }));
+                    });
+
+                    // After populating user stores, trigger the change event for cash_point
+                    $('#storeSelect').trigger('change');
+                } else {
+                    console.error('Error fetching user stores');
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Error:', error);
+            }
+        });
+    });
+
+    //
+    $(document).ready(function () {
+        // Function to get today's date in YYYY-MM-DD format
+        function getTodayDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Automatically set the initial values for details_start and details_end
+        $('#details_start').val(getTodayDate());
+        $('#details_end').val(getTodayDate());
+
+        // Function to get invoice details based on selection and date range
+        function getInvoiceDetails(selectedStoreId, detailsStart, detailsEnd) {
+            let lastInvoiceId = null;
+            // Start the main loader
+            $.ajax({
+                url: '/get_item_consumption_details/',
+                method: 'GET',
+                dataType: 'json',
+                data: {
+                    store_id: selectedStoreId, // Pass the selected store_id to the backend
+                    //item_batch: selectedBatch, // Pass the selected item_batch to the backend
+                    details_start: detailsStart, // Pass the details_start value to the backend
+                    details_end: detailsEnd
+                },
+                error: err => {
+                    console.log(err);
+                    // Handle errors and stop the main loader
+                },
+                success: function (response) {
+                    $('#DetailsConsTBody').empty();
+
+                    const invoices = response.invoice_data;
+                    let total_consumption_sum = response.total_consumption_sum || 0;
+                    invoices.forEach(function (invoice) {
+                        let totalConsumption = 0; // Initialize total consumption for each invoice
+
+                        if (lastInvoiceId !== invoice.invoice_id) {
+                            const invoiceInfo = `<tr style="background: #a6d3e9; color: #021389; font-size: 0.75rem; font-weight:bolder;">
+                                                    <td></td>
+                                                    <td colspan="6">
+                                                        <span style="margin-left: -8.8rem;">Invoice No: ${invoice.invoice_no || invoice.invoice_id}</span>
+                                                        <span style="margin-left: 4rem;">Customer name: ${invoice.customer_name}</span>
+                                                        <span style="margin-left: 4rem;">Gender: ${invoice.gender}</span>
+                                                        <span style="margin-left: 4rem;">Mobile: ${invoice.mobile_number}</span>
+                                                    </td>
+                                                </tr>`;
+                            $('#DetailsConsTBody').append(invoiceInfo);
+                            lastInvoiceId = invoice.invoice_id;
+                        }
+
+                        invoice.details.forEach(function (detail) {
+                            const detailRow = `<tr>
+                                                    <td style="text-align:left;">
+                                                        <span style="margin-left: 1rem;">${detail.invoice_date}</span>
+                                                    </td>
+                                                    <td>${detail.item_name}</td>
+                                                    <td>${detail.store_name}</td>
+                                                    <td style="text-align:center;">${detail.item_batch}</td>
+                                                    <td style="text-align:center;">${detail.sales_qty}</td>
+                                                    <td style="text-align:center;">${detail.cancel_qty}</td>
+                                                    <td style="text-align:center;">${detail.consumption_qty}</td>
+                                                </tr>`;
+                            $('#DetailsConsTBody').append(detailRow);
+
+                            totalConsumption += detail.consumption_qty; // Accumulate consumption qty
+
+                        });
+
+                        // Append the total consumption row after the details
+                        const totalRow = `<tr>
+                                            <td colspan="6" style="text-align:right; font-weight: bolder;">Total Consumption Qty:</td>
+                                            <td style="text-align:center; font-weight: bolder;">${totalConsumption}</td>
+                                          </tr>`;
+                        $('#DetailsConsTBody').append(totalRow);
+
+                    });
+                    const totalConsumptionSumRow = `<tr style="background: #f3f3f3; color: #000; font-weight: bold;">
+                                                        <td colspan="6" style="text-align: right;">Grand Total Consumption Qty:</td>
+                                                        <td style="text-align: center;">${total_consumption_sum}</td>
+                                                    </tr>`;
+                    $('#DetailsConsTBody').append(totalConsumptionSumRow);
+
+                    // Stop the main loader after the transactional process
+                },
+                error: function (error) {
+                    console.log('Error:', error);
+                }
+            });
+        }
+
+        // Event handler for changes in store and batch selection
+        $('#storeSelect, #id_item_batch, #details_start, #details_end').change(function () {
+            const selectedStoreId = $('#storeSelect').val(); // Get the selected store_id
+            //const selectedBatch = $('#id_item_batch').val(); // Get the selected item_batch
+            const detailsStart = $('#details_start').val(); // Get the value of details_start
+            const detailsEnd = $('#details_end').val();
+            getInvoiceDetails(selectedStoreId, detailsStart, detailsEnd); // Call the function with the selected values
+        });
+
+        // Initial load with today's date and no specific store or batch selected
+        const selectedStoreId = null;
+        //const selectedBatch = null;
+        const detailsStart = $('#details_start').val();
+        const detailsEnd = $('#details_end').val();
+        getInvoiceDetails(selectedStoreId, detailsStart, detailsEnd);
+    });
+
+    //<!-- currect date -->
+    $(function () {
+        // Get present date
+        const currentDate = new Date();
+
+        // Set today's date in the input fields
+        $('#details_start, #details_end').datepicker({
+            dateFormat: 'yy-mm-dd', // Change the date format as needed
+            changeMonth: true, // Allow changing month
+            changeYear: true, // Allow changing year
+            maxDate: currentDate, // Set maximum date as the present date
+        });
+
+        // Set the present date in the input fields
+        $('#details_start').datepicker('setDate', currentDate);
+        $('#details_end').datepicker('setDate', currentDate);
+    });
+
+
+    $(document).ready(function () {
+        let companyInfo;
+        // Make Ajax request to get user information
+        $.ajax({
+            type: 'GET',
+            url: '/get_user_org_informations/',  // URL mapped in your Django urlpatterns
+            success: function (response) {
+                companyInfo = response;
+            },
+            error: function (error) {
+                console.error('Error fetching user information:', error);
+            }
+        });
+
+
+        //======================================  XX  Report  XX    ==================================
+        //<!-- report js code -->
+        // Event listener for the Generate PDF button
+        $('#generateDetailsConsPDF').on('click', function () {
+            // TBOX shared report layout: static/report_print/js/tbox_report.js
+            const doc = new jsPDF('landscape');
+            const start_from = $('#details_start').val();
+            const end_from = $('#details_end').val();
+            TboxPdf.report(doc, companyInfo, {
+                title: 'Details Consumptions Report',
+                sub: 'From ' + start_from + ' To ' + end_from,
+                bar: [['Store', $('#storeSelect option:selected').text().trim()], ['Period', start_from + ' to ' + end_from]],
+                table: {
+                    html: document.getElementById('detailsConsTable'),
+                    styles: { fontSize: 7.5 },
+                    columnStyles: {
+                        0: { cellWidth: 30, fontStyle: 'bold', halign: 'right' }, // Set the width of the first column
+                        1: { cellWidth: 80, halign: 'left' },
+                        2: { cellWidth: 50, halign: 'left' },
+                        3: { cellWidth: 30, halign: 'center' },
+                        4: { cellWidth: 25, halign: 'center' },
+                        5: { cellWidth: 25, halign: 'center' },
+                        6: { cellWidth: 30, fontStyle: 'bold', halign: 'center' },
+                    }
+                }
+            });
+        });
+    });
+</script>

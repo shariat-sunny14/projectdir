@@ -1,0 +1,562 @@
+{% load static %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+.pkg-modal {
+    --ink: #14120E;
+    --ink-soft: #322D22;
+    --paper: #FBF8F1;
+    --paper-alt: #F1EBDB;
+    --rule: #E4DCC5;
+    --rule-soft: #EEE8D8;
+    --brass: #A8793A;
+    --brass-deep: #7C5A26;
+    --brass-soft: #C9A567;
+    --brass-glow: #F3DFA9;
+    --verified: #2F5233;
+    --card: #FFFFFF;
+    --shadow-color: rgba(24, 20, 8, 0.10);
+
+    background: var(--paper);
+    background-image:
+        radial-gradient(circle at 12% 4%, rgba(168,121,58,0.09), transparent 42%),
+        radial-gradient(circle at 100% 100%, rgba(168,121,58,0.07), transparent 40%),
+        repeating-linear-gradient(0deg, rgba(20,18,14,0.014) 0px, rgba(20,18,14,0.014) 1px, transparent 1px, transparent 3px);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    max-width: 1080px;
+    width: 100%;
+    margin: 0 auto;
+    position: relative;
+    border-radius: 8px;
+    box-shadow: 0 40px 90px -24px var(--shadow-color);
+    overflow: hidden;
+}
+
+/* ---- Foil top edge ---- */
+.pkg-foil-edge {
+    height: 5px;
+    width: 100%;
+    background: linear-gradient(90deg, var(--brass-deep) 0%, var(--brass-glow) 22%, var(--brass) 45%, var(--brass-glow) 68%, var(--brass-deep) 100%);
+}
+
+.pkg-body { padding: 3rem 3rem 0; }
+
+/* ---- Close ---- */
+.pkg-close {
+    position: absolute;
+    top: 1.6rem;
+    right: 1.6rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    border: 1px solid var(--rule);
+    background: var(--card);
+    color: var(--ink-soft);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all .25s cubic-bezier(.4,0,.2,1);
+    z-index: 2;
+}
+.pkg-close:hover {
+    border-color: var(--brass);
+    color: var(--brass-deep);
+    background: var(--brass-glow);
+    transform: rotate(90deg);
+}
+.pkg-close:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+}
+
+/* ---- Eyebrow ---- */
+.pkg-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--brass-deep);
+    margin-bottom: 1.75rem;
+}
+.pkg-eyebrow::before {
+    content: "";
+    width: 22px;
+    height: 1px;
+    background: var(--brass-soft);
+}
+
+/* ---- Header: logo + name + stamp ---- */
+.pkg-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.75rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--rule);
+}
+
+.pkg-logo {
+    width: 60px;
+    height: 60px;
+    flex-shrink: 0;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px -8px var(--shadow-color);
+}
+.pkg-logo img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+}
+
+.pkg-heading { flex: 1; min-width: 0; padding-top: 0.15rem; }
+
+.pkg-name {
+    font-family: 'Fraunces', serif;
+    font-size: 2.5rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+    color: var(--ink);
+}
+
+.pkg-code {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    color: #9C9587;
+    letter-spacing: 0.08em;
+    margin-top: 0.55rem;
+}
+.pkg-code::before { content: "No. "; color: #B7B09E; }
+
+/* ---- Wax-style seal ---- */
+.pkg-stamp {
+    width: 84px;
+    height: 84px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    transform: rotate(-9deg);
+    position: relative;
+    background:
+        radial-gradient(circle at 32% 28%, rgba(255,255,255,0.5), transparent 45%),
+        radial-gradient(circle, var(--brass-soft) 0%, var(--brass) 55%, var(--brass-deep) 100%);
+    box-shadow: 0 10px 18px -8px rgba(124,90,38,0.55), inset 0 2px 3px rgba(255,255,255,0.35);
+}
+.pkg-stamp::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 1px dashed rgba(251,248,241,0.55);
+    border-radius: 50%;
+}
+.pkg-stamp span {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.52rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--paper);
+    line-height: 1.35;
+    padding: 0 9px;
+    font-weight: 600;
+}
+
+.pkg-desc {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: #55503F;
+    max-width: 66ch;
+    margin: 1.75rem 0 2.5rem;
+}
+
+/* ---- Ledger pricing band ---- */
+.pkg-pricing {
+    background: linear-gradient(160deg, var(--ink) 0%, var(--ink-soft) 100%);
+    background-image:
+        radial-gradient(circle at 92% -20%, rgba(243,223,169,0.16), transparent 55%),
+        linear-gradient(160deg, var(--ink) 0%, var(--ink-soft) 100%);
+    color: var(--paper);
+    border-radius: 10px;
+    padding: 1.9rem 2.25rem;
+    margin-bottom: 3rem;
+    position: relative;
+    overflow: hidden;
+}
+.pkg-pricing::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgba(243,223,169,0.14);
+    border-radius: 10px;
+    pointer-events: none;
+}
+
+.pkg-ledger-rows { position: relative; z-index: 1; }
+
+.pkg-ledger-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.55rem 0;
+}
+.pkg-ledger-row + .pkg-ledger-row { border-top: 1px solid rgba(255,255,255,0.08); }
+
+.pkg-ledger-label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.76rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #ABA592;
+    white-space: nowrap;
+}
+.pkg-ledger-leader {
+    flex: 1;
+    border-bottom: 1px dotted rgba(255,255,255,0.18);
+    transform: translateY(-4px);
+}
+
+.pkg-ledger-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    padding-left: 1rem;
+}
+.pkg-ledger-discount {
+    color: #8FBF9F;
+    font-size: 0.78rem;
+    margin-left: 0.5rem;
+}
+
+.pkg-ledger-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.1rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--brass-soft);
+    position: relative;
+    z-index: 1;
+}
+.pkg-ledger-total .stat-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brass-glow);
+}
+.pkg-ledger-total .stat-value {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 2.5rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--brass-glow);
+}
+
+/* ---- Included header row ---- */
+.pkg-included-label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #8a8578;
+    margin-bottom: 1.25rem;
+}
+.pkg-included-count {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: var(--brass-deep);
+    background: var(--brass-glow);
+    border: 1px solid var(--brass-soft);
+    border-radius: 999px;
+    padding: 0.18rem 0.6rem;
+    white-space: nowrap;
+}
+.pkg-included-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+}
+
+/* ---- Checklist card wrapping the whole "what's included" block ---- */
+.pkg-checklist-card {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    margin-bottom: 2.75rem;
+    overflow: hidden;
+    box-shadow: 0 12px 28px -20px var(--shadow-color);
+    position: relative;
+}
+
+/* ---- The scalable checklist itself: CSS columns handle 100+ items gracefully ---- */
+.pkg-checklist {
+    columns: 2 260px;
+    column-gap: 0;
+    padding: 0.4rem 0;
+    max-height: 420px;
+    overflow-y: auto;
+}
+.pkg-checklist::-webkit-scrollbar { width: 8px; }
+.pkg-checklist::-webkit-scrollbar-track { background: transparent; }
+.pkg-checklist::-webkit-scrollbar-thumb {
+    background: var(--rule);
+    border-radius: 8px;
+}
+.pkg-checklist::-webkit-scrollbar-thumb:hover { background: var(--brass-soft); }
+
+.pkg-check-item {
+    break-inside: avoid;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.55rem 1.5rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--rule-soft);
+}
+.pkg-checklist .pkg-check-item:last-child { border-bottom: none; }
+
+.pkg-check-mark {
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+    margin-top: 0.1rem;
+    border-radius: 50%;
+    background: var(--verified);
+    color: var(--paper);
+    font-size: 0.62rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+}
+
+/* ---- Ticket-stub CTA ---- */
+.pkg-tear {
+    position: relative;
+    height: 1px;
+    background-image: linear-gradient(90deg, var(--rule) 60%, transparent 0%);
+    background-position: bottom;
+    background-size: 14px 1px;
+    background-repeat: repeat-x;
+    margin: 0 -3rem;
+}
+.pkg-tear::before,
+.pkg-tear::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    background: var(--paper);
+    border-radius: 50%;
+    transform: translateY(-50%);
+}
+.pkg-tear::before { left: -11px; }
+.pkg-tear::after { right: -11px; }
+
+.pkg-cta-wrap {
+    padding: 1.75rem 3rem 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.pkg-cta-note {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9C9587;
+}
+.pkg-cta-note strong {
+    color: var(--verified);
+    font-weight: 600;
+}
+
+.pkg-cta button {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 1.05rem 3.25rem;
+    background: var(--ink);
+    color: var(--paper);
+    border: 1px solid var(--ink);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all .25s cubic-bezier(.4,0,.2,1);
+}
+.pkg-cta button:hover {
+    background: var(--brass);
+    border-color: var(--brass);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px -10px rgba(161,124,63,0.45);
+}
+.pkg-cta button:active { transform: translateY(0); }
+.pkg-cta button:focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 3px;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 640px) {
+    .pkg-body { padding: 2.25rem 1.5rem 0; }
+    .pkg-header { flex-wrap: wrap; }
+    .pkg-name { font-size: 1.85rem; }
+    .pkg-ledger-total .stat-value { font-size: 1.9rem; }
+    .pkg-tear { margin: 0 -1.5rem; }
+    .pkg-cta-wrap { padding: 1.5rem 1.5rem 2rem; flex-direction: column; align-items: stretch; }
+    .pkg-cta button { width: 100%; }
+    .pkg-checklist { columns: 1; max-height: 340px; }
+    .pkg-check-item { padding: 0.55rem 1.1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pkg-cta button, .pkg-close, .pkg-segment { transition: none; }
+}
+</style>
+
+<div class="pkg-modal">
+    <div class="pkg-foil-edge"></div>
+
+    <div class="pkg-body">
+        <button type="button" class="pkg-close" data-bs-dismiss="modal" aria-label="Close">✕</button>
+
+        <div class="pkg-eyebrow">Package Details</div>
+
+        <div class="pkg-header">
+            <div class="pkg-logo">
+                <img src="{% static 'images/tbox_logo/orginal logo.png' %}" alt="TBOX Logo">
+            </div>
+
+            <div class="pkg-heading">
+                <div class="pkg-name">{{ package.package_name }}</div>
+                {% if package.package_code %}
+                    <div class="pkg-code">{{ package.package_code }}</div>
+                {% endif %}
+            </div>
+
+            {% if store_type_label %}
+            <div class="pkg-stamp">
+                <span>{{ store_type_label }}</span>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if package.package_description %}
+            <p class="pkg-desc">{{ package.package_description }}</p>
+        {% else %}
+            <div style="margin-top:1.75rem;"></div>
+        {% endif %}
+
+        <div class="pkg-pricing">
+            <div class="pkg-ledger-rows">
+                <div class="pkg-ledger-row">
+                    <div class="pkg-ledger-label">
+                        Installation
+                        <span class="pkg-ledger-leader"></span>
+                    </div>
+                    <div class="pkg-ledger-value">
+                        ৳{{ package.installation_fee|default:0|floatformat:2 }}
+                        {% if package.installation_discount %}
+                            <span class="pkg-ledger-discount">− ৳{{ package.installation_discount|floatformat:2 }} ({{ package.installation_discount_percentage|floatformat:0 }}%)</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="pkg-ledger-row">
+                    <div class="pkg-ledger-label">
+                        Service
+                        <span class="pkg-ledger-leader"></span>
+                    </div>
+                    <div class="pkg-ledger-value">
+                        ৳{{ package.service_fee|default:0|floatformat:2 }}
+                        {% if package.service_discount %}
+                            <span class="pkg-ledger-discount">− ৳{{ package.service_discount|floatformat:2 }} ({{ package.service_discount_percentage|floatformat:0 }}%)</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="pkg-ledger-total">
+                <div class="stat-label">Total due</div>
+                <div class="stat-value">৳{{ package.net_total_fee|floatformat:2 }}</div>
+            </div>
+        </div>
+
+        {% if grouped_data %}
+            <div class="pkg-included-label">
+                What's included
+                <span class="pkg-included-count">{{ grouped_data|length }}</span>
+            </div>
+
+            <div class="pkg-checklist-card">
+                <div class="pkg-checklist">
+                    {% for header, items in grouped_data.items %}
+                        <div class="pkg-check-item">
+                            <span class="pkg-check-mark">✓</span>
+                            <span>{{ header }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="pkg-tear"></div>
+
+    <div class="pkg-cta-wrap">
+        <div class="pkg-cta-note"><strong>✓</strong> Verified TBOX package</div>
+        <div class="pkg-cta">
+            <button class="book-packages" data-package_id="{{ package.package_id }}">Book this package</button>
+        </div>
+    </div>
+</div>
+<script>
+  var isAuthenticated = {{ request.user.is_authenticated|yesno:"true,false" }};
+
+  $(document).on('click', '.book-packages', function () {
+    var packageId = $(this).data('package_id');
+
+    if (!isAuthenticated) {
+      window.location.href = "/web/login/";
+      return;
+    }
+
+    var packageConfirmUrl = "{% url 'package_setup:package_confirm_view' 999999 %}".replace('999999', packageId);
+    window.location.href = packageConfirmUrl;
+  });
+</script>

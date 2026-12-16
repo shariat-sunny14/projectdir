@@ -1,0 +1,304 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'stock_reconciliation/css/stock_reconciliation.css' %}">
+<style>
+    #rcl_wrap { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --in:#047857; --in-bg:#ecfdf5; --out:#b91c1c; --out-bg:#fef2f2; }
+    .rcl-filter { display:grid; grid-template-columns:auto repeat(5, minmax(0,1fr)); align-items:end; gap:12px 14px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin:0 0.5rem 14px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+    .rcl-seg { display:inline-flex; background:#f1f5f9; border-radius:999px; padding:3px; }
+    .rcl-seg label { margin:0; padding:5px 14px; border-radius:999px; font-size:13px; font-weight:600; color:#475569; cursor:pointer; user-select:none; }
+    .rcl-seg input { display:none; }
+    .rcl-seg input:checked + label { background:#fff; color:#0f766e; box-shadow:0 1px 3px rgba(15,23,42,.12); }
+    .rcl-f { display:flex; flex-direction:column; gap:4px; min-width:0; }
+    .rcl-f label { margin:0; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; white-space:nowrap; }
+    .rcl-f .form-control, .rcl-f .form-select { height:38px; border-radius:10px; font-size:13px; width:100%; min-width:0; border:1px solid #dbe3ec; background-color:#f8fafc; }
+    .rcl-f .form-control:focus, .rcl-f .form-select:focus { border-color:#14b8a6; box-shadow:0 0 0 3px rgba(20,184,166,.15); background-color:#fff; }
+    .rcl-seg { align-self:end; height:38px; align-items:center; }
+    @media (max-width: 1200px) { .rcl-filter { grid-template-columns:repeat(3, minmax(0,1fr)); } .rcl-seg { grid-column:1 / -1; justify-self:start; } }
+    .rcl-kpis { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin:0 0.5rem 14px; }
+    .rcl-kpi { background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 14px; position:relative; overflow:hidden; }
+    .rcl-kpi::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--k,#0f766e); }
+    .rcl-kpi span { display:block; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+    .rcl-kpi b { font-size:22px; color:var(--ink); font-variant-numeric:tabular-nums; }
+    .rcl-kpi.ok { --k:#10b981; } .rcl-kpi.wait { --k:#f59e0b; } .rcl-kpi.add { --k:#2563eb; } .rcl-kpi.sub { --k:#ef4444; }
+    .rcl-card { background:#fff; border:1px solid var(--line); border-radius:14px; margin:0 0.5rem 1rem; padding:10px 12px 14px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+    #RECON_table { font-size:13px; }
+    #RECON_table thead th { white-space:nowrap; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; }
+    #RECON_table td { vertical-align:middle; }
+    #RECON_table .rc-no { font-weight:700; color:var(--ink); white-space:nowrap; }
+    #RECON_table .num { text-align:right !important; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    #RECON_table th, #RECON_table td { padding:9px 8px !important; }
+    #RECON_table .rc-sub { display:block; font-size:11.5px; color:var(--muted); font-weight:500; margin-top:1px; }
+    #RECON_table .appr b { display:block; font-weight:600; color:var(--ink); font-size:12.5px; }
+    #RECON_table .appr span { font-size:11.5px; color:var(--muted); }
+    #RECON_table .desc { max-width:200px; padding-left:16px !important; text-align:left !important; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .rc-type { display:inline-block; padding:2px 10px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+    .rc-type.add { background:var(--in-bg); color:var(--in); } .rc-type.sub { background:var(--out-bg); color:var(--out); }
+    .rc-type.mix { background:#eef2ff; color:#4338ca; }
+    .rc-status { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; }
+    .rc-status.ok { background:#dcfce7; color:#15803d; } .rc-status.wait { background:#fef3c7; color:#b45309; }
+    .rc-btn { border:1px solid #cbd5e1; background:#fff; border-radius:9px; width:32px; height:32px; padding:0; font-size:16px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; margin:0 2px; transition:all .15s; }
+    .rc-btn.wide { width:auto; padding:0 12px; font-size:13px; font-weight:600; gap:5px; }
+    .rc-acts { display:inline-flex; gap:4px; justify-content:center; }
+    #RECON_table tr.selected-row .rc-btn { background:#fff; }
+    #RECON_table tbody tr.selected-row td { background:#ccfbf1 !important; color:#0f172a !important; box-shadow:none !important; }
+    #RECON_table tbody tr.selected-row td:first-child { box-shadow:inset 4px 0 0 #0f766e !important; }
+    #RECON_table tbody tr:hover td { background:#f0fdfa; }
+    .rc-btn.edit { color:#b45309; border-color:#fcd34d; } .rc-btn.edit:hover { background:#f59e0b; color:#fff; border-color:#f59e0b; }
+    .rc-btn.view { color:#0f766e; border-color:#99f6e4; } .rc-btn.view:hover { background:#0f766e; color:#fff; border-color:#0f766e; }
+    /* view popup */
+    #rcl_modal { position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:2000; display:none; align-items:flex-start; justify-content:center; padding:5vh 12px; overflow:auto; }
+    #rcl_modal.open { display:flex; }
+    #rcl_modal .m-box { background:#fff; border-radius:16px; width:min(980px,100%); box-shadow:0 20px 50px rgba(15,23,42,.25); overflow:hidden; }
+    #rcl_modal .m-head { display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid #e2e8f0; background:linear-gradient(90deg,#f0fdfa,#fff); }
+    #rcl_modal .m-head h3 { font-size:17px; font-weight:700; margin:0; color:#0f172a; }
+    #rcl_modal .m-close { margin-left:auto; border:0; background:#f1f5f9; width:32px; height:32px; border-radius:8px; font-size:18px; cursor:pointer; }
+    #rcl_modal .m-body { padding:16px 18px 20px; }
+    #rcl_modal .m-meta { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 18px; margin-bottom:14px; }
+    #rcl_modal .m-meta span { display:block; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:#64748b; }
+    #rcl_modal .m-meta b { font-size:14px; color:#0f172a; font-weight:600; word-break:break-word; }
+    #rcl_modal table { width:100%; font-size:13px; border-collapse:separate; border-spacing:0; }
+    #rcl_modal th { background:#f8fafc; color:#64748b; font-size:11px; font-weight:700; text-transform:uppercase; padding:8px 10px; border-bottom:1px solid #e2e8f0; text-align:left; }
+    #rcl_modal td { padding:8px 10px; border-bottom:1px solid #f1f5f9; }
+    #rcl_modal .num { text-align:right; font-variant-numeric:tabular-nums; }
+    #rcl_modal tfoot td { font-weight:700; background:#f8fafc; }
+    @media (max-width: 900px) { .rcl-kpis, #rcl_modal .m-meta { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+</style>
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<main id="rcl_wrap">
+    <section class="container-fluid" style="margin-top: 0.5rem; margin-bottom:0.5rem;">
+        <section class="tb-page-shell">
+            <div class="tb-page-head">
+                <div class="row">
+                    <div class="col col-md-4 col-md-6 dashboar-head tb-head" style="display:flex; align-items: center; justify-content: space-between;">
+                        <div class="d-sm-flex align-items-center mb-2" style="height: 1.5rem; margin-left: 1rem;">
+                            <i class='bx bxs-book-content text-white req-head-icon'></i>
+                            <h1 class="h3 text-white req-head"><span class="tb-eyebrow">Inventory</span>Stock Reconciliation List<span class="tb-page-sub">Find, edit and check stock reconciliations</span></h1>
+                        </div>
+                        <div style="display:flex; gap:0.8rem; align-items:center; margin-right:1rem;">
+                            {% if billingBtn_access %}
+                            <button type="button" onClick="navigateTo('/item_pos_billing/')" class="btn bg-gradient text-white btn-xs item_payment_btn"
+                                style="font-weight: bolder; box-shadow: 4px 2px 5px 2px #639745d8; border-radius: 0.7rem; border: 1.5px solid #fff; font-size: 0.8rem; padding: 0.275rem 1.5rem;">
+                                Billing
+                            </button>
+                            {% endif %}
+                            <button type="button" class="btn text-white btn-xs moduleBtn" onClick="navigateTo('/stock_reconciliation_entry/')"
+                                style="font-weight: bolder; box-shadow: 4px 2px 5px 2px #639745d8; border-radius: 0.7rem; border: 1.5px solid #fff; font-size: 0.8rem; padding: 0.3rem 1.2rem;">
+                                <i class='bx bx-plus'></i> New Reconciliation
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- filters -->
+            <div class="rcl-filter">
+                <div class="rcl-seg">
+                    <input type="radio" name="rcl_option" id="rcl_all" value="1"><label for="rcl_all">All</label>
+                    <input type="radio" name="rcl_option" id="rcl_app" value="true"><label for="rcl_app">Approved</label>
+                    <input type="radio" name="rcl_option" id="rcl_unapp" value="false"><label for="rcl_unapp">Unapproved</label>
+                    <input type="radio" name="rcl_option" id="rcl_pending" value="pending"><label for="rcl_pending">Pending Approval</label>
+                </div>
+                <div class="rcl-f"><label for="rcl_from">From</label><input type="text" id="rcl_from" class="form-control datepicker" autocomplete="off"></div>
+                <div class="rcl-f"><label for="rcl_to">To</label><input type="text" id="rcl_to" class="form-control datepicker" autocomplete="off"></div>
+                <div class="rcl-f"><label for="rcl_org">Org</label>
+                    <select id="rcl_org" class="form-select">
+                        {% for org in org_list %}<option value="{{ org.org_id }}">{{ org.org_name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="rcl-f"><label for="rcl_branch">Branch</label><select id="rcl_branch" class="form-select"></select></div>
+                <div class="rcl-f"><label for="rcl_store">Store</label><select id="rcl_store" class="form-select"><option value="0">All Store</option></select></div>
+            </div>
+
+            <!-- totals of the list -->
+            <div class="rcl-kpis">
+                <div class="rcl-kpi"><span>Total</span><b id="k_total">0</b></div>
+                <div class="rcl-kpi ok"><span>Approved</span><b id="k_app">0</b></div>
+                <div class="rcl-kpi wait"><span>Waiting for approval</span><b id="k_wait">0</b></div>
+                <div class="rcl-kpi add"><span>Add / Subtract</span><b id="k_type">0 / 0</b></div>
+            </div>
+
+            <div class="rcl-card">
+                <div class="module-table">
+                    <table id="RECON_table" class="table table-striped table-hover" style="width: 100%;">
+                        <thead class="text-center table-header_itemlist">
+                            <tr>
+                                <th style="text-align:center;">SL</th>
+                                <th style="text-align:left;">Recon No / Date</th>
+                                <th style="text-align:center;">Type</th>
+                                <th style="text-align:center;">Store</th>
+                                <th style="text-align:center;">Items</th>
+                                <th style="text-align:right;">Total Qty</th>
+                                <th style="text-align:left; padding-left:16px !important;">Description</th>
+                                <th style="text-align:left;">Approved By</th>
+                                <th style="text-align:center;">Status</th>
+                                <th style="text-align:center; width:84px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recon_TB" style="text-align:center;"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+
+<!-- view popup -->
+<div id="rcl_modal" aria-hidden="true">
+    <div class="m-box">
+        <div class="m-head"><i class='bx bxs-book-content' style="font-size:22px;color:#0f766e;"></i><h3 id="rcl_m_title">Stock Reconciliation</h3><button type="button" class="m-close" title="Close">&times;</button></div>
+        <div class="m-body" id="rcl_m_body"></div>
+    </div>
+</div>
+
+<script>
+    function rcEsc(v) { return $('<div>').text(v == null ? '' : String(v)).html(); }
+    function rcNum(v) { v = parseFloat(v); return isNaN(v) ? '0' : (Math.round(v * 1000) / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
+    function rcMoney(v) { v = parseFloat(v); return isNaN(v) ? '0.00' : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function rcDate(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+    $(function () {
+        // remembered filters
+        var opt = localStorage.getItem('rclOption') || '1';
+        $('input[name="rcl_option"][value="' + opt + '"]').prop('checked', true);
+        var today = new Date(), past = new Date();
+        past.setMonth(past.getMonth() - 3);
+        $('#rcl_to').val(rcDate(today));
+        $('#rcl_from').val(localStorage.getItem('rclFrom') || rcDate(past));
+
+        function loadBranches() {
+            $.get('/get_branch_options/', { org_id: $('#rcl_org').val() }, function (data) {
+                var $b = $('#rcl_branch').empty();
+                $.each(data.branch_list || [], function (i, br) { $b.append('<option value="' + br.branch_id + '">' + rcEsc(br.branch_name) + '</option>'); });
+                loadList();
+            });
+        }
+
+        $.getJSON("{% url 'get_user_stores' %}?stock=1", function (r) {
+            $.each((r && r.stores) || [], function (i, s) { $('#rcl_store').append('<option value="' + s.store_id + '">' + rcEsc(s.store_name) + '</option>'); });
+        });
+
+        var busy = null;
+        function loadList() {
+            if (busy) { busy.abort(); }
+            // Pending Approval: date filter lagbe na
+            var isPending = $('input[name="rcl_option"]:checked').val() === 'pending';
+            $('#rcl_from, #rcl_to').prop('disabled', isPending).css('opacity', isPending ? 0.5 : 1);
+            busy = $.getJSON("{% url 'get_reconciliation_list_page' %}", {
+                option: $('input[name="rcl_option"]:checked').val(),
+                org_filter: $('#rcl_org').val(),
+                branch_filter: $('#rcl_branch').val(),
+                store_filter: $('#rcl_store').val(),
+                from_date: $('#rcl_from').val(),
+                to_date: $('#rcl_to').val()
+            }).done(function (res) {
+                var rows = (res && res.data) || [];
+                if ($.fn.DataTable && $.fn.DataTable.isDataTable('#RECON_table')) { $('#RECON_table').DataTable().destroy(); }
+                var $tb = $('#recon_TB').empty();
+                var nApp = 0, nAdd = 0;
+                rows.forEach(function (r, i) {
+                    if (r.is_approved) { nApp++; }
+                    if (r.is_add) { nAdd++; }
+                    $tb.append(
+                        '<tr class="recon-row" data-id="' + r.recon_id + '">' +
+                        '<td>' + (i + 1) + '</td>' +
+                        '<td class="rc-no" style="text-align:left;">' + rcEsc(r.recon_no) + '<span class="rc-sub">' + rcEsc(r.recon_date) + '</span></td>' +
+                        (r.is_mixed
+                            ? '<td><span class="rc-type mix">&plusmn; Mixed</span></td>'
+                            : '<td><span class="rc-type ' + (r.is_add ? 'add' : 'sub') + '">' + (r.is_add ? '+ ' : '&minus; ') + rcEsc(r.type_name) + '</span></td>') +
+                        '<td>' + rcEsc(r.store_name) + '</td>' +
+                        '<td>' + r.items + '</td>' +
+                        (r.is_mixed
+                            ? '<td class="num" style="font-weight:700;"><span style="color:#047857;">+' + rcNum(r.add_qty) + '</span> / <span style="color:#b91c1c;">&minus;' + rcNum(r.sub_qty) + '</span></td>'
+                            : '<td class="num" style="font-weight:700;color:' + (r.is_add ? '#047857' : '#b91c1c') + ';">' + (r.is_add ? '+' : '&minus;') + rcNum(r.total_qty) + '</td>') +
+                        '<td class="desc" title="' + rcEsc(r.description) + '">' + (rcEsc(r.description) || '<span style="color:#94a3b8;">-</span>') + '</td>' +
+                        '<td class="appr" style="text-align:left;">' + (r.is_approved ? '<b>' + (rcEsc(r.approved_by) || '-') + '</b><span>' + rcEsc(r.approved_date) + '</span>' : '<span>Not approved yet</span>') + '</td>' +
+                        '<td>' + (r.is_approved ? '<span class="rc-status ok"><i class="bx bx-check-circle"></i>Approved</span>' : '<span class="rc-status wait"><i class="bx bx-time-five"></i>Unapproved</span>') + '</td>' +
+                        '<td><div class="rc-acts">' +
+                        '<button type="button" class="rc-btn view" title="View" data-id="' + r.recon_id + '"><i class="bx bx-show"></i></button>' +
+                        (r.is_approved ? '' : '<button type="button" class="rc-btn edit" title="Edit" data-id="' + r.recon_id + '"><i class="bx bx-edit-alt"></i></button>') +
+                        '</div></td></tr>'
+                    );
+                });
+                $('#k_total').text(rows.length);
+                $('#k_app').text(nApp);
+                $('#k_wait').text(rows.length - nApp);
+                $('#k_type').text(nAdd + ' / ' + (rows.length - nAdd));
+                if ($.fn.DataTable) {
+                    $('#RECON_table').DataTable({ ordering: false, language: { emptyTable: 'No stock reconciliation found for this filter' } });
+                } else if (!rows.length) {
+                    $tb.html('<tr><td colspan="11" style="color:#94a3b8;padding:18px;">No stock reconciliation found for this filter</td></tr>');
+                }
+                var sel = localStorage.getItem('selectedReconListID');
+                if (sel) { $('.recon-row[data-id="' + sel + '"]').addClass('selected-row'); }
+            });
+        }
+
+        $('input[name="rcl_option"]').on('change', function () { localStorage.setItem('rclOption', this.value); loadList(); });
+        $('#rcl_org').on('change', loadBranches);
+        $('#rcl_branch, #rcl_store, #rcl_to').on('change', loadList);
+        $('#rcl_from').on('change', function () { localStorage.setItem('rclFrom', this.value); loadList(); });
+        loadBranches();
+
+        $(document).on('click', '.recon-row', function () {
+            $('.recon-row').removeClass('selected-row');
+            $(this).addClass('selected-row');
+            localStorage.setItem('selectedReconListID', $(this).data('id'));
+        });
+
+        // Edit -> entry page with this reconciliation
+        $(document).on('click', '.rc-btn.edit', function (e) {
+            e.stopPropagation();
+            localStorage.setItem('selectedReconListID', $(this).data('id'));
+            window.location.href = "{% url 'stock_reconciliation_entry' %}?recon_id=" + encodeURIComponent($(this).data('id'));
+        });
+
+        // View -> popup with all items
+        function closeModal() { $('#rcl_modal').removeClass('open'); }
+        $(document).on('click', '#rcl_modal .m-close', closeModal);
+        $(document).on('click', '#rcl_modal', function (e) { if (e.target === this) { closeModal(); } });
+        $(document).on('keydown', function (e) { if (e.key === 'Escape') { closeModal(); } });
+
+        $(document).on('click', '.rc-btn.view', function (e) {
+            e.stopPropagation();
+            var id = $(this).data('id');
+            $('#rcl_m_title').text('Loading...');
+            $('#rcl_m_body').html('<div style="text-align:center;color:#94a3b8;padding:30px;"><i class="bx bx-loader-alt bx-spin" style="font-size:26px;"></i></div>');
+            $('#rcl_modal').addClass('open');
+            $.getJSON("{% url 'show_reconciliation_details' %}", { recon_id: id, org_id: $('#rcl_org').val() }).done(function (r) {
+                var add = String(r.recon_type) === '1', mixed = String(r.recon_type) === '5';
+                $('#rcl_m_title').text('Stock Reconciliation ' + (r.recon_no || ''));
+                var meta = [['Recon No', r.recon_no], ['Date', r.recon_date], ['Type', mixed ? '± Mixed (item-wise)' : (add ? '+ ' : '− ') + (r.type_name || '')], ['Status', r.is_approved ? 'Approved' : 'Unapproved'],
+                            ['Store', r.store_name], ['Branch', r.branch_name], ['Approved By', r.approved_by], ['Approved Date', r.approved_date]];
+                var h = '<div class="m-meta">';
+                meta.forEach(function (m) { h += '<div><span>' + m[0] + '</span><b>' + (rcEsc(m[1]) || '-') + '</b></div>'; });
+                h += '</div>';
+                if (r.description) { h += '<div style="margin:-4px 0 12px;font-size:13px;color:#334155;"><b style="color:#64748b;font-size:11px;text-transform:uppercase;">Description:</b> ' + rcEsc(r.description) + '</div>'; }
+                h += '<div style="overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px;"><table><thead><tr><th>SL</th><th>Item No</th><th>Item</th><th>Type</th><th>Recon Type</th><th class="num">Stock now</th><th class="num">Recon Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>';
+                var tq = 0, ta = 0, net = 0;
+                (r.items || []).forEach(function (it, i) {
+                    var q = parseFloat(it.recon_qty) || 0, p = parseFloat(it.item_price) || 0;
+                    var ia = String(it.recon_type || r.recon_type) === '1';
+                    tq += q; ta += q * p; net += ia ? q : -q;
+                    h += '<tr><td>' + (i + 1) + '</td><td>' + rcEsc(it.item_no) + '</td><td>' + rcEsc(it.item_name) + '</td><td>' + rcEsc(it.item_type) + '</td>' +
+                        '<td><span class="rc-type ' + (ia ? 'add' : 'sub') + '">' + (ia ? '+ ' : '− ') + rcEsc(it.recon_type_name || r.type_name || '') + '</span></td>' +
+                        '<td class="num">' + rcNum(it.stock_qty) + '</td><td class="num" style="font-weight:700;color:' + (ia ? '#047857' : '#b91c1c') + ';">' + (ia ? '+' : '−') + rcNum(q) + '</td>' +
+                        '<td class="num">' + rcMoney(p) + '</td><td class="num">' + rcMoney(q * p) + '</td></tr>';
+                });
+                if (!(r.items || []).length) { h += '<tr><td colspan="9" style="text-align:center;color:#94a3b8;">No items</td></tr>'; }
+                h += '</tbody><tfoot><tr><td colspan="6" class="num">Total (net)</td><td class="num">' + (net >= 0 ? '+' : '−') + rcNum(Math.abs(net)) + '</td><td></td><td class="num">' + rcMoney(ta) + '</td></tr></tfoot></table></div>';
+                if (!r.is_approved) {
+                    h += '<div style="text-align:right;margin-top:14px;"><a class="rc-btn edit wide" style="text-decoration:none;" href="{% url 'stock_reconciliation_entry' %}?recon_id=' + encodeURIComponent(id) + '"><i class="bx bx-edit"></i>Edit this reconciliation</a></div>';
+                }
+                $('#rcl_m_body').html(h);
+            }).fail(function () {
+                $('#rcl_m_title').text('Stock Reconciliation');
+                $('#rcl_m_body').html('<div style="text-align:center;color:#94a3b8;padding:30px;">Could not load this reconciliation</div>');
+            });
+        });
+    });
+</script>
+{% endblock %}

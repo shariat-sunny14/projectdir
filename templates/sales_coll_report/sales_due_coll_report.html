@@ -1,0 +1,222 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'sales_coll_report_style/css/sales_coll_report_style.css' %}">
+<link rel="stylesheet" href="{% static 'sales_coll_report_style/css/sales_due_coll_report.css' %}?v=1">
+{% include 'after_close/ac_report_panel.html' with ac_after='#sdcSummary' %}
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<!-- loader start -->
+<div class="loader"></div>
+<!-- loader end -->
+<main class="sdc-root">
+    <section>
+        <div class="container-fluid">
+            <!-- Main Heading -->
+            <div class="row">
+                <div class="col col-md-4 col-md-6 dashboar-head tb-head">
+                    <div class="d-sm-flex align-items-center mb-2" style="height: 2rem;">
+                        <i class='bx bx-spreadsheet text-success req-head-icon'></i>
+                        <h1 class="h3 text-success req-head"><span class="tb-eyebrow">Reports</span>Sales, Due &amp; Collection Report<span class="tb-page-sub">Sales, new due, due collection and closing due of a period</span></h1>
+                        <div style="position: absolute; right: 2rem;">
+                            {% if billingBtn_access %}
+                            <button type="button" onClick="navigateTo('/item_pos_billing/')"
+                                class="btn btn-success bg-gradient col-ms-3 text-white btn-xs item_payment_btn"
+                                style="display: flex; font-size: 0.8rem; font-weight: bolder; box-shadow: 4px 5px 10px 0px #43507e; border-radius: 0.7rem; border: 1.5px solid #fff; height: 1.7rem; padding: 0.5rem 1.3rem; flex-direction: row; flex-wrap: nowrap; align-items: center;">
+                                Billing
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- filter -->
+    <section>
+        <div class="card" style="align-items: start; margin-bottom: 0.5rem;">
+            <div class="card-body col-sm-12">
+                <div class="report-filter">
+                    <div class="date-range">
+                        <div id="sdcFilter" class="row date_range-body col-sm-range" style="display:flex; font-size: 0.8rem;">
+                            <div class="date_range-element col-sm-12" style="display:flex">
+                                <div class="row g-3 col-sm-4 align-items-center">
+                                    <div class="col-auto">
+                                        <label for="id_filter_org" class="col-form-label">Org :</label>
+                                    </div>
+                                    <div class="col-sm-9">
+                                        <select id="id_filter_org" name="filter_org" class="form-select item_inputbox store_Selectbox">
+                                            {% for org in org_list %}
+                                            <option id="{{org.org_id}}" value="{{org.org_id}}">{{org.org_name}}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="row g-3 col-sm-4 align-items-center">
+                                    <div class="col-auto">
+                                        <label for="id_filter_branch" class="col-form-label">Branch :</label>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        <select id="id_filter_branch" name="filter_branch" class="form-select item_inputbox store_Selectbox"></select>
+                                    </div>
+                                </div>
+                                <div class="row g-3 col-sm-4 align-items-center">
+                                    <div class="col-auto">
+                                        <label for="due_from" class="col-form-label">From :</label>
+                                    </div>
+                                    <div class="col-sm-9">
+                                        <input type="text" class="form-control item_inputbox datepicker" id="due_from" name="due_from" autocomplete="off" required>
+                                    </div>
+                                </div>
+                                <div class="row g-3 col-sm-4 align-items-center">
+                                    <div class="col-auto">
+                                        <label for="due_to" class="col-form-label">To :</label>
+                                    </div>
+                                    <div class="col-sm-9">
+                                        <input type="text" class="form-control item_inputbox datepicker" id="due_to" name="due_to" autocomplete="off" required>
+                                    </div>
+                                </div>
+                                <div class="row g-3 col-report-Btn align-items-center">
+                                    <div class="col-auto">
+                                        <button type="button" id="sdcRefresh" class="btn btn-success btn-xs text-white" style="padding: 0.175rem 0.6rem;">
+                                            <i class='bx bx-refresh'></i> Show
+                                        </button>
+                                        <button type="button" id="generatePDF" class="btn btn-primary invBtn btn-xs text-white SDCollDtlsReport" style="padding: 0.175rem 0.6rem;">
+                                            <i class='bx bx-printer'></i> Print
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- report -->
+    <section>
+        <div class="card">
+            <div class="card-body" style="padding: 0.6rem 0.7rem;">
+                <div id="sdcSummary"><div class="sdc-loading">Select branch and date to see the report</div></div>
+
+                <div class="sdc-tabs" role="tablist">
+                    <button type="button" class="sdc-tab active" data-pane="sdcDay">Day-wise Summary <span class="sdc-count" id="sdcCntDay">0</span></button>
+                    <button type="button" class="sdc-tab" data-pane="sdcPeriod">This Period Bills <span class="sdc-count" id="sdcCntPeriod">0</span></button>
+                    <button type="button" class="sdc-tab" data-pane="sdcPrev">Previous Due Collected <span class="sdc-count" id="sdcCntPrev">0</span></button>
+                </div>
+                <div id="sdcDay" class="sdc-pane active">
+                    <p class="sdc-pane-help">Every amount is on its own date: a bill on the bill date, a due collection on the day the money came. "Due at day end" is the total due of the branch at the end of that day.</p>
+                    <div class="sdc-body"></div>
+                </div>
+                <div id="sdcPeriod" class="sdc-pane">
+                    <p class="sdc-pane-help">Bills made inside the period, with what was collected against them inside the period and the due left on the To date.</p>
+                    <div class="sdc-body"></div>
+                </div>
+                <div id="sdcPrev" class="sdc-pane">
+                    <p class="sdc-pane-help">Bills made before the period that got a due collection, cancel or refund inside the period.</p>
+                    <div class="sdc-body"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="{% static 'sales_coll_report_style/js/sales_due_coll_report.js' %}?v=1"></script>
+    <script>
+        $(function () {
+            var R = window.SDCReport;
+            var lastReq = null;
+
+            function todayStr() {
+                var t = new Date();
+                return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+            }
+
+            $('#due_from').val(todayStr());
+            $('#due_to').val(todayStr());
+
+            // tabs
+            $(document).on('click', '.sdc-tab', function () {
+                $('.sdc-tab').removeClass('active');
+                $(this).addClass('active');
+                $('.sdc-pane').removeClass('active');
+                $('#' + $(this).data('pane')).addClass('active');
+            });
+
+            function render(data) {
+                $('#sdcSummary').html(R.summaryHtml(data));
+                $('#sdcDay .sdc-body').html(R.dayTable(data));
+                $('#sdcPeriod .sdc-body').html(R.periodTable(data));
+                $('#sdcPrev .sdc-body').html(R.prevTable(data));
+                $('#sdcCntDay').text((data.day_rows || []).length);
+                $('#sdcCntPeriod').text((data.period_rows || []).length);
+                $('#sdcCntPrev').text((data.prev_rows || []).length);
+            }
+
+            function load() {
+                var branch = $('#id_filter_branch').val();
+                var from = $('#due_from').val();
+                var to = $('#due_to').val();
+                if (!branch || !from || !to) return;
+                if (lastReq) lastReq.abort();
+                $('#sdcSummary').html('<div class="sdc-loading">Loading…</div>');
+                lastReq = $.ajax({
+                    url: '/get_sales_due_collection_report/',
+                    type: 'POST',
+                    dataType: 'json',
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                    data: { due_from: from, due_to: to, org_id: $('#id_filter_org').val(), branch_id: branch },
+                    success: render,
+                    error: function (xhr, status) {
+                        if (status === 'abort') return;
+                        var msg = (xhr.responseJSON && xhr.responseJSON.error) || 'Report could not be loaded';
+                        $('#sdcSummary').html('<div class="sdc-warn">' + R.esc(msg) + '</div>');
+                    }
+                });
+            }
+
+            $('#due_from, #due_to, #id_filter_branch').on('change', load);
+            $('#sdcRefresh').on('click', load);
+
+            // print page
+            $(document).on('click', '.SDCollDtlsReport', function (e) {
+                e.preventDefault();
+                var url = "{% url 'sales_due_coll_details_report' %}" +
+                    "?org_id=" + encodeURIComponent($('#id_filter_org').val()) +
+                    "&branch_id=" + encodeURIComponent($('#id_filter_branch').val()) +
+                    "&due_from=" + encodeURIComponent($('#due_from').val()) +
+                    "&due_to=" + encodeURIComponent($('#due_to').val());
+                window.open(url, '_blank');
+            });
+
+            // branch options org-wise
+            function updateBranchOptionsfilter() {
+                $.ajax({
+                    url: '/get_branch_options/',
+                    method: 'GET',
+                    data: { org_id: $('#id_filter_org').val() },
+                    success: function (data) {
+                        var $b = $('#id_filter_branch').empty();
+                        $.each(data.branch_list, function (i, branch) {
+                            $b.append($('<option>').val(branch.branch_id).text(branch.branch_name));
+                        });
+                        $b.trigger('change');
+                    },
+                    error: function (error) { console.error('Error fetching branch options:', error); }
+                });
+            }
+            $('#id_filter_org').on('change', updateBranchOptionsfilter);
+            updateBranchOptionsfilter();
+        });
+
+        window.addEventListener("load", function () {
+            var loader = document.querySelector(".loader");
+            if (loader) loader.classList.add("loader-hidden");
+        });
+    </script>
+</main>
+{% endblock %}

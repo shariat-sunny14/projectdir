@@ -1,0 +1,1251 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'stock_reconciliation/css/stock_reconciliation.css' %}">
+<style>
+    .dropdown-menu {
+        position: absolute;
+        width: 95.5%;
+        padding: 2px 2px 2px !important;
+        margin-top: 0.3rem;
+        font-size: 0.8rem !important;
+        color: #212529;
+        text-align: left;
+        list-style: none;
+        background-color: var(--tb-card, #fff);
+        background-clip: padding-box;
+        border: 1px solid rgba(0, 0, 0, .15);
+        border-radius: 0.25rem;
+        z-index: 1;
+        overflow: hidden;
+    }
+    /* ===== premium entry page ===== */
+    .rce *, .rce *::before, .rce *::after { box-sizing:border-box; }
+    .rce { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --brand:#0f766e; padding:0 0.5rem; }
+    .rce-card { background:#fff; border:1px solid var(--line); border-radius:16px; box-shadow:0 1px 3px rgba(15,23,42,.05); margin-bottom:14px; overflow:visible; }
+    .rce-card-head { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid #f1f5f9; }
+    .rce-card-head h3 { margin:0; font-size:16px; font-weight:700; color:var(--ink); }
+    .rce-card-head p { margin:2px 0 0; font-size:12.5px; color:var(--muted); }
+    .rce-ico { width:38px; height:38px; border-radius:11px; background:linear-gradient(135deg,#ccfbf1,#f0fdfa); color:var(--brand); display:inline-flex; align-items:center; justify-content:center; font-size:20px; flex:none; }
+    .rce-pill { margin-left:auto; display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:700; }
+    .rce-pill.new { background:#eff6ff; color:#1d4ed8; } .rce-pill.wait { background:#fef3c7; color:#b45309; } .rce-pill.ok { background:#dcfce7; color:#15803d; }
+    .rce-count { margin-left:auto; background:#f1f5f9; color:#475569; border-radius:999px; padding:5px 12px; font-size:12.5px; }
+    .rce-count b { color:var(--ink); }
+    .rce-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 18px; padding:16px 18px 18px; }
+    .rce-full { grid-column:1 / -1; }
+    .rce-field > label:first-child { display:block; margin:0 0 5px; font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+    .rce-field > label em { color:#dc2626; font-style:normal; }
+    .rce .rce-field .form-control { width:100%; height:42px; border-radius:11px; border:1px solid #dbe3ec; background-color:#f8fafc; font-size:14px; color:var(--ink); box-shadow:none; padding:0 12px; }
+    .rce .rce-field textarea.form-control { height:auto; min-height:64px; padding:10px 12px; resize:vertical; }
+    .rce .rce-field .form-control:focus { border-color:#14b8a6; background-color:#fff; box-shadow:0 0 0 3px rgba(20,184,166,.15); }
+    .rce .rce-field .form-control[readonly] { background:#f1f5f9; color:#334155; font-weight:600; }
+    .rce-hint { display:block; margin-top:5px; font-size:12px; color:var(--muted); }
+    .rce-hint.add { color:#047857; font-weight:600; } .rce-hint.sub { color:#b91c1c; font-weight:600; }
+    .rce-switch { display:flex; align-items:center; gap:12px; height:42px; padding:0 12px; border:1px solid #dbe3ec; border-radius:11px; background:#f8fafc; cursor:pointer; margin:0; }
+    .rce-switch input { position:absolute; opacity:0; width:0; height:0; }
+    .rce-track { width:42px; height:24px; border-radius:999px; background:#cbd5e1; position:relative; flex:none; transition:background .2s; }
+    .rce-knob { position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.2); transition:left .2s; }
+    .rce-switch input:checked + .rce-track { background:#10b981; }
+    .rce-switch input:checked + .rce-track .rce-knob { left:21px; }
+    .rce-switch input:disabled + .rce-track { opacity:.6; }
+    .rce-switch-text { display:flex; flex-direction:column; line-height:1.15; }
+    .rce-switch-text b { font-size:13px; color:var(--ink); font-weight:600; }
+    .rce-switch-text small { font-size:11.5px; color:var(--muted); }
+    .rce-search-row { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; padding:14px 18px 10px; }
+    .rce-search, .rce-supplier { position:relative; }
+    .rce-search > i, .rce-supplier > i { position:absolute; left:13px; top:12px; font-size:18px; color:#94a3b8; z-index:2; pointer-events:none; }
+    .rce .rce-search .form-control, .rce .rce-supplier .form-select { width:100%; height:44px; border-radius:12px; padding-left:40px; font-size:14px; border:1.5px solid #dbe3ec; background-color:#fff; box-shadow:none; }
+    .rce .rce-search .form-control { border-color:#5eead4; background:#f0fdfa; }
+    .rce .rce-search .form-control:focus { border-color:#14b8a6; box-shadow:0 0 0 4px rgba(20,184,166,.15); background:#fff; }
+    .rce-search .twitter-typeahead, .rce-search .dropdown-menu { width:100% !important; }
+    .rce-table-wrap { margin:0 18px; border:1px solid var(--line); border-radius:12px; overflow-x:auto; position:relative; }
+    .rce-table { margin:0 !important; font-size:13px; counter-reset:rcesl; }
+    .rce-table thead th { background:#f8fafc !important; color:#64748b !important; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:10px 8px !important; border-bottom:1px solid var(--line) !important; text-align:center; white-space:nowrap; }
+    .rce-table tbody tr { counter-increment:rcesl; border-style:solid !important; }
+    .rce-table tbody td { padding:8px !important; vertical-align:middle; border-bottom:1px solid #f1f5f9 !important; color:#334155; font-size:13px !important; background:#fff !important; }
+    .rce-table tbody tr:hover td { background:#f8fafc !important; }
+    .rce-table tbody td:first-child::before { content:counter(rcesl); color:#94a3b8; font-weight:600; }
+    .rce-table tbody td.posItemsName_id { font-weight:600; color:var(--ink); }
+    .rce-table tbody input.rce-qty-err { border-color:#dc2626 !important; background:#fef2f2 !important; box-shadow:0 0 0 3px rgba(220,38,38,.15) !important; }
+    .rce-table tbody td.product_total { text-align:right !important; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
+    .rce-table tbody input.form-control { height:34px; border-radius:9px; border:1px solid #dbe3ec; font-size:13px; font-weight:600; box-shadow:none; margin:0 auto; }
+    .rce-table tbody input.form-control:focus { border-color:#14b8a6; box-shadow:0 0 0 3px rgba(20,184,166,.15); }
+    .rce-table .itemAdd_del_btn { width:30px; height:30px; padding:0 !important; border-radius:9px !important; background:#fef2f2 !important; color:#dc2626 !important; border:1px solid #fecaca !important; font-weight:700; }
+    .rce-table .itemAdd_del_btn:hover { background:#dc2626 !important; color:#fff !important; }
+    .rce-table .itemAdd_del_btn:disabled { opacity:.4; }
+    .rce-table select.rce-rtype { height:38px; width:95%; margin:0 auto; padding:4px 8px; border-radius:10px; font-size:13px; font-weight:700; text-align:center; cursor:pointer; }
+    .rce-table select.rce-rtype.none { background:#fffbeb; border-color:#fcd34d; color:#92400e; }
+    .rce-table select.rce-rtype.add { background:#ecfdf5; border-color:#6ee7b7; color:#047857; }
+    .rce-table select.rce-rtype.sub { background:#fef2f2; border-color:#fca5a5; color:#b91c1c; }
+    .rce-table select.rce-rtype.rce-rtype-err { box-shadow:0 0 0 3px rgba(220,38,38,.25); border-color:#dc2626; }
+    .rce-table select.rce-rtype:disabled { opacity:.8; cursor:not-allowed; }
+    .rce-empty { display:none; flex-direction:column; align-items:center; gap:2px; padding:26px 10px 30px; color:#94a3b8; text-align:center; }
+    .rce-empty i { font-size:34px; color:#cbd5e1; } .rce-empty b { color:#64748b; font-size:14px; } .rce-empty span { font-size:12.5px; }
+    .rce-table-wrap.is-empty .rce-empty { display:flex; }
+    .rce-summary { display:flex; justify-content:flex-end; gap:28px; padding:14px 22px 16px; }
+    .rce-summary div { text-align:right; }
+    .rce-summary span { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+    .rce-summary b { font-size:18px; color:var(--ink); font-variant-numeric:tabular-nums; }
+    .rce-summary .big b { font-size:22px; color:var(--brand); }
+    .rce-actions { position:sticky; bottom:8px; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:rgba(255,255,255,.96); backdrop-filter:blur(6px); border:1px solid var(--line); border-radius:16px; padding:10px 14px; box-shadow:0 8px 24px rgba(15,23,42,.08); margin-bottom:10px; }
+    .rce-actions-note { font-size:12.5px; color:var(--muted); display:flex; align-items:center; gap:6px; }
+    .rce-actions-btns { display:flex; gap:8px; flex-wrap:wrap; }
+    .rce-btn { display:inline-flex; align-items:center; gap:6px; height:40px; padding:0 18px; border-radius:11px; font-size:14px; font-weight:600; border:1px solid transparent; cursor:pointer; transition:all .15s; }
+    .rce-btn i { font-size:17px; }
+    .rce-btn.ghost { background:#fff; border-color:#cbd5e1; color:#334155; } .rce-btn.ghost:hover { background:#f1f5f9; }
+    .rce-btn.soft { background:#eff6ff; border-color:#bfdbfe; color:#1d4ed8; } .rce-btn.soft:hover { background:#dbeafe; }
+    .rce-btn.primary { background:linear-gradient(135deg,#0f766e,#14b8a6); color:#fff; box-shadow:0 4px 12px rgba(15,118,110,.25); } .rce-btn.primary:hover { filter:brightness(1.05); }
+    .rce-btn.amber { background:linear-gradient(135deg,#d97706,#f59e0b); color:#fff; box-shadow:0 4px 12px rgba(217,119,6,.25); } .rce-btn.amber:hover { filter:brightness(1.05); }
+    .rce-btn:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
+    @media (max-width: 992px) { .rce-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } .rce-search-row { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+
+<main>
+    <section class="container-fluid" style="margin-top: 0.5rem; margin-bottom:0.5rem;">
+        <section class="tb-page-shell">
+            <div class="tb-page-head">
+                <!-- Main Heading -->
+                <div class="row"
+                    style="display: flex; justify-content: center; text-align: center; align-items: center;">
+                    <div class="col col-md-4 col-md-6 dashboar-head tb-head" style="display:flex; align-items:center; justify-content:space-between;">
+                        <div class="d-sm-flex align-items-center mb-2" style="margin-left: 0.5rem;">
+                            <i class='bx bxs-book-content text-white req-head-icon'></i>
+                            <h1 class="h3 text-white req-head"><span class="tb-eyebrow">Inventory</span><span id="recon_page_title">Add Stock Reconciliation</span><span class="tb-page-sub">Match system stock with physical stock</span></h1>
+                        </div>
+                        <div style="display:flex; gap:0.6rem; align-items:center; margin-right:1rem;">
+                            <button type="button" class="btn text-white btn-xs moduleBtn" onClick="navigateTo('/stock_reconciliation_service/')"
+                                style="font-weight: bolder; box-shadow: 4px 2px 5px 2px #639745d8; border-radius: 0.7rem; border: 1.5px solid #fff; font-size: 0.8rem; padding: 0.3rem 1.2rem;">
+                                <i class='bx bx-list-ul'></i> Reconciliation List
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- containt start -->
+            <section class="rce">
+                <!-- old in-page list filters: kept hidden so the old scripts keep working -->
+                <div style="display:none;">
+                    <div class="col-sm-4" style="display:none;">
+                        <div class="card main-card">
+                            <div class="card-body card-body_item_setup">
+                                <div class="itemfilter_container">
+                                    <div class="filter_head">
+                                        <h2 class="text-warning">Filtering</h2>
+                                    </div>
+                                    <!--  -->
+                                    <div class="row">
+                                        <div class="col-sm-12">
+                                            <div class="card main-card">
+                                                <div class="card-body card-body_item_setup"
+                                                    style="display: flex; justify-content: center; border-bottom: 1px solid rgb(211, 211, 211);">
+                                                    <div class="form-check form-check-inline inline_item">
+                                                        <input class="form-check-input radio1" type="radio"
+                                                            name="option" value="1" id="allList" checked>
+                                                        <label class="form-check-label" for="allList">All</label>
+                                                    </div>
+                                                    <div class=" form-check form-check-inline inline_item">
+                                                        <input class="form-check-input radio2" type="radio"
+                                                            name="option" value="true" id="activeList">
+                                                        <label class="form-check-label"
+                                                            for="activeList">Approved</label>
+                                                    </div>
+                                                    <div class="form-check form-check-inline inline_item">
+                                                        <input class="form-check-input radio3" type="radio"
+                                                            name="option" value="false" id="inactiveList">
+                                                        <label class="form-check-label"
+                                                            for="inactiveList">Pending</label>
+                                                    </div>
+                                                    <!--  -->
+                                                    <div class="form-check form-check-inline"
+                                                        style="position: relative; z-index: 1; margin-bottom: 6px;">
+                                                        <a onClick="navigateTo('/stock_reconciliation_service/')"
+                                                            class="btn btn-danger text-white btn-xs item_del_btn">
+                                                            Clear
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                                <!--  -->
+                                                <div class="container col-sm-12" style="margin-top: 1rem;">
+                                                    <div class="row org-filterRow">
+                                                        <label for="id_org_filter"
+                                                            class="col-org_filter col-form-label font_size_filter">
+                                                            Org Name:
+                                                        </label>
+                                                        <div class="org_bran_selectbox">
+                                                            <select id="id_org_filter" name="org_filter"
+                                                                class="form-select item_inputbox"
+                                                                aria-label="Default select example">
+                                                                {% for org in org_list %}
+                                                                <option value="{{org.org_id}}">
+                                                                    {{ org.org_name }}
+                                                                </option>
+                                                                {% endfor %}
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--  -->
+                                                <div class="container col-sm-12">
+                                                    <div class="row org-filterRow">
+                                                        <label for="id_branchs_filter"
+                                                            class="col-org_filter col-form-label font_size_filter">
+                                                            Branchs:
+                                                        </label>
+                                                        <div class="org_bran_selectbox">
+                                                            <select id="id_branchs_filter" name="branchs_filter"
+                                                                class="form-control item_inputbox">
+                                                                <!-- branch List -->
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--  -->
+                                                <div class="container col-sm-12">
+                                                    <div class="row org-filterRow">
+                                                        <label for="id_store_filter"
+                                                            class="col-org_filter col-form-label font_size_filter">
+                                                            Store:
+                                                        </label>
+                                                        <div class="org_bran_selectbox">
+                                                            <select id="id_store_filter" name="store_filter"
+                                                                class="form-select item_inputbox"
+                                                                aria-label="Default select example">
+                                                                <!--  -->
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--  -->
+                                                <div class="container col-sm-12">
+                                                    <div class="row org-filterRow">
+                                                        <label for="id_from_date"
+                                                            class="col-org_filter col-form-label font_size_filter">
+                                                            From Date:
+                                                        </label>
+                                                        <div class="org_bran_selectbox">
+                                                            <input type="text" id="id_from_date" name="from_date"
+                                                                class="form-control item_inputbox datepicker">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--  -->
+                                                <div class="container col-sm-12" style="margin-bottom: 1rem;">
+                                                    <div class="row org-filterRow">
+                                                        <label for="id_to_date"
+                                                            class="col-org_filter col-form-label font_size_filter">
+                                                            To Date:
+                                                        </label>
+                                                        <div class="org_bran_selectbox">
+                                                            <input type="text" id="id_to_date" name="to_date"
+                                                                class="form-control item_inputbox datepicker">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--  -->
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!--  -->
+                        <div class="card main-card">
+                            <div class="card-body card-body_item_setup">
+                                <div class="itemfilter_container">
+                                    <div class="filter_head">
+                                        <h2 class="text-success">List of Transaction</h2>
+                                    </div>
+                                    <!--  -->
+                                    <div class="row">
+                                        <div class="col-sm-12">
+                                            <div class="card main-card">
+                                                <div class="card-body card-body_item_setup">
+                                                    <!--  -->
+                                                    <div class="item-table">
+                                                        <table id="listOfTrans" class="table table-striped table-hover"
+                                                            style="width: 100%;">
+                                                            <thead class="text-center table-header_itemlist">
+                                                                <tr>
+                                                                    <th colspan="3"
+                                                                        style="text-align:center; width: 75%;">
+                                                                        Transaction No
+                                                                    </th>
+                                                                    <th class="fixed-column"
+                                                                        style="text-align:center; width: 25%;">
+                                                                        Status
+                                                                    </th>
+                                                                </tr>
+                                                                <tr>
+                                                                    <th colspan="4"
+                                                                        style="text-align:center; background: var(--tb-card, #fff) !important;">
+                                                                        <input type="search" id="searchInput"
+                                                                            class="form-control search_control item_inputbox"
+                                                                            style="margin-left: 4px; background:#fffab6;"
+                                                                            placeholder="Searching ..."
+                                                                            autocomplete="off">
+                                                                    </th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody id="filter_body" class="table-body-row"
+                                                                style="text-align:center; cursor: pointer;">
+                                                                <!-- load ajax value -->
+                                                            </tbody>
+                                                            <!-- loader start -->
+                                                            <!-- <section class="loader-section">
+                                                            <div class="loader-body">
+                                                                <div class="loader">
+                                                                    <div class="upper ball"></div>
+                                                                    <div class="right ball"></div>
+                                                                    <div class="lower ball"></div>
+                                                                    <div class="left ball"></div>
+                                                                </div>
+                                                            </div>
+                                                        </section> -->
+                                                            <!-- loader end -->
+                                                        </table>
+
+                                                    </div>
+                                                    <!--  -->
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <form action="" method="" id="recon_form" class="rce-form">
+                    <input type="hidden" id="id_recon_id" name="recon_id" value="">
+
+                    <!-- details -->
+                    <div class="rce-card">
+                        <div class="rce-card-head">
+                            <span class="rce-ico"><i class='bx bx-detail'></i></span>
+                            <div>
+                                <h3>Reconciliation details</h3>
+                                <p>Pick the store. Set the type for each item below</p>
+                            </div>
+                            <span id="rce_status" class="rce-pill new"><i class='bx bx-plus-circle'></i>New</span>
+                        </div>
+                        <div class="rce-fields">
+                            <div class="rce-field">
+                                <label for="id_org_select">Organization</label>
+                                <select id="id_org_select" name="org_select" class="form-control item_inputbox">
+                                    {% for org in org_list %}
+                                    <option value="{{org.org_id}}">{{ org.org_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="rce-field">
+                                <label for="id_branchs">Branch</label>
+                                <select id="id_branchs" name="branchs" class="form-control item_inputbox"></select>
+                            </div>
+                            <div class="rce-field">
+                                <label for="id_store_value">Store</label>
+                                <select id="id_store_value" name="store_value" class="form-control item_inputbox"></select>
+                            </div>
+                            <div class="rce-field">
+                                <label for="id_recon_no">Recon No</label>
+                                <input type="text" id="id_recon_no" name="recon_no" class="form-control item_inputbox" placeholder="Auto generated on save" readonly>
+                            </div>
+                            <div class="rce-field">
+                                <label for="id_is_approved">Approval</label>
+                                <label class="rce-switch" for="id_is_approved">
+                                    <input type="checkbox" value="1" id="id_is_approved" name="is_approved">
+                                    <span class="rce-track"><span class="rce-knob"></span></span>
+                                    <span class="rce-switch-text"><b>Approve this reconciliation</b><small>Stock changes only after approval</small></span>
+                                </label>
+                            </div>
+                            <div class="rce-field rce-full">
+                                <label for="id_description">Description</label>
+                                <textarea id="id_description" name="description" class="form-control item_inputbox" rows="2" placeholder="Why is this reconciliation needed? (e.g. physical count, damaged goods)"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- items -->
+                    <div class="rce-card">
+                        <div class="rce-card-head">
+                            <span class="rce-ico"><i class='bx bx-package'></i></span>
+                            <div>
+                                <h3>Items</h3>
+                                <p>Search an item, then set its reconciliation type, price and quantity</p>
+                            </div>
+                            <span class="rce-count"><b id="rce_item_count">0</b> items</span>
+                        </div>
+                        <div class="rce-search-row">
+                            <div class="rce-search">
+                                <i class='bx bx-search'></i>
+                                <input type="search" id="reconItemSearch" class="form-control recon_item item_search_field item_inputbox" placeholder="Search item by name or code to add..." autocomplete="off">
+                            </div>
+                            <div class="rce-supplier">
+                                <i class='bx bx-filter-alt'></i>
+                                <select id="id_filter_suppliers" name="filter_suppliers" class="form-select item_search_field item_inputbox"></select>
+                            </div>
+                        </div>
+                        <div class="rce-table-wrap" id="transField">
+                            <table class="table rce-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:4%;">SL</th>
+                                        <th style="width:7%;">Item No</th>
+                                        <th style="width:19%; text-align:left;">Item Name</th>
+                                        <th style="width:8%;">Type</th>
+                                        <th style="width:11%;">Supplier</th>
+                                        <th style="width:7%;">Stock</th>
+                                        <th style="width:14%;">Recon Type <em style="color:#dc2626;font-style:normal;">*</em></th>
+                                        <th style="width:10%;">U. Price</th>
+                                        <th style="width:9%;">Qty</th>
+                                        <th style="width:7%; text-align:right;">Total</th>
+                                        <th style="width:4%;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transTB"></tbody>
+                            </table>
+                            <div class="rce-empty"><i class='bx bx-cube-alt'></i><b>No item added yet</b><span>Use the search box above to add items</span></div>
+                        </div>
+                        <div class="rce-summary">
+                            <div><span>Items</span><b id="rce_sum_items">0</b></div>
+                            <div><span>Total Qty</span><b id="rce_sum_qty">0</b></div>
+                            <div class="big"><span>Total Amount</span><b id="rce_sum_amt">0.00</b></div>
+                        </div>
+                    </div>
+
+                    <!-- actions -->
+                    <div class="rce-actions">
+                        <div class="rce-actions-note"><i class='bx bx-info-circle'></i>Save keeps it as draft. Approve updates the stock.</div>
+                        <div class="rce-actions-btns">
+                            <button type="button" onClick="navigateTo('/stock_reconciliation_service/')" class="rce-btn ghost"><i class='bx bx-arrow-back'></i>Back to List</button>
+                            <button type="button" onClick="navigateTo('/stock_reconciliation_entry/')" class="rce-btn soft addNewBtn"><i class='bx bx-plus'></i>New</button>
+                            <button type="submit" id="addsubmit" class="rce-btn primary saveBtn"><i class='bx bx-save'></i>Save</button>
+                            {% if has_access %}
+                            <button type="submit" id="approvesubmit" class="rce-btn amber approveBtn"><i class='bx bx-check-shield'></i>Approve</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </form>
+            </section>
+        </section>
+    </section>
+</main>
+<!--  -->
+<script>
+    // item-wise Reconciliation Type select (one per row, before U. Price)
+    function reconTypeCell(val) {
+        val = String(val || '');
+        var opts = [['', 'Select type'], ['1', '+ Add'], ['2', '\u2212 Subtract'], ['3', '\u2212 Damaged'], ['4', '\u2212 Expiry Stock Out']];
+        var h = '<td style="text-align:center;"><select name="item_recon_type[]" class="form-control rce-rtype" required>';
+        opts.forEach(function (o) {
+            h += '<option value="' + o[0] + '"' + (o[0] === val ? ' selected' : '') + (o[0] === '' ? ' disabled' : '') + '>' + o[1] + '</option>';
+        });
+        return h + '</select></td>';
+    }
+    function paintReconType($s) {
+        var v = $s.val();
+        $s.removeClass('add sub none').addClass(v === '1' ? 'add' : (v ? 'sub' : 'none'));
+    }
+    $(document).on('change', 'select[name="item_recon_type[]"]', function () { $(this).removeClass('rce-rtype-err'); paintReconType($(this)); });
+
+    $(document).ready(function () {
+        $('#id_is_approved').change(function () {
+            if ($(this).is(':checked')) {
+                $('#addsubmit').prop('disabled', true);
+            } else {
+                $('#addsubmit').prop('disabled', false);
+            }
+        });
+    });
+    //
+    $(document).ready(function () {
+        let isFetchingDetails = false;  // Flag to prevent multiple API calls
+        let debounceTimer;
+
+        function fetchReconciliationItems() {
+            var option = $("input[name='option']:checked").val();
+            var search_query = $("#searchInput").val();
+            var org_filter = $("#id_org_filter").val();
+            var branchs_filter = $("#id_branchs_filter").val();
+            var store_filter = $("#id_store_filter").val();
+            var from_date = $("#id_from_date").val();
+            var to_date = $("#id_to_date").val();
+
+            $.ajax({
+                url: '/get_reconciliation_list/',  // Replace with your actual API URL
+                type: 'GET',
+                data: {
+                    option: option,
+                    search_query: search_query,
+                    org_filter: org_filter,
+                    branchs_filter: branchs_filter,
+                    store_filter: store_filter,
+                    from_date: from_date,
+                    to_date: to_date,
+                },
+                success: function (response) {
+                    console.log('Fetched Data:', response.data); // Log the response data
+                    populateTable(response.data);
+                    handleRowSelection();  // Call this function after the table is populated
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching data:', error);
+                }
+            });
+        }
+
+        function populateTable(data) {
+            var tbody = $("#filter_body");
+            tbody.empty();  // Clear existing rows
+
+            if (Array.isArray(data) && data.length > 0) {
+                data.forEach(function (item) {
+                    var isApprovedText = item.is_approved ? 'Approved' : 'Pending';
+                    var rowClass = item.is_approved ? 'approved-item' : ''; // Add a class for approved items
+
+                    var row = `<tr class="item_editBtn ${rowClass}" data-item-id="${item.recon_id}">
+                                <td colspan="3" style="text-align: left;"><span style="margin-left: 1rem;">${item.recon_no} (${item.recon_date})</span></td>
+                                <td>${isApprovedText}</td>
+                               </tr>`;
+                    tbody.append(row);
+                });
+            } else {
+                tbody.append('<tr><td colspan="4">No data available</td></tr>');
+            }
+        }
+
+        function handleRowSelection() {
+            // Check if there is a selected item ID in local storage and highlight the row
+            var selectedItemID = localStorage.getItem("selectedItemID");
+            if (selectedItemID) {
+                $(".item_editBtn").removeClass("selected-row");
+                $(".item_editBtn[data-item-id='" + selectedItemID + "']").addClass("selected-row");
+            }
+
+            // Add an event listener to the item rows
+            $(document).off("click", ".item_editBtn").on("click", ".item_editBtn", function () {
+                var clickedItemID = $(this).data("item-id");
+                $(".item_editBtn").removeClass("selected-row");
+                $(this).addClass("selected-row");
+
+                // Save the selected item ID to local storage
+                localStorage.setItem("selectedItemID", clickedItemID);
+
+                // Fetch item details based on recon_id (clickedItemID)
+                if (!isFetchingDetails) {
+                    isFetchingDetails = true;
+                    fetchItemDetails(clickedItemID);
+                }
+
+                // Check if the clicked item is approved and disable inputs/buttons if so
+                if ($(this).hasClass('approved-item')) {
+                    disableApprovalElements(true);
+                } else {
+                    disableApprovalElements(false);
+                }
+            });
+        }
+
+        function disableApprovalElements(disable) {
+            $('#id_is_approved').prop('disabled', disable);
+            $('#addsubmit').prop('disabled', disable);
+            $('#approvesubmit').prop('disabled', disable);
+            $('#reconItemSearch').prop('disabled', disable);
+            $('select[name="item_recon_type[]"]').prop('disabled', disable);
+
+            // Disable each .itemAdd_del_btn button individually
+            $('.itemAdd_del_btn').each(function () {
+                $(this).prop('disabled', disable);
+            });
+        }
+
+        // Debounced function for fetching reconciliation items
+        function debouncedFetchReconciliationItems() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(fetchReconciliationItems, 300); // Adjust debounce delay as needed
+        }
+
+        // Initial fetch
+        fetchReconciliationItems();
+
+        // Bind events
+        $("input[name='option'], #searchInput, #id_org_filter, #id_branchs_filter, #id_store_filter, #id_from_date, #id_to_date").on('change keyup', function () {
+            debouncedFetchReconciliationItems();
+        });
+
+        // Ensure row selection persists on page load
+        handleRowSelection();
+
+        // Opened from the list: /stock_reconciliation_entry/?recon_id=...  -> load it for edit / view
+        var openReconId = new URLSearchParams(window.location.search).get('recon_id');
+        if (openReconId) {
+            $('#recon_page_title').text('Edit Stock Reconciliation');
+            var tries = 0;
+            (function waitForStores() {
+                // the store list loads by ajax; fill the form after it so the store can be selected
+                if ($('#id_store_value option').length || tries > 25) {
+                    isFetchingDetails = true;
+                    fetchItemDetails(openReconId);
+                } else {
+                    tries++;
+                    setTimeout(waitForStores, 200);
+                }
+            })();
+        }
+
+        function fetchItemDetails(recon_id) {
+            var orgFilter = $('#id_org_filter').val();
+            var storeFilter = $('#id_store_filter').val();
+
+            $.ajax({
+                url: '/show_reconciliation_details/',  // Replace with your actual API URL for fetching item details
+                type: 'GET',
+                data: {
+                    recon_id: recon_id,
+                    org_id: orgFilter,
+                    store_id: storeFilter,
+                },
+                success: function (response) {
+                    if (response.items) {
+                        // Populate the form fields
+                        $('#id_recon_id').val(recon_id);
+                        $('#id_org_select').val(response.org_id).trigger('change');  // Assuming the response contains org_id
+                        $('#id_branchs').val(response.branch_id).trigger('change');  // Assuming the response contains branch_id
+                        $('#id_is_approved').prop('checked', response.is_approved);  // Assuming the response contains is_approved
+                        $('#id_recon_no').val(response.recon_no);  // Assuming the response contains recon_no
+                        $('#id_store_value').val(response.store_id);  // Assuming the response contains store_id
+                        $('#id_description').val(response.description);  // Assuming the response contains description
+
+                        // Populate the item list table
+                        $('#transField table tbody').empty(); // Clear existing rows
+                        response.items.forEach(function (item) {
+                            addItemToTable(item);
+                        });
+                        if (openReconId) {
+                            // approved: view only
+                            disableApprovalElements(!!response.is_approved);
+                            $('#recon_page_title').text((response.is_approved ? 'View' : 'Edit') + ' Stock Reconciliation ' + (response.recon_no || ''));
+                            // branch list reloads after the org change: set the branch again once it is there
+                            setTimeout(function () { if (response.branch_id) { $('#id_branchs').val(response.branch_id); } }, 800);
+                        }
+                    } else {
+                        console.error('No items found');
+                    }
+                    isFetchingDetails = false; // Reset flag after successful fetch
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching item details:', error);
+                    isFetchingDetails = false; // Reset flag on error
+                }
+            });
+        }
+
+        function addItemToTable(item) {
+            var tr = $('<tr style="border-style: hidden!important;"></tr>');
+            tr.attr('data-item-name', item.item_name); // Store the item name in a data attribute
+            tr.attr('data-stock', parseFloat(item.stock_qty) || 0); // current stock, Subtract/Damaged/Expiry limit
+
+            // Add the row's content
+            tr.append('<td style="text-align:center;">&nbsp;</td>');
+            tr.append('<td style="text-align:center;">' + item.item_no +
+                '<input type="hidden" value="' + item.item_no + '" class="inputbox_tdrow" name="item_no[]" readonly>' +
+                '<input type="hidden" value="' + item.item_id + '" class="inputbox_tdrow multiple_input" name="item_id[]" readonly>' +
+                '<input type="hidden" value="' + item.item_name + '" class="inputbox_tdrow multiple_input" name="item_names[]" readonly></td>');
+            tr.append('<td style="position: relative; text-align: left;" class="posItemsName_id">' + item.item_name + '</td>');
+            tr.append('<td style="text-align:center;">' + item.item_type +
+                '<input type="hidden" value="' + item.item_type + '" class="inputbox_tdrow" name="item_type[]" readonly></td>');
+            tr.append('<td style="text-align:center;">' + (item.item_Supplier || item.item_supplier || '') +
+                '<input type="hidden" value="' + (item.item_Supplier || item.item_supplier || '') + '" class="inputbox_tdrow" name="item_store_name[]" readonly></td>');
+            tr.append('<td style="text-align:center;">' + item.stock_qty + '</td>');
+            tr.append(reconTypeCell(item.recon_type));
+            tr.append('<td style="text-align:center;" id="SpriceInput"><input type="number" value="' + item.item_price +
+                '" class="form-control text-center pos_salesDisInput item_sales_price" min="0" ' +
+                'name="item_price[]" autocomplete="off" style="width: 95%;" step="0.01" required></td>');
+            tr.append('<td style="text-align:center;" id="mulInputQty"><input type="number" value="' + item.recon_qty +
+                '" class="form-control text-center qty1 pos_salesDisInput" id="recon_stockQty" name="recon_stockQty[]" ' + ' min="0" autocomplete="off" style="width: 95%;" step="0.01"></td>');
+            tr.append('<td style="text-align:center;" class="product_total">0</td>');
+            tr.append('<td style="text-align:center;"><button type="button" class="btn btn-danger text-white btn-xs itemAdd_del_btn delete-button" data-recon_dtl_id="' + item.recondtl_id + '">X</button></td>');
+
+            // Append the new row to the table
+            $('#transField table tbody').append(tr);
+            paintReconType(tr.find('select[name="item_recon_type[]"]'));
+
+            // Optionally calculate the total when the row is added
+            calculateTotal(tr);
+
+            // Attach event listeners to the item price and quantity inputs
+            tr.find('input[name="item_price[]"], input[name="recon_stockQty[]"]').on('input', function () {
+                // Condition to prevent calculation if needed
+                var shouldCalculate = true; // Adjust this condition based on your logic
+
+                if (shouldCalculate) {
+                    calculateTotal($(this).closest('tr'));
+                } else {
+                    // You can add any action if you want something specific to happen when calculation is skipped
+                    console.log('Calculation prevented');
+                }
+            });
+
+            // Disable .itemAdd_del_btn if needed
+            if ($('#id_is_approved').prop('checked')) {
+                tr.find('.itemAdd_del_btn').prop('disabled', true);
+            }
+        }
+    });
+
+    // Function to calculate the total
+    function calculateTotal(tr) {
+        tr = $(tr);
+        if (!tr.length) { return; }
+        checkStockLimit(tr);
+        var price = parseFloat(tr.find('input[name="item_price[]"]').val()) || 0;
+        var quantity = parseFloat(tr.find('input[name="recon_stockQty[]"]').val()) || 0;
+        var total = price * quantity;
+
+        tr.find('.product_total').text(total.toLocaleString('en-US', { maximumFractionDigits: 2 })); // Update the total field
+    }
+
+    // Subtract (2) / Damaged (3) / Expiry Stock Out (4): qty current stock er beshi hobe na. Add (1) e limit nai.
+    var _stockWarnAt = 0;
+    function isMinusType(v) { return v === '2' || v === '3' || v === '4'; }
+    function checkStockLimit(tr) {
+        var $q = tr.find('input[name="recon_stockQty[]"]');
+        var type = String(tr.find('select[name="item_recon_type[]"]').val() || '');
+        var stock = parseFloat(tr.attr('data-stock'));
+        if (isNaN(stock)) { return true; }
+        var qty = parseFloat($q.val()) || 0;
+        if (isMinusType(type) && qty > stock) {
+            var max = Math.max(stock, 0);
+            $q.val(max).addClass('rce-qty-err');
+            setTimeout(function () { $q.removeClass('rce-qty-err'); }, 1500);
+            if (Date.now() - _stockWarnAt > 1200) {
+                _stockWarnAt = Date.now();
+                toastr.warning((tr.attr('data-item-name') || 'Item') + ': Subtract / Damaged / Expiry qty current stock (' + stock + ') er beshi hote parbe na.');
+            }
+            return false;
+        }
+        return true;
+    }
+    // type change hole (e.g. Add -> Subtract) qty abar check + total update
+    $(document).on('change', '#transTB select[name="item_recon_type[]"]', function () {
+        $(this).closest('tr').find('input[name="recon_stockQty[]"]').trigger('input');
+    });
+
+    //
+    $(document).ready(function () {
+        // Get today's date
+        var today = new Date();
+        var day = String(today.getDate()).padStart(2, '0');
+        var month = String(today.getMonth() + 1).padStart(2, '0'); // January is 0
+        var year = today.getFullYear();
+
+        // Format the date as YYYY-MM-DD
+        var formattedDate = year + '-' + month + '-' + day;
+
+        // Set the value of the to_date input field to today's date
+        $('#id_to_date').val(formattedDate);
+
+        // Calculate the date 2 months prior
+        var twoMonthsAgo = new Date();
+        twoMonthsAgo.setMonth(today.getMonth() - 2);
+
+        var dayTwoMonthsAgo = String(twoMonthsAgo.getDate()).padStart(2, '0');
+        var monthTwoMonthsAgo = String(twoMonthsAgo.getMonth() + 1).padStart(2, '0'); // January is 0
+        var yearTwoMonthsAgo = twoMonthsAgo.getFullYear();
+
+        // Format the date 2 months prior as YYYY-MM-DD
+        var formattedTwoMonthsAgo = yearTwoMonthsAgo + '-' + monthTwoMonthsAgo + '-' + dayTwoMonthsAgo;
+
+        // Set the value of the from_date input field to the date 2 months prior
+        $('#id_from_date').val(formattedTwoMonthsAgo);
+    });
+
+    // ajax submit
+    $(function () {
+
+        $('#addsubmit').click(function () {
+            if ($('#transField table tbody tr').length <= 0) {
+                toastr.warning("Add atleast 1 product first!..")
+                return false;
+            }
+        })
+
+        $('#recon_form').submit(function (e) {
+            e.preventDefault();
+            var $noType = $('#transTB select[name="item_recon_type[]"]').filter(function () { return !$(this).val(); });
+            if ($noType.length) {
+                $noType.addClass('rce-rtype-err');
+                $noType.first().focus();
+                toastr.warning('Please select the Reconciliation Type for every item.');
+                return false;
+            }
+            var $over = $('#transTB tr').filter(function () {
+                var $r = $(this), stock = parseFloat($r.attr('data-stock'));
+                var qty = parseFloat($r.find('input[name="recon_stockQty[]"]').val()) || 0;
+                return !isNaN(stock) && isMinusType(String($r.find('select[name="item_recon_type[]"]').val() || '')) && qty > stock;
+            });
+            if ($over.length) {
+                $over.find('input[name="recon_stockQty[]"]').addClass('rce-qty-err').first().focus();
+                toastr.warning('Subtract / Damaged / Expiry qty current stock er beshi hote parbe na.');
+                return false;
+            }
+            $.ajax({
+                headers: {
+                    "X-CSRFToken": '{{csrf_token}}'
+                },
+                url: "{% url 'save_reconciliation' %}",
+                data: new FormData($(this)[0]),
+                cache: false,
+                contentType: false,
+                processData: false,
+                method: 'POST',
+                type: 'POST',
+                dataType: 'json',
+                success: function (resp) {
+                    if (success = resp.msg) {
+                        toastr.success(resp.msg)
+                        // work done: back to the reconciliation list
+                        setTimeout(function () { window.location.href = '/stock_reconciliation_service/'; }, 700);
+                    } else {
+                        toastr.error(resp.errmsg);
+                    }
+                }
+            })
+        })
+    })
+    //
+    $(document).ready(function () {
+        $('.approveBtn').on('click', function (e) {
+            // Check if the checkbox is not checked
+            if (!$('#id_is_approved').is(':checked')) {
+                // Prevent the form from submitting
+                e.preventDefault();
+
+                // Show an alert message
+                toastr.info('Please approve by checking the approval box before proceeding.');
+            } else {
+                // Proceed with form submission if the checkbox is checked
+                if ($('#transField table tbody tr').length <= 0) {
+                    e.preventDefault(); // Prevent the form from submitting if no products are added
+                    toastr.warning("Add at least 1 product first!");
+                } else {
+                    $('#approvesubmit').trigger('click'); // Trigger the form submission
+                }
+            }
+        });
+    });
+
+    //
+    $(document).ready(function () {
+
+        // Define a function to clear and focus the input field
+        function clearAndFocusInput() {
+            $('#reconItemSearch').val('').focus();
+            $('#reconItemSearch').trigger('input');
+        }
+
+        $('#reconItemSearch').typeahead({
+            source: function (query, result) {
+                var selected_store_id = $('#id_store_value').val();
+                var selectedOrgId = $('#id_org_select').val();
+                var suppliersId = $('#id_filter_suppliers').val();
+
+                $.ajax({
+                    url: '/get_reconciliation_items/',
+                    data: {
+                        query: query,
+                        store_id: selected_store_id,
+                        org_id: selectedOrgId,
+                        filter_suppliers: suppliersId,
+                    },
+                    dataType: "json",
+                    type: "GET",
+                    success: function (data) {
+                        var items = data.data.map(function (item) {
+
+                            return {
+                                name: item.item_name.toString(),
+                                type: item.item_type_name.toString(),
+                                uom: item.item_uom.toString(),
+                                Supplier: item.item_Supplier.toString(),
+                                qty: item.stock_qty.toString(),
+                                price: item.item_price || 'N/A',
+                                itemNo: item.item_no.toString(),
+                                id: item.item_id,
+                            };
+                        });
+
+                        result(items);
+                    }
+                });
+            },
+            items: 150,
+            // Customize the dropdown menu and items
+            displayText: function (item) {
+                const itemId = item.id ? item.id : '';
+                const name = item.name ? item.name : '';
+                const type = item.type ? item.type : '';
+                const uom = item.uom ? item.uom : '';
+                const Supplier = item.Supplier ? item.Supplier : '';
+                const qty = item.qty ? item.qty : '';
+                const price = item.price ? item.price : '';
+                const itemNo = item.itemNo ? item.itemNo : '';
+
+                return `<span style="display: none;">${itemId}</span><span style="display: none;">${itemNo}</span><strong class="itemName"><i class="bx bxs-baguette itemNameIcon"></i><span class="itemNameBody">${name}</span></strong><i class="bx bxs-objects-horizontal-center itemOtherIcon"></i><span class="itemOtherName">${Supplier}</span><i class="bx bxs-layer itemOtherIcon"></i><span class="itemQtyName" style="color: #784900; font-weight: bolder;">${qty}</span>`;
+            },
+
+            highlighter: function (item) {
+                const html = '<div style="display: flex;">' + item + '</div>';
+                return html;
+            },
+            updater: function (item) {
+
+                var selecteditemId = item.id;
+
+                $.ajax({
+                    url: '/select_Reconciliation_value/',
+                    data: {
+                        selectedItem: selecteditemId,
+                        store_id: $('#id_store_value').val(),
+                        org_id: $('#id_org_select').val(),
+                    },
+                    dataType: "json",
+                    type: "GET",
+                    success: function (response) {
+                        var selectedItemDetails = response.data;
+
+                        // Check if any option is selected
+                        if (!selectedItemDetails.length) {
+                            toastr.warning('Item Not Found In The Stock List. Please Stock This Item First & Try Again.');
+                            clearAndFocusInput();
+                            return false; // No option selected, do nothing
+                        }
+
+                        // Assign selected data to the corresponding text input fields
+                        var item_id = selectedItemDetails[0].item_id;
+                        var store_id = selectedItemDetails[0].store_id;
+                        var item_name = selectedItemDetails[0].item_name;
+                        var item_no = selectedItemDetails[0].item_no;
+                        var item_type = selectedItemDetails[0].item_type_name;
+                        var item_Supplier = selectedItemDetails[0].item_Supplier;
+                        var stock_qty = selectedItemDetails[0].stock_qty;
+                        var item_price = selectedItemDetails[0].item_price;
+
+                        // Check if the item has already been added
+                        if ($('#transField table tbody tr[data-item-name="' + item_name + '"]').length > 0) {
+                            toastr.warning('Item Already in the List.');
+                            clearAndFocusInput();
+                            return false;
+                        }
+
+                        // Check if any of the extracted values are undefined
+                        if (
+                            item_id === undefined ||
+                            store_id === undefined ||
+                            item_no === undefined ||
+                            item_name === undefined ||
+                            item_type === undefined ||
+                            item_Supplier === undefined ||
+                            stock_qty === undefined ||
+                            item_price === undefined
+                        ) {
+                            //toastr.error('Undefined values detected. Cannot add the item.');
+                            return false;
+                        }
+
+
+                        // Create a new row for the selected item
+                        tr = $('<tr style="border-style: hidden!important;"></tr>');
+                        tr.attr('data-item-name', item_name); // Store the item name in a data attribute
+                        tr.attr('data-stock', parseFloat(stock_qty) || 0); // current stock, Subtract/Damaged/Expiry limit
+
+                        // Add the row's content
+                        tr.append('<td style="text-align:center;">&nbsp;</td>');
+                        // item_no, stock_id, item_name input field
+                        tr.append('<td style="text-align:center;">' + item_no + '<input type="hidden" value="' + item_no + '" class="inputbox_tdrow" name="item_no[]" readonly><input type="hidden" value="' + item_id + '" class="inputbox_tdrow multiple_input" name="item_id[]" readonly><input type="hidden" value="' + item_name + '" class="inputbox_tdrow multiple_input" name="item_names[]" readonly></td>');
+                        tr.append('<td style="position: relative; text-align: left;" class="posItemsName_id">' + item_name + '</td>');
+                        tr.append('<td style="text-align:center;">' + item_type + '<input type="hidden" value="' + item_type + '" class="inputbox_tdrow" name="item_type[]" readonly></td>');
+                        tr.append('<td style="text-align:center;">' + item_Supplier + '<input type="hidden" value="' + item_Supplier + '" class="inputbox_tdrow" name="item_store_name[]" readonly></td>');
+                        tr.append('<td style="text-align:center;">' + stock_qty + '<input type="hidden" value="' + stock_qty + '" class="inputbox_tdrow" id="stock_qty" name="stock_qty[]" readonly></td>');
+                        tr.append(reconTypeCell(''));
+                        tr.append('<td style="text-align:center;" id="SpriceInput"><input type="number" value="' + item_price + '" class="form-control text-center pos_salesDisInput item_sales_price" min="0" oninput="validity.valid||(value=\'\');" name="item_price[]" autocomplete="off" style="width: 95%;" step="0.01" required></td>');
+                        tr.append('<td style="text-align:center;" id="mulInputQty"><input type="number" value="" class="form-control text-center qty1 pos_salesDisInput" id="recon_stockQty" name="recon_stockQty[]" min="0" oninput="validity.valid||(value=\'\');" autocomplete="off" style="width: 95%;" step="0.01"></td>');
+                        tr.append('<td style="text-align:center;" class="product_total"></td>');
+                        tr.append('<td style="text-align:center;"><button type="button" class="btn btn-danger text-white btn-xs itemAdd_del_btn">X</button></td>');
+
+                        // Append the new row to the table
+                        $('#transField table tbody').append(tr);
+                        paintReconType(tr.find('select[name="item_recon_type[]"]'));
+
+                        // Clear the selection
+                        $(this).val('').trigger('change');
+
+                        // Optionally calculate the total when the row is added
+                        calculateTotal(tr);
+
+                        // Attach event listeners to the item price and quantity inputs
+                        tr.find('input[name="item_price[]"], input[name="recon_stockQty[]"]').on('input', function () {
+                            // Condition to prevent calculation if needed
+                            var shouldCalculate = true; // Adjust this condition based on your logic
+
+                            if (shouldCalculate) {
+                                calculateTotal($(this).closest('tr'));
+                            } else {
+                                // You can add any action if you want something specific to happen when calculation is skipped
+                                console.log('Calculation prevented');
+                            }
+                        });
+
+                        //
+                        $('#transField table tbody').on('input change blur', '.item_w_dis_input', function () {
+                            var value = $(this).val();
+
+                            if (value.trim().length === 0) {
+                                $(this).val('0');
+                            }
+                        }).on('focus', '.item_w_dis_input', function () {
+                            var value = $(this).val();
+                            if (value.trim() === '0') {
+                                $(this).val('');
+                            }
+                        });
+
+
+                        //
+                        $('#transField table tbody').on('input change blur', '.item_sales_price', function () {
+                            var value = $(this).val().trim();
+
+                            if (value.length === 0 || value === '0') {
+                                $(this).val('');
+                                $(this).css('background-color', 'red');
+                            } else {
+                                $(this).css('background-color', '#fff');
+                            }
+
+                        }).on('focus', '.item_sales_price', function () {
+                            var value = $(this).val().trim();
+
+                            if (value === '0') {
+                                $(this).val('');
+                                $(this).css('background-color', 'red');
+                            }
+                        });
+
+                        // Find the input element
+                        var salesQtyInput = tr.find('input[name="recon_stockQty[]"]');
+
+                        // Add an event listener to handle the blur event (when the input loses focus)
+                        salesQtyInput.on('blur', function () {
+                            // Get the current value
+                            var value = $(this).val();
+
+                            // Check if the value is empty
+                            if (value === "") {
+                                // Set the value to 1
+                                $(this).val(1).trigger('input');
+                            }
+                        });
+
+                        // Add an event listener to the delete button
+                        $('#transField table tbody').on('click', '.itemAdd_del_btn', function () {
+                            var positemName = $(this).closest('tr').find('[name="item_names[]"]').val();
+                            $(this).closest('tr').remove();
+                        });
+
+                        clearAndFocusInput();
+                    }
+                });
+
+            },
+
+        });
+    });
+
+    $(document).on('click', '.delete-button', function () {
+        var recondtl_id = $(this).data('recon_dtl_id');
+        var buttonElement = $(this);
+
+        $.ajax({
+            type: 'DELETE',
+            url: `/delete_recon_dtl_value/${recondtl_id}/`,
+            headers: {
+                "X-CSRFToken": '{{ csrf_token }}'
+            },
+            success: function (resp) {
+                if (resp.success) {
+                    toastr.success(resp.msg);
+                    buttonElement.closest('tr').remove();
+                } else {
+                    toastr.error(resp.errmsg);
+                }
+            },
+            error: function (xhr, errmsg, err) {
+                alert('Error occurred while deleting: ' + err);
+            }
+        });
+    });
+
+    //
+    $(document).ready(function () {
+
+        $('#id_org_filter').change(function () {
+            OrgWiseBranchOptions();
+        });
+
+        $('#id_org_select').change(function () {
+            OrgWiseUpdateFilterOptions();
+        });
+
+        $('#id_org_select').change(function () {
+            OrgWiseSupplierOptions();
+        });
+
+        OrgWiseBranchOptions();
+        OrgWiseUpdateFilterOptions();
+        OrgWiseSupplierOptions();
+
+        function OrgWiseBranchOptions() {
+            var filterOrgId = $('#id_org_filter').val();
+
+            // Branch option value
+            $.ajax({
+                url: '/get_branch_options/',
+                method: 'GET',
+                data: { org_id: filterOrgId },
+                success: function (data) {
+                    $('#id_branchs_filter').empty();
+                    $.each(data.branch_list, function (index, branch) {
+                        $('#id_branchs_filter').append('<option value="' + branch.branch_id + '">' + branch.branch_name + '</option>');
+                    });
+                    $('#id_branchs_filter').trigger('change');
+                },
+                error: function (error) {
+                    console.error('Error fetching branch options:', error);
+                }
+            });
+        }
+
+        function OrgWiseUpdateFilterOptions() {
+            var selectedOrgId = $('#id_org_select').val();
+
+            // Branch option value
+            $.ajax({
+                url: '/get_branch_options/',
+                method: 'GET',
+                data: { org_id: selectedOrgId },
+                success: function (data) {
+                    $('#id_branchs').empty();
+                    $.each(data.branch_list, function (index, branch) {
+                        $('#id_branchs').append('<option value="' + branch.branch_id + '">' + branch.branch_name + '</option>');
+                    });
+                    $('#id_branchs').trigger('change');
+                },
+                error: function (error) {
+                    console.error('Error fetching branch options:', error);
+                }
+            });
+        }
+
+        function OrgWiseSupplierOptions() {
+            var selectedOrgId = $('#id_org_select').val();
+
+            // Branch option value
+            $.ajax({
+                url: '/get_list_of_supplier/',
+                method: 'GET',
+                data: { org_id: selectedOrgId },
+                success: function (data) {
+                    //<!--  -->
+                    $('#id_filter_suppliers').empty();
+                    $('#id_filter_suppliers').append('<option value="1" selected>All Supplier</option>');
+                    $.each(data.supp_list, function (index, supp) {
+                        $('#id_filter_suppliers').append('<option value="' + supp.supplier_id + '" id="' + supp.supplier_id + '">' + supp.supplier_name + '</option>');
+                    });
+                    $('#id_filter_suppliers').trigger('change');
+                },
+                error: function (error) {
+                    console.error('Error fetching suppliers:', error);
+                }
+            });
+        }
+
+        //
+        $.ajax({
+            url: "{% url 'get_user_stores' %}?stock=1",
+            type: 'GET',
+            dataType: 'json',
+            success: function (response) {
+                if (response.stores) {
+                    var select = $('#id_store_filter');
+                    var select_value = $('#id_store_value');
+                    select.empty();
+                    $.each(response.stores, function (index, store) {
+                        select.append($('<option>', {
+                            value: store.store_id,
+                            id: store.store_id,
+                            text: store.store_name
+                        }));
+                        //
+                        select_value.append($('<option>', {
+                            value: store.store_id,
+                            id: store.store_id,
+                            text: store.store_name
+                        }));
+                    });
+
+                    // After populating user stores, trigger the change event for id_store_filter
+                    $('#id_store_filter').trigger('change');
+                    $('#id_store_value').trigger('change');
+                } else {
+                    console.error('Error fetching user stores');
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Error:', error);
+            }
+        });
+    });
+</script>
+
+<script>
+    // premium page helpers: summary, empty state, status pill, type hint
+    (function () {
+        function num(v) { v = parseFloat(v); return isNaN(v) ? 0 : v; }
+        function refresh() {
+            var $rows = $('#transTB tr'), q = 0, a = 0;
+            $rows.each(function () {
+                var p = num($(this).find('input[name="item_price[]"]').val()), k = num($(this).find('input[name="recon_stockQty[]"]').val());
+                q += k; a += p * k;
+            });
+            $('#rce_item_count, #rce_sum_items').text($rows.length);
+            $('#rce_sum_qty').text((Math.round(q * 1000) / 1000).toLocaleString('en-US'));
+            $('#rce_sum_amt').text(a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+            $('#transField').toggleClass('is-empty', $rows.length === 0);
+        }
+        function typeHint() {
+            var t = $('#id_recon_type').val(), $h = $('#rce_type_hint').removeClass('add sub');
+            if (t === '1') { $h.addClass('add').text('Stock will go UP (+) after approval'); }
+            else if (t) { $h.addClass('sub').text('Stock will go DOWN (−) after approval'); }
+            else { $h.text('Choose whether stock goes up or down'); }
+        }
+        function status() {
+            var $p = $('#rce_status');
+            if (!$('#id_recon_id').val()) { $p.attr('class', 'rce-pill new').html("<i class='bx bx-plus-circle'></i>New"); }
+            else if ($('#id_is_approved').prop('disabled') && $('#id_is_approved').prop('checked')) { $p.attr('class', 'rce-pill ok').html("<i class='bx bx-check-circle'></i>Approved"); }
+            else { $p.attr('class', 'rce-pill wait').html("<i class='bx bx-time-five'></i>Unapproved"); }
+        }
+        $(function () {
+            refresh(); typeHint();
+            new MutationObserver(function () { refresh(); typeHint(); status(); }).observe(document.getElementById('transTB'), { childList: true });
+            $(document).on('input change', '#transTB input', refresh);
+            $('#id_recon_type').on('change', typeHint);
+            // the form is filled by ajax when editing: keep the pill and hint in step
+            var n = 0, t = setInterval(function () { typeHint(); status(); if (++n > 20) { clearInterval(t); } }, 300);
+        });
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,799 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block extra_link %}
+<style>
+  /* ── Root Tokens (Light Theme) ───────────────────────── */
+  :root {
+    --bg-page:          var(--tbc-f4faf9, #f4faf9);
+    --bg-card:          #ffffff;
+    --bg-card-alt:      #fafdfd;
+    --bg-row-hover:     var(--tbc-f3fcfb, #f3fcfb);
+    --border:           var(--tbc-e4f0ee, #e4f0ee);
+    --border-light:     var(--tbc-edf7f5, #edf7f5);
+
+    --blue:             var(--tbc-20c2ad, #20c2ad);
+    --blue-dim:         rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .08);
+    --blue-glow:        rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .22);
+
+    --teal:             var(--tbc-0891b2, #0891b2);
+    --teal-dim:         rgba(var(--tbc-rgb-0891b2, 8, 145, 178),.09);
+
+    --red:              #ef4444;
+    --red-dim:          rgba(239,68,68,.09);
+
+    --green:            #16a34a;
+    --green-dim:        rgba(22,163,74,.09);
+
+    --amber:            #d97706;
+    --amber-dim:        rgba(217,119,6,.09);
+
+    --violet:           var(--tbc-23d6be, #23d6be);
+    --violet-dim:       rgba(var(--tbc-rgb-23d6be, 35, 214, 190), .09);
+
+    /* bonus accent */
+    --pink:             #db2777;
+    --pink-dim:         rgba(219,39,119,.09);
+    --pink-mid:         rgba(219,39,119,.18);
+
+    --text-primary:     var(--tbc-122623, #122623);
+    --text-secondary:   #4b5563;
+    --text-muted:       #9ca3af;
+
+    --radius-sm:        6px;
+    --radius-md:        10px;
+    --radius-lg:        14px;
+    --shadow-card:      0 2px 12px rgba(0,0,0,.07), 0 1px 3px rgba(0,0,0,.05);
+    --shadow-hover:     0 8px 28px rgba(0,0,0,.10);
+
+    --font-body:        'DM Sans', sans-serif;
+    --font-mono:        'DM Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg-page);
+    color: var(--text-primary);
+  }
+
+  /* ── Page Header ─────────────────────────────────────── */
+  .salary-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .page-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 3px;
+  }
+  .page-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -.4px;
+    margin: 0;
+    line-height: 1.2;
+  }
+
+  /* ── Add Button ──────────────────────────────────────── */
+  .btn-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 20px;
+    background: var(--blue);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13.5px;
+    border: none;
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    transition: all .2s ease;
+    box-shadow: 0 2px 8px var(--blue-glow);
+    white-space: nowrap;
+  }
+  .btn-add:hover {
+    background: var(--tbc-1ea997, #1ea997);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px var(--blue-glow);
+  }
+  .btn-add i { font-size: 17px; }
+
+  /* ── Filter Card ─────────────────────────────────────── */
+  .filter-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 22px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow-card);
+  }
+  .filter-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    display: block;
+  }
+
+  .filter-card select.form-select,
+  .filter-card input.form-control {
+    background: var(--bg-page) !important;
+    border: 1.5px solid var(--border) !important;
+    color: var(--text-primary) !important;
+    border-radius: var(--radius-sm) !important;
+    font-size: 13px !important;
+    font-family: var(--font-body) !important;
+    height: 38px !important;
+    box-shadow: none !important;
+    transition: border-color .15s, box-shadow .15s !important;
+    padding: 0 10px !important;
+    width: 100% !important;
+  }
+  .filter-card select.form-select:focus,
+  .filter-card input.form-control:focus {
+    border-color: var(--blue) !important;
+    box-shadow: 0 0 0 3px var(--blue-dim) !important;
+    outline: none !important;
+  }
+
+  .btn-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px;
+    height: 38px;
+    background: var(--blue);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all .2s ease;
+    flex: 1;
+    justify-content: center;
+  }
+  .btn-filter:hover {
+    background: var(--tbc-1ea997, #1ea997);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px var(--blue-glow);
+  }
+
+  .btn-reset {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    background: transparent;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: all .2s ease;
+    flex-shrink: 0;
+  }
+  .btn-reset:hover {
+    border-color: var(--red);
+    color: var(--red);
+    background: var(--red-dim);
+  }
+
+  /* ── Stats Strip ─────────────────────────────────────── */
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);   /* +1 for bonus */
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+    animation: fadeUp .35s ease both;
+  }
+  .stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-hover);
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+  }
+  .stat-card.entries::before   { background: var(--blue); }
+  .stat-card.gross::before     { background: var(--amber); }
+  .stat-card.bonus::before     { background: var(--pink); }
+  .stat-card.deduction::before { background: var(--red); }
+  .stat-card.net::before       { background: var(--green); }
+
+  .stat-card:nth-child(1) { animation-delay: .04s; }
+  .stat-card:nth-child(2) { animation-delay: .09s; }
+  .stat-card:nth-child(3) { animation-delay: .13s; }
+  .stat-card:nth-child(4) { animation-delay: .17s; }
+  .stat-card:nth-child(5) { animation-delay: .21s; }
+
+  .stat-icon {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px;
+    margin-bottom: 12px;
+  }
+  .stat-card.entries   .stat-icon { background: var(--blue-dim);  color: var(--blue); }
+  .stat-card.gross     .stat-icon { background: var(--amber-dim); color: var(--amber); }
+  .stat-card.bonus     .stat-icon { background: var(--pink-dim);  color: var(--pink); }
+  .stat-card.deduction .stat-icon { background: var(--red-dim);   color: var(--red); }
+  .stat-card.net       .stat-icon { background: var(--green-dim); color: var(--green); }
+
+  .stat-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .stat-value {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -.6px;
+    line-height: 1;
+  }
+  .stat-card.entries   .stat-value { color: var(--blue); }
+  .stat-card.gross     .stat-value { color: var(--amber); }
+  .stat-card.bonus     .stat-value { color: var(--pink); }
+  .stat-card.deduction .stat-value { color: var(--red); }
+  .stat-card.net       .stat-value { color: var(--green); }
+
+  /* ── Table Card ──────────────────────────────────────── */
+  .table-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    animation: fadeUp .3s ease both;
+  }
+  .table-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card-alt);
+  }
+  .table-card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    display: flex; align-items: center; gap: 7px;
+  }
+  .table-card-title i { color: var(--blue); font-size: 17px; }
+  .table-count-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    background: var(--blue-dim);
+    color: var(--blue);
+    border-radius: 20px;
+    border: 1px solid rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .15);
+  }
+
+  /* ── Table ───────────────────────────────────────────── */
+  .salary-table { width: 100%; border-collapse: collapse; }
+
+  .salary-table thead tr {
+    background: var(--bg-card-alt);
+    border-bottom: 2px solid var(--border);
+  }
+  .salary-table thead th {
+    padding: 10px 14px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    white-space: nowrap;
+    text-align: left;
+  }
+  /* Bonus column header — pink tint */
+  .salary-table thead th.th-bonus {
+    color: var(--pink);
+    background: var(--pink-dim);
+  }
+  /* Basic-status columns header — teal tint */
+  .salary-table thead th.th-status {
+    color: var(--teal);
+    background: var(--teal-dim);
+  }
+  .salary-table thead th:first-child { padding-left: 22px; }
+  .salary-table thead th:last-child  { padding-right: 22px; }
+
+  .salary-table tbody tr {
+    border-bottom: 1px solid var(--border-light);
+    transition: background .12s;
+    animation: fadeIn .28s ease both;
+  }
+  .salary-table tbody tr:nth-child(even) { background: #fafdfd; }
+  .salary-table tbody tr:hover { background: var(--bg-row-hover); }
+  .salary-table tbody tr:last-child { border-bottom: none; }
+
+  .salary-table tbody tr:nth-child(1) { animation-delay: .03s; }
+  .salary-table tbody tr:nth-child(2) { animation-delay: .06s; }
+  .salary-table tbody tr:nth-child(3) { animation-delay: .09s; }
+  .salary-table tbody tr:nth-child(4) { animation-delay: .12s; }
+  .salary-table tbody tr:nth-child(5) { animation-delay: .15s; }
+  .salary-table tbody tr:nth-child(6) { animation-delay: .18s; }
+  .salary-table tbody tr:nth-child(7) { animation-delay: .21s; }
+  .salary-table tbody tr:nth-child(8) { animation-delay: .24s; }
+
+  .salary-table td {
+    padding: 8px 10px;
+    font-size: 13px;
+    color: var(--text-primary);
+    vertical-align: middle;
+  }
+  .salary-table td:first-child { padding-left: 22px; }
+  .salary-table td:last-child  { padding-right: 22px; }
+
+  /* Cells */
+  .serial-num { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); }
+
+  .emp-link {
+    font-weight: 600; color: var(--text-primary);
+    text-decoration: none; display: block; line-height: 1.3;
+    transition: color .15s;
+  }
+  .emp-link:hover { color: var(--blue); }
+  .emp-code { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .month-year { font-weight: 600; font-size: 13px; white-space: nowrap; }
+
+  .type-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 20px;
+    font-size: 11px; font-weight: 700; white-space: nowrap;
+    background: var(--tbc-f1f9f8, #f1f9f8); border: 1px solid var(--border); color: var(--text-secondary);
+  }
+  .type-badge.monthly   { background: rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .08);  color: var(--blue);   border-color: rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .18); }
+  .type-badge.bonus     { background: var(--green-dim);     color: var(--green);  border-color: rgba(22,163,74,.18); }
+  .type-badge.advance   { background: var(--teal-dim);      color: var(--teal);   border-color: rgba(var(--tbc-rgb-0891b2, 8, 145, 178),.18); }
+  .type-badge.incentive { background: var(--violet-dim);    color: var(--violet); border-color: rgba(var(--tbc-rgb-23d6be, 35, 214, 190), .18); }
+  .type-badge.allowance { background: var(--amber-dim);     color: var(--amber);  border-color: rgba(217,119,6,.18); }
+
+  .amount-gross     { font-weight: bolder; font-size: 12px;   color: var(--amber); white-space: nowrap; }
+  .amount-deduction { font-weight: bolder; font-size: 12px;   color: var(--red);   white-space: nowrap; }
+  .amount-net       { font-weight: bolder; font-size: 12.5px; color: var(--green); white-space: nowrap; }
+
+  /* Bonus cell — pink, with gift icon */
+  .amount-bonus {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--pink);
+    white-space: nowrap;
+    font-family: var(--font-mono);
+  }
+  .amount-bonus i { font-size: 13px; }
+  /* Dim zero-bonus cells */
+  .amount-bonus.zero { color: var(--text-muted); font-weight: 500; }
+
+  /* Basic / Paid / Due status cells */
+  .amount-basic { font-family: var(--font-mono); font-weight: 600; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+  .amount-paid  { font-family: var(--font-mono); font-weight: 700; font-size: 12px; color: var(--teal);   white-space: nowrap; }
+  .amount-due   { font-family: var(--font-mono); font-weight: 700; font-size: 12px; white-space: nowrap; }
+  .amount-due.has-due  { color: var(--red); }
+  .amount-due.no-due   { color: var(--green); }
+
+  .mode-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; }
+  .mode-pill i { font-size: 15px; color: var(--text-muted); }
+
+  .date-cell { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  .org-cell  { font-size: 12px; color: var(--text-secondary); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+
+  /* Actions */
+  .action-group { display: flex; gap: 5px; }
+  .act-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: transparent; text-decoration: none;
+    transition: all .15s ease; font-size: 14px;
+  }
+  /* solid coloured buttons: Edit blue, Delete red, white icon */
+  .act-btn-edit { color: #fff; background: #0891b2; border-color: #0891b2; box-shadow: 0 2px 6px rgba(8,145,178,.35); }
+  .act-btn-edit:hover { background: #0e7490; border-color: #0e7490; color: #fff; transform: scale(1.08); }
+  .act-btn-del  { color: #fff; background: #ef4444; border-color: #ef4444; box-shadow: 0 2px 6px rgba(239,68,68,.35); }
+  .act-btn-del:hover  { background: #dc2626; border-color: #dc2626; color: #fff; transform: scale(1.08); }
+  .act-btn i { color: #fff; }
+
+  /* Tfoot */
+  .salary-table tfoot tr { background: var(--bg-card-alt); border-top: 2px solid var(--border); }
+  .salary-table tfoot td { padding: 12px 14px; font-size: 12.5px; }
+  .salary-table tfoot td:first-child { padding-left: 22px; }
+  .salary-table tfoot td:last-child  { padding-right: 22px; }
+  .tfoot-label { font-weight: 700; color: var(--text-muted); text-align: right; font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; }
+
+  /* Empty */
+  .empty-state { padding: 64px 24px; text-align: center; }
+  .empty-icon-wrap {
+    width: 68px; height: 68px; border-radius: 18px;
+    background: var(--blue-dim); border: 1px solid rgba(var(--tbc-rgb-20c2ad, 32, 194, 173), .15);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 18px; font-size: 30px; color: var(--blue);
+  }
+  .empty-title { font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 5px; }
+  .empty-sub   { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+  .btn-empty-add {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 20px; background: var(--blue); color: #fff;
+    font-weight: 700; font-size: 13px; border-radius: var(--radius-sm);
+    text-decoration: none; transition: all .2s;
+  }
+  .btn-empty-add:hover { background: var(--tbc-1ea997, #1ea997); color: #fff; transform: translateY(-2px); box-shadow: 0 6px 20px var(--blue-glow); }
+
+  /* Scrollbar */
+  .table-scroll { overflow-x: auto; }
+  .table-scroll::-webkit-scrollbar { height: 4px; }
+  .table-scroll::-webkit-scrollbar-track { background: transparent; }
+  .table-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* Animations */
+  @keyframes fadeUp  { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Responsive */
+  @media (max-width: 992px) {
+    .stats-strip { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 768px) {
+    .stats-strip { grid-template-columns: repeat(2, 1fr); }
+    .salary-header { flex-direction: column; align-items: flex-start; }
+    .page-title { font-size: 20px; }
+  }
+  @media (max-width: 480px) {
+    .stats-strip { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-value  { font-size: 17px; }
+  }
+
+  /* Actions column always visible (fixed on the right while the table scrolls sideways) */
+  .salary-table thead th:last-child,
+  .salary-table tbody td:last-child:not([colspan]) {
+    position: sticky; right: 0; z-index: 2;
+    box-shadow: -8px 0 10px -8px rgba(15, 23, 42, .25);
+  }
+  .salary-table thead th:last-child { background: var(--bg-card-alt, #f4f8f8); z-index: 3; }
+  .salary-table tbody td:last-child:not([colspan]) { background: #fff; }
+  .salary-table tbody tr:nth-child(even) td:last-child:not([colspan]) { background: #fafdfd; }
+  .salary-table tbody tr:hover td:last-child:not([colspan]) { background: var(--bg-row-hover, #f0faf8); }
+  .table-scroll::-webkit-scrollbar { height: 8px; }
+</style>
+{% endblock %}
+
+
+{% block body %}
+
+<!-- ── Page Header ───────────────────────────────────── -->
+<div class="salary-header" style="margin-top: 1rem;">
+  <div>
+    <div class="page-eyebrow">Human Resource Management</div>
+    <h1 class="page-title">Salary Records</h1>
+  </div>
+  <a href="{% url 'hrm:salary_add' %}" class="btn-add">
+    <i class='bx bx-plus-circle'></i> Add Salary
+  </a>
+</div>
+
+<!-- ── Filter Card ───────────────────────────────────── -->
+<div class="filter-card">
+  <form method="get" id="salaryFilterForm" class="row g-3 align-items-end">
+
+    <div class="col-6 col-md-2">
+      <label class="filter-label">Organization</label>
+      {{ form.org_id }}
+    </div>
+
+    <div class="col-6 col-md-2">
+      <label class="filter-label">Branch</label>
+      {{ form.branch_id }}
+    </div>
+
+    <div class="col-6 col-md-2">
+      <label class="filter-label">Employee</label>
+      {{ form.emp_id }}
+    </div>
+
+    <div class="col-6 col-md-2">
+      <label class="filter-label">Year</label>
+      {{ form.salary_year }}
+    </div>
+
+    <div class="col-6 col-md-2">
+      <label class="filter-label">Month</label>
+      {{ form.salary_month }}
+    </div>
+
+    <div class="col-6 col-md-2">
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn-filter">
+          <i class='bx bx-search-alt-2'></i> Filter
+        </button>
+        <a href="{% url 'hrm:salary_list' %}" class="btn-reset" title="Clear filters">
+          <i class='bx bx-x'></i>
+        </a>
+      </div>
+    </div>
+
+  </form>
+</div>
+
+<!-- ── Stats Strip (5 cards incl. Bonus) ─────────────── -->
+{% if totals.count %}
+<div class="stats-strip">
+
+  <div class="stat-card entries">
+    <div class="stat-icon"><i class='bx bx-receipt'></i></div>
+    <div class="stat-label">Total Entries</div>
+    <div class="stat-value">{{ totals.count }}</div>
+  </div>
+
+  <div class="stat-card gross">
+    <div class="stat-icon"><i class='bx bx-money'></i></div>
+    <div class="stat-label">Gross Salary</div>
+    <div class="stat-value">৳{{ totals.total_gross|floatformat:0 }}</div>
+  </div>
+
+  <div class="stat-card bonus">
+    <div class="stat-icon"><i class='bx bx-gift'></i></div>
+    <div class="stat-label">Total Bonus</div>
+    <div class="stat-value">৳{{ totals.total_bonus|floatformat:0 }}</div>
+  </div>
+
+  <div class="stat-card deduction">
+    <div class="stat-icon"><i class='bx bx-trending-down'></i></div>
+    <div class="stat-label">Total Deduction</div>
+    <div class="stat-value">৳{{ totals.total_deduction|floatformat:0 }}</div>
+  </div>
+
+  <div class="stat-card net">
+    <div class="stat-icon"><i class='bx bx-wallet-alt'></i></div>
+    <div class="stat-label">Net Payable</div>
+    <div class="stat-value">৳{{ totals.total_net|floatformat:0 }}</div>
+  </div>
+
+</div>
+{% endif %}
+
+<!-- ── Table Card ─────────────────────────────────────── -->
+<div class="table-card" style="margin-bottom: 1.5rem;">
+
+  <div class="table-card-header">
+    <div class="table-card-title">
+      <i class='bx bx-table'></i>
+      Salary Records
+    </div>
+    {% if salaries %}
+    <span class="table-count-badge">{{ salaries|length }} records</span>
+    {% endif %}
+  </div>
+
+  <div class="table-scroll">
+    <table class="salary-table">
+
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Employee</th>
+          <th>Period</th>
+          <th>Type</th>
+          <!-- Basic-salary status columns (Req #5) -->
+          <th class="th-status">Basic Cap</th>
+          <th class="th-status">Paid (Period)</th>
+          <th class="th-status">Due (Period)</th>
+          <th>Gross</th>
+          <th class="th-bonus"><i class='bx bx-gift' style="vertical-align:middle;margin-right:3px;"></i>Bonus</th>
+          <th>Deduction</th>
+          <th>Net Salary</th>
+          <th>Mode</th>
+          <th>Date</th>
+          <th>Organization</th>
+          <th>Branch</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for s in salaries %}
+        <tr>
+
+          <td><span class="serial-num">{{ forloop.counter }}</span></td>
+
+          <td>
+            <a href="{% url 'hrm:employee_detail' s.emp_id.pk %}" class="emp-link">
+              {{ s.emp_id.full_name }}
+            </a>
+            <div class="emp-code">{{ s.emp_id.emp_code }}</div>
+          </td>
+
+          <td><span class="month-year">{{ s.month_name }} {{ s.salary_year }}</span></td>
+
+          <td>
+            <span class="type-badge {{ s.salary_type }}">
+              {% if s.salary_type == 'monthly' %}
+                <i class='bx bx-calendar-check'></i>
+              {% elif s.salary_type == 'bonus' %}
+                <i class='bx bx-gift'></i>
+              {% elif s.salary_type == 'advance' %}
+                <i class='bx bx-fast-forward-circle'></i>
+              {% elif s.salary_type == 'incentive' %}
+                <i class='bx bx-star'></i>
+              {% elif s.salary_type == 'allowance' %}
+                <i class='bx bx-coin-stack'></i>
+              {% else %}
+                <i class='bx bx-dots-horizontal-rounded'></i>
+              {% endif %}
+              {{ s.get_salary_type_display }}
+            </span>
+          </td>
+
+          <!-- ── Basic / Paid / Due (period) ─────────────── -->
+          <td><span class="amount-basic">৳{{ s.period_basic_cap|floatformat:2 }}</span></td>
+          <td><span class="amount-paid">৳{{ s.period_paid|floatformat:2 }}</span></td>
+          <td>
+            {% if s.period_due > 0 %}
+              <span class="amount-due has-due">৳{{ s.period_due|floatformat:2 }}</span>
+            {% else %}
+              <span class="amount-due no-due">Fully Paid</span>
+            {% endif %}
+          </td>
+
+          <td><span class="amount-gross">৳{{ s.gross_salary|floatformat:2 }}</span></td>
+
+          <td>
+            {% if s.bonus and s.bonus > 0 %}
+              <span class="amount-bonus">
+                <i class='bx bx-gift'></i>
+                ৳{{ s.bonus|floatformat:2 }}
+              </span>
+            {% else %}
+              <span class="amount-bonus zero">—</span>
+            {% endif %}
+          </td>
+
+          <td><span class="amount-deduction">-৳{{ s.total_deduction|floatformat:2 }}</span></td>
+          <td><span class="amount-net">৳{{ s.net_salary|floatformat:2 }}</span></td>
+
+          <td>
+            <span class="mode-pill">
+              {% if s.payment_mode == 'cash' %}
+                <i class='bx bx-money-withdraw'></i>
+              {% elif s.payment_mode == 'bank' %}
+                <i class='bx bx-buildings'></i>
+              {% elif s.payment_mode == 'mobile' %}
+                <i class='bx bx-mobile-alt'></i>
+              {% elif s.payment_mode == 'cheque' %}
+                <i class='bx bx-receipt'></i>
+              {% else %}
+                <i class='bx bx-credit-card'></i>
+              {% endif %}
+              {{ s.get_payment_mode_display }}
+            </span>
+          </td>
+
+          <td><span class="date-cell">{{ s.payment_date|date:"d M Y"|default:"—" }}</span></td>
+
+          <td>
+            <span class="org-cell" title="{{ s.org_id.org_name }}">
+              {{ s.org_id.org_name|default:"—" }}
+            </span>
+          </td>
+
+          <td>
+            <span class="org-cell" title="{{ s.branch_id.branch_name }}">
+              {{ s.branch_id.branch_name|default:"—" }}
+            </span>
+          </td>
+
+          <td>
+            <div class="action-group">
+              <a href="{% url 'hrm:salary_edit' s.pk %}" class="act-btn act-btn-edit" title="Edit">
+                <i class='bx bx-pencil'></i>
+              </a>
+              <a href="{% url 'hrm:salary_delete' s.pk %}" class="act-btn act-btn-del" title="Delete">
+                <i class='bx bx-trash'></i>
+              </a>
+            </div>
+          </td>
+
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="16">
+            <div class="empty-state">
+              <div class="empty-icon-wrap"><i class='bx bx-receipt'></i></div>
+              <div class="empty-title">No Salary Records Found</div>
+              <div class="empty-sub">Try adjusting the filters or add a new salary entry.</div>
+              <a href="{% url 'hrm:salary_add' %}" class="btn-empty-add">
+                <i class='bx bx-plus-circle'></i> Add First Salary
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+
+      {% if salaries %}
+      <tfoot>
+        <tr>
+          <td colspan="4" class="tfoot-label">Totals ({{ salaries|length }} records):</td>
+          <td colspan="3"></td>
+          <td><span class="amount-gross">৳{{ totals.total_gross|floatformat:2|default:"0.00" }}</span></td>
+          <td>
+            <span class="amount-bonus">
+              <i class='bx bx-gift'></i>
+              ৳{{ totals.total_bonus|floatformat:2|default:"0.00" }}
+            </span>
+          </td>
+          <td><span class="amount-deduction">-৳{{ totals.total_deduction|floatformat:2|default:"0.00" }}</span></td>
+          <td><span class="amount-net">৳{{ totals.total_net|floatformat:2|default:"0.00" }}</span></td>
+          <td colspan="5"></td>
+        </tr>
+      </tfoot>
+      {% endif %}
+
+    </table>
+  </div>
+</div>
+
+<!-- ── Auto-select current Year & Month ──────────────── -->
+<script>
+(function () {
+  var params    = new URLSearchParams(window.location.search);
+  if (params.get('salary_year') || params.get('salary_month')) return;
+
+  var now       = new Date();
+  var thisYear  = String(now.getFullYear());
+  var thisMonth = String(now.getMonth() + 1);
+
+  var yearSel  = document.getElementById('id_salary_year');
+  var monthSel = document.getElementById('id_salary_month');
+
+  if (yearSel) {
+    for (var i = 0; i < yearSel.options.length; i++) {
+      if (yearSel.options[i].value === thisYear) { yearSel.selectedIndex = i; break; }
+    }
+  }
+  if (monthSel) {
+    for (var j = 0; j < monthSel.options.length; j++) {
+      if (monthSel.options[j].value === thisMonth) { monthSel.selectedIndex = j; break; }
+    }
+  }
+
+  var form = document.getElementById('salaryFilterForm');
+  if (form) form.submit();
+})();
+</script>
+
+{% endblock %}

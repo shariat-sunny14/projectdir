@@ -1,0 +1,242 @@
+<!-- ===================== SIDEBAR NAV ===================== -->
+{% load pending_alerts %}
+<style>
+    /* pending count beside a menu group / page (same items and access as the billing form buttons) */
+    .nav__menu .nav__link__menu, .nav__menu .nav__link { position: relative; }
+    .nav__menu .nav__pa-badge {
+        margin-left: auto; margin-right: 6px; flex: 0 0 auto;
+        min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
+        display: inline-grid; place-items: center;
+        background: var(--tb-danger, #dc4b4b); color: #fff;
+        font-size: 10.5px; font-weight: 800; line-height: 1;
+        box-shadow: 0 2px 6px rgba(220, 75, 75, .35);
+    }
+    .nav__menu .nav__pa-badge + .nav__dropdown-icon { margin-left: 0; }
+    .nav__menu .nav__pa-badge--sub { min-width: 18px; height: 18px; font-size: 10px; margin-right: 0; }
+    /* menu shut (desktop, icons only): the count sits on the group icon */
+    @media screen and (min-width: 768px) {
+        .nav__menu:not(:hover):not(.show-menu) .nav__link__menu .nav__pa-badge {
+            position: absolute; left: 30px; top: 4px; margin: 0; z-index: 2;
+            min-width: 16px; height: 16px; padding: 0 4px; font-size: 9px;
+        }
+    }
+</style>
+<div class="nav__menu" id="navbar">
+    <nav class="nav__container">
+
+        <!-- ── Logo / Brand Head ── -->
+        <div>
+            <a class="nav__logo-head nav__logo">
+                <div class="nav__logo-icon-wrap">
+                    <i class='bx bxs-disc nav__logo-icon'></i>
+                </div>
+                <div class="nav__logo-text">
+                    <span class="nav__logo-name">Apps</span>
+                    <span class="nav__logo-tagline">Store Management</span>
+                </div>
+            </a>
+
+            <!-- ── Menu Items ── -->
+            {% if user.is_authenticated %}
+                <div class="nav__list">
+                    <div class="nav__items">
+                        {% for module_id, module_data in grouped_data.items %}
+                            {% for type_name, type_data in module_data.types.items %}
+
+                                <div class="nav__dropdown" id="dropdown-{{ forloop.counter }}">
+
+                                    <!-- Dropdown Toggle -->
+                                    <a class="nav__link__menu">
+                                        <span class="nav__menu-icon-wrap">
+                                            <i class='{{ type_data.type_icon }} nav__icon'></i>
+                                        </span>
+                                        <span class="nav__name">{{ type_name }}</span>
+                                        {% with pa_n=type_data.features|pa_sum:pa.nav %}{% if pa_n %}<span class="nav__pa-badge" title="{{ pa_n }} pending">{{ pa_n|pa99 }}</span>{% endif %}{% endwith %}
+                                        <i class='bx bx-chevron-down nav__dropdown-icon'></i>
+                                    </a>
+
+                                    <!-- Dropdown Body -->
+                                    <div class="nav__dropdown-collapse">
+                                        <div class="nav__dropdown-content">
+                                            {% for feature in type_data.features %}
+                                                <a href="{{ feature.feature_page_link }}" class="nav__link">
+                                                    <span class="nav__link-dot"></span>
+                                                    <i class='{{ feature.feature_icon }} nav__sub__icon'></i>
+                                                    <span class="nav__sub__name">{{ feature.feature_name }}</span>
+                                                    {% with pa_n=pa.nav|pa_get:feature.feature_page_link %}{% if pa_n %}<span class="nav__pa-badge nav__pa-badge--sub" title="{{ pa_n }} pending">{{ pa_n|pa99 }}</span>{% endif %}{% endwith %}
+                                                </a>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                            {% endfor %}
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- ── Footer (User info / logout slot) ── -->
+        {% comment %} <div class="nav__footer">
+            <div class="nav__footer-inner">
+                <div class="nav__footer-avatar">
+                    <i class='bx bx-user'></i>
+                </div>
+                <div class="nav__footer-meta">
+                    <span class="nav__footer-user">{{ user.first_name }} {{ user.last_name }}</span>
+                    <span class="nav__footer-role">{{ user.designation }}</span>
+                </div>
+            </div>
+        </div> {% endcomment %}
+
+    </nav>
+</div>
+<!-- ===================== /SIDEBAR NAV ===================== -->
+
+
+
+
+
+
+
+
+
+<!-- existing nav bar -->
+<!-- <div class="nav__menu" id="navbar">
+        <nav class="nav__container">
+            <div>
+                <a href="#" class="nav__link nav__logo">
+                    <i class='bx bxs-disc nav__icon'></i>
+                    <span class="nav__logo-name">Apps</span>
+                </a>
+
+                <div class="nav__list">
+                    <div class="nav__items">
+                        <h3 class="nav__subtitle">Home</h3>
+                        <div class="nav__dropdown">
+                            <a href='#' class="nav__link">
+                                <i class='bx bxs-grid nav__icon'></i>
+                                <span class="nav__name">Service</span>
+                                <i class='bx bx-chevron-down nav__icon nav__dropdown-icon'></i>
+                            </a>
+                            <div class="nav__dropdown-collapse">
+                                <div class="nav__dropdown-content">
+                                    <a href="/accounts/profile/" class="nav__link">
+                                        <i class='bx bx-home nav__icon nav__sub__icon'></i>
+                                        <span class="nav__name nav__sub__name">Module Dashboard</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="nav__items">
+                        <h3 class="nav__subtitle">POS Billing</h3>
+                        <div class="nav__dropdown">
+                            <a class="nav__link">
+                                <i class='bx bx-detail nav__icon'></i>
+                                <span class="nav__name">POS Service</span>
+                                <i class='bx bx-chevron-down nav__icon nav__dropdown-icon'></i>
+                            </a>
+
+                            <div class="nav__dropdown-collapse">
+                                <div class="nav__dropdown-content">
+                                    <a href="/item_pos_billing" class="nav__link">
+                                        <i class='bx bx-credit-card nav__icon nav__sub__icon'></i>
+                                        <span class="nav__name nav__sub__name">Item POS</span>
+                                    </a>
+                                    <a href="/invoice_list" class="nav__link">
+                                        <i class='bx bx-list-ul nav__icon nav__sub__icon'></i>
+                                        <span class="nav__name nav__sub__name">Invoice List</span>
+                                    </a>
+
+                                </div>
+                            </div>
+                        </div> -->
+<!-- POS Billing Report -->
+<!-- <div class="nav__dropdown">
+                            <a class="nav__link">
+                                <i class='bx bxs-report nav__icon'></i>
+                                <span class="nav__name">Reports</span>
+                                <i class='bx bx-chevron-down nav__icon nav__dropdown-icon'></i>
+                            </a>
+
+                            <div class="nav__dropdown-collapse">
+                                <div class="nav__dropdown-content">
+                                    <a href="#" class="nav__link">
+                                        <i class='bx bx-folder-minus nav__icon nav__sub__icon'></i>
+                                        <span class="nav__name nav__sub__name">Sales</span>
+                                    </a>
+                                    <a href="#" class="nav__link">
+                                        <i class='bx bx-collection nav__icon nav__sub__icon'></i>
+                                        <span class="nav__name nav__sub__name">Collections</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div> -->
+<!-- Billing Operation  -->
+<!-- <div class="nav__items">
+                        <h3 class="nav__subtitle">Billing Operation</h3>
+                        <div class="nav__dropdown">
+                            <a class="nav__link">
+                                <i class='bx bx-poll nav__icon'></i>
+                                <span class="nav__name">Operation Service</span>
+                                <i class='bx bx-chevron-down nav__icon nav__dropdown-icon'></i>
+                            </a>
+                            <div class="nav__dropdown-collapse">
+                                <div class="nav__dropdown-content">
+                                    <a href="/opening_stock" class="nav__link">
+                                        <i class='bx bx-folder-open nav__icon nav__sub__icon'></i>
+                                        <span class="nav__name nav__sub__name">Opening Stock</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div> -->
+<!-- Security access control -->
+<!-- <div class="nav__items">
+                        <h3 class="nav__subtitle">Security access control</h3>
+                        <div class="nav__dropdown">
+                            <a class="nav__link">
+                                <i class='bx bx-credit-card nav__icon'></i>
+                                <span class="nav__name">Security Services</span>
+                                <i class='bx bx-chevron-down nav__icon nav__dropdown-icon'></i>
+                            </a>
+
+                            <div class="nav__dropdown-collapse">
+                                <div class="nav__dropdown-content">
+                                    <a href="/item_setup" class="nav__link">
+                                        <i class='bx bx-edit-alt nav__icon nav__sub__icon'></i>
+                                        <span class="nav__name nav__sub__name">Item Setup</span>
+                                    </a>
+                                    <a href="/type_uom_category" class="nav__link">
+                                        <i class='bx bx-book-alt nav__icon nav__sub__icon'></i>
+                                        <span class="nav__name nav__sub__name">Type & Category Setup</span>
+                                    </a>
+                                    <a href="/supplier_manufacturer_setup" class="nav__link">
+                                        <i class='bx bx-devices nav__icon nav__sub__icon'></i>
+                                        <span class="nav__name nav__sub__name">Supplier & Manufacturer</span>
+                                    </a>
+                                    <a href="/store_setup" class="nav__link">
+                                        <i class='bx bx-store-alt nav__icon nav__sub__icon'></i>
+                                        <span class="nav__name nav__sub__name">Store Setup</span>
+                                    </a>
+                                    <a href="/user_setup" class="nav__link">
+                                        <i class='bx bx-cog nav__icon nav__sub__icon'></i>
+                                        <span class="nav__name nav__sub__name">User Setup & Access</span>
+                                    </a>
+                                    <a href="/module_feature_setup" class="nav__link">
+                                        <i class='bx bx-reset nav__icon nav__sub__icon'></i>
+                                        <span class="nav__name nav__sub__name">Module & Feature Setup</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </div> -->

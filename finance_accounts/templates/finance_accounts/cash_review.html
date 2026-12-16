@@ -1,0 +1,85 @@
+{% extends 'finance_accounts/base.html' %}
+{% load humanize fa_tags %}
+{% block fa_body %}
+{% if days %}
+<div class="fa-card mb-3" id="faDays">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <div><b>Day Close</b> <span class="fa-muted">the whole branch drawer, counted at Day Close</span></div>
+  </div>
+  <div class="table-responsive"><table class="fa-table">
+    <thead><tr><th>Day</th>{% if not sc.branch_id %}<th>Branch</th>{% endif %}<th>Closed by</th><th>Closed</th><th class="num">Should be</th><th class="num">Cash on Hand</th><th class="num">Difference</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for d in days %}
+      <tr class="r"><td><b>{{ d.date|date:"d M Y" }}</b><div class="fa-muted">Day Close</div></td>{% if not sc.branch_id %}<td><span class="fa-tag info">{{ d.branch_name|default:'-' }}</span></td>{% endif %}<td>{{ d.closed_by|uname }}</td><td>{{ d.closed_on|date:"d M Y h:i A" }}</td>
+        <td class="num">{{ d.expected|tk }}</td><td class="num">{{ d.counted|tk }}</td>
+        <td class="num">{% if d.difference %}<span class="{% if d.difference < 0 %}neg{% else %}pos{% endif %}">{{ d.difference|tk }}</span>{% else %}<span class="pos">Matches</span>{% endif %}</td>
+        <td>{% if d.reviewed_on %}<span class="fa-tag ok">Reviewed</span>{% else %}<span class="fa-tag warn">Waiting</span>{% endif %}</td>
+        <td class="num">{% if not d.reviewed_on %}<a href="#" class="fa-btn pri" style="padding:.3rem .7rem" data-toggle-detail>Open</a>{% else %}<a href="#" data-toggle-detail>Details</a>{% endif %}</td></tr>
+      <tr class="fa-detail" style="display:none"><td colspan="{% if not sc.branch_id %}9{% else %}8{% endif %}">
+        <div class="row g-3">
+          <div class="col-md-3"><div class="fa-muted">What is behind it</div>Opening cash <b>{{ d.opening_cash|tk }}</b><br>+ cash taken <b>{{ d.cash_in|tk }}</b><br>- cash paid <b>{{ d.cash_out|tk }}</b><br>= should be <b>{{ d.expected|tk }}</b></div>
+          <div class="col-md-3"><div class="fa-muted">The count</div>Cash in the drawer <b>{{ d.drawer|tk }}</b><br>- deposited <b>{{ d.deposit|tk }}</b><br>= Cash on Hand <b>{{ d.counted|tk }}</b></div>
+          <div class="col-md-3"><div class="fa-muted">Note at close</div>{{ d.note|default:'-' }}{% if d.reopen_reason %}<div class="fa-muted mt-1">Reopened once: {{ d.reopen_reason }}</div>{% endif %}</div>
+          <div class="col-md-3">
+            {% if not d.reviewed_on %}
+            <form method="post">{% csrf_token %}
+              <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="day" value="{{ d.pk }}">
+              <input type="hidden" name="from" value="{{ d_from|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ d_to|date:'Y-m-d' }}"><input type="hidden" name="cashier" value="{{ cashier }}"><input type="hidden" name="tab" value="{{ tab }}">
+              <label class="fa-lbl">Your decision{% if d.difference %} (required: there is a difference){% endif %}</label>
+              <input name="note" class="form-control mb-2" placeholder="e.g. Short Tk 20, will be adjusted" {% if d.difference %}required minlength="5"{% endif %}>
+              <button class="fa-btn ok w-100 justify-content-center"><i class="bx bx-check"></i> Accept</button>
+            </form>
+            {% else %}<div class="fa-muted">Accepted by</div>{{ d.reviewed_by|uname|default:'-' }} {{ d.reviewed_on|date:"d M h:i A" }}<br>{{ d.review_note }}{% endif %}
+          </div>
+        </div></td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</div>
+<script>
+document.getElementById('faDays').addEventListener('click',function(e){var a=e.target.closest('[data-toggle-detail]'); if(!a) return; e.preventDefault();
+  var d=a.closest('tr').nextElementSibling; if(d&&d.classList.contains('fa-detail')){d.style.display=(d.style.display==='none')?'':'none'}});
+</script>
+{% endif %}
+<div class="fa-card fa-dt" data-none="No sessions found">
+  <form method="get" class="row g-3 align-items-end">
+    <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id|default:'' }}"><input type="hidden" name="tab" value="{{ tab }}">
+    <div class="col-md-3"><label class="fa-lbl">From</label><input type="date" name="from" value="{{ d_from|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></div>
+    <div class="col-md-3"><label class="fa-lbl">To</label><input type="date" name="to" value="{{ d_to|date:'Y-m-d' }}" class="form-control" onchange="this.form.submit()"></div>
+    <div class="col-md-3"><label class="fa-lbl">Cashier</label><select name="cashier" class="form-select" onchange="this.form.submit()"><option value="">All cashiers</option>{% for uid, nm in cashiers %}<option value="{{ uid }}" {% if cashier == uid|stringformat:'s' %}selected{% endif %}>{{ nm }}</option>{% endfor %}</select></div>
+  </form>
+  <div class="mt-3 fa-seg">
+    {% for k, t, n in tabs %}<a class="{% if k == tab %}on{% endif %}" href="?org={{ sc.org_id }}&branch={{ sc.branch_id|default:'' }}&from={{ d_from|date:'Y-m-d' }}&to={{ d_to|date:'Y-m-d' }}&cashier={{ cashier }}&tab={{ k }}">{{ t }} <span class="c">{{ n }}</span></a>{% endfor %}
+  </div>
+  {% with ph='Search session no. or cashier' %}{% include 'finance_accounts/_dtbar.html' %}{% endwith %}
+  <div class="table-responsive"><table class="fa-table">
+    <thead><tr><th>Session</th>{% if not sc.branch_id %}<th>Branch</th>{% endif %}<th>Cashier</th><th>Opened</th><th class="num">Should be</th><th class="num">Counted</th><th class="num">Difference</th><th>Status</th><th></th></tr></thead>
+    <tbody data-rows>
+    {% for s in rows %}
+      <tr class="r"><td><b>{{ s.no }}</b><div class="fa-muted">{{ s.counter|default:'' }}</div></td>{% if not sc.branch_id %}<td><span class="fa-tag info">{{ s.branch_name|default:'-' }}</span></td>{% endif %}<td>{{ s.user|uname }}</td><td>{{ s.opened_on|date:"d M Y h:i A" }}</td>
+        <td class="num">{% if s.status != 'OPEN' %}{{ s.expected|tk }}{% endif %}</td><td class="num">{% if s.status != 'OPEN' %}{{ s.counted|tk }}{% endif %}</td>
+        <td class="num">{% if s.status != 'OPEN' %}{% if s.difference %}<span class="{% if s.difference < 0 %}neg{% else %}pos{% endif %}">{{ s.difference|tk }}</span>{% else %}<span class="pos">Matches</span>{% endif %}{% endif %}</td>
+        <td>{% if s.status == 'OPEN' %}<span class="fa-tag info">Still open</span>{% elif s.status == 'CLOSED' %}<span class="fa-tag warn">Waiting</span>{% else %}<span class="fa-tag ok">Reviewed</span>{% endif %}</td>
+        <td class="num">{% if s.status == 'CLOSED' %}<a href="#" class="fa-btn pri" style="padding:.3rem .7rem" data-toggle-detail>Open</a>{% else %}<a href="#" data-toggle-detail>Details</a>{% endif %}</td></tr>
+      <tr class="fa-detail" style="display:none"><td colspan="{% if not sc.branch_id %}9{% else %}8{% endif %}">
+        <div class="row g-3">
+          <div class="col-md-3"><div class="fa-muted">What is behind it</div>Opening cash <b>{{ s.opening_float|tk }}</b><br>+ cash taken <b>{{ s.cash_in|tk }}</b><br>- cash paid <b>{{ s.cash_out|tk }}</b><br>= should be <b>{{ s.expected|tk }}</b></div>
+          <div class="col-md-3"><div class="fa-muted">Not in the drawer</div>{% for k, v in s.noncash_named.items %}{{ k }} <b>{{ v|tk }}</b><br>{% empty %}none{% endfor %}</div>
+          <div class="col-md-3"><div class="fa-muted">Cashier's note</div>{{ s.note|default:'-' }}{% if s.closed_on %}<div class="fa-muted mt-1">Closed {{ s.closed_on|date:"d M h:i A" }}</div>{% endif %}</div>
+          <div class="col-md-3">
+            {% if s.status == 'CLOSED' %}
+            <form method="post">{% csrf_token %}
+              <input type="hidden" name="org" value="{{ sc.org_id }}"><input type="hidden" name="branch" value="{{ sc.branch_id }}"><input type="hidden" name="session" value="{{ s.pk }}">
+              <input type="hidden" name="from" value="{{ d_from|date:'Y-m-d' }}"><input type="hidden" name="to" value="{{ d_to|date:'Y-m-d' }}"><input type="hidden" name="cashier" value="{{ cashier }}"><input type="hidden" name="tab" value="{{ tab }}">
+              <label class="fa-lbl">Your decision{% if s.difference %} (required: there is a difference){% endif %}</label>
+              <input name="note" class="form-control mb-2" placeholder="e.g. Short Tk 20, cashier will pay" {% if s.difference %}required minlength="5"{% endif %}>
+              <button class="fa-btn ok w-100 justify-content-center"><i class="bx bx-check"></i> Accept</button>
+            </form>
+            {% elif s.status == 'REVIEWED' %}<div class="fa-muted">Accepted by</div>{{ s.reviewed_by|uname }} {{ s.reviewed_on|date:"d M h:i A" }}<br>{{ s.review_note }}{% else %}<div class="fa-muted">The cashier has not closed this session yet.</div>{% endif %}
+          </div>
+        </div></td></tr>
+    {% endfor %}
+    <tr class="none"><td colspan="{% if not sc.branch_id %}9{% else %}8{% endif %}" class="empty">{% if days %}No cash session here. The counters close together with the Day Close above.{% elif tab == 'waiting' %}Nothing is waiting for review. Every closed session and day has been accepted.{% else %}No sessions here.{% endif %}</td></tr>
+    </tbody></table></div>
+  {% include 'finance_accounts/_dtfoot.html' %}
+</div>
+{% endblock %}

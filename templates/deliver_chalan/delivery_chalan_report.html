@@ -1,0 +1,504 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static humanize %}
+{% block extra_link %}
+<style>
+  .dcr { --ink:#1f2a37; --mut:#6b7686; --line:#e4e9ee; --pri:#0f766e; --pri-soft:#ecfdf5; --bg2:#f6f8fa; font-size:13.5px; color:var(--ink); }
+  /* header */
+  .dcr .dcr-head { background:linear-gradient(120deg,#134e4a,#0f766e 55%,#0d9488); color:#fff; border-radius:16px; padding:16px 20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; box-shadow:0 10px 26px rgba(15,118,110,.22); }
+  .dcr .dcr-title { display:flex; align-items:center; gap:14px; }
+  .dcr .dcr-ico { width:52px; height:52px; border-radius:14px; background:rgba(255,255,255,.16); display:flex; align-items:center; justify-content:center; font-size:1.7rem; }
+  .dcr .eyebrow { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#99f6e4; font-weight:700; }
+  .dcr .dcr-head h1 { font-size:1.3rem; margin:2px 0 0; font-weight:800; color:#fff; }
+  .dcr .dcr-head .sub { color:rgba(255,255,255,.85); font-size:12.5px; }
+  .dcr .hbtns { display:flex; gap:8px; flex-wrap:wrap; }
+  .dcr .hbtn { border:0; border-radius:10px; padding:8px 14px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px; text-decoration:none; cursor:pointer; white-space:nowrap; }
+  .dcr .hbtn i { font-size:1.1rem; }
+  .dcr .hbtn.light { background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.35); }
+  .dcr .hbtn.light:hover { background:rgba(255,255,255,.26); }
+  .dcr .hbtn.white { background:#fff; color:#0f766e; }
+  /* filter card */
+  .dcr .card2 { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-top:14px; box-shadow:0 2px 10px rgba(15,23,42,.04); }
+  .dcr .period { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .dcr .lbl { font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--mut); margin:0 4px 0 0; }
+  .dcr .period button { border:1px solid var(--line); background:#f8fafc; border-radius:999px; padding:6px 14px; font-size:12.5px; font-weight:700; color:#334155; }
+  .dcr .period button:hover { border-color:#0f766e; color:#0f766e; }
+  .dcr .period button.on { background:#0f766e; border-color:#0f766e; color:#fff; box-shadow:0 4px 10px rgba(15,118,110,.25); }
+  .dcr .frow { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); }
+  .dcr .f { display:flex; flex-direction:column; gap:5px; flex:1 1 170px; min-width:150px; }
+  .dcr .f label { font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--mut); margin:0; }
+  .dcr .f .form-control, .dcr .f .form-select { border-radius:10px; font-size:13.5px; height:38px; }
+  .dcr .f.wide { flex:2 1 240px; }
+  .dcr .f.btns { flex:0 0 auto; flex-direction:row; gap:8px; }
+  .dcr .seg { display:inline-flex; background:var(--bg2); border-radius:10px; padding:3px; gap:2px; height:38px; }
+  .dcr .seg label { margin:0; text-transform:none; letter-spacing:0; font-size:inherit; color:inherit; }
+  .dcr .seg input { display:none; }
+  .dcr .seg span { display:inline-flex; align-items:center; height:32px; padding:0 12px; border-radius:8px; font-weight:700; font-size:12.5px; color:#475569; cursor:pointer; white-space:nowrap; }
+  .dcr .seg input:checked + span { background:#fff; color:#0f766e; box-shadow:0 1px 3px rgba(15,23,42,.12); }
+  /* searchable dropdown (type to search, no need to scroll) */
+  .dcr .cb { position:relative; }
+  .dcr .cb input.cb-in { border-radius:10px; font-size:13.5px; height:38px; padding-right:52px; width:100%; }
+  .dcr .cb .cb-x, .dcr .cb .cb-arw { position:absolute; top:50%; transform:translateY(-50%); color:#94a3b8; cursor:pointer; font-size:1.05rem; line-height:1; }
+  .dcr .cb .cb-arw { right:10px; pointer-events:none; }
+  .dcr .cb .cb-x { right:30px; display:none; }
+  .dcr .cb.has .cb-x { display:block; }
+  .dcr .cb .cb-x:hover { color:#b91c1c; }
+  .dcr .cb-list { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:1050; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 28px rgba(15,23,42,.16); max-height:300px; overflow:auto; display:none; padding:4px; min-width:260px; }
+  .dcr .cb.open .cb-list { display:block; }
+  .dcr .cb-list div { padding:7px 10px; border-radius:8px; cursor:pointer; font-size:13px; }
+  .dcr .cb-list div.act { background:#ecfdf5; color:#0f766e; }
+  .dcr .cb-list div.sel { font-weight:700; }
+  .dcr .cb-list div mark { background:#fef08a; padding:0; border-radius:2px; }
+  .dcr .cb-list .cb-none { color:var(--mut); cursor:default; }
+  .dcr .cb-list .cb-more { color:var(--mut); cursor:default; font-size:11.5px; text-align:center; }
+  .dcr .go { background:linear-gradient(135deg,#0d9488,#0f766e); color:#fff; border:0; border-radius:10px; height:38px; padding:0 18px; font-weight:700; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 10px rgba(13,148,136,.3); }
+  .dcr .reset { background:#f1f5f9; color:#334155; border:0; border-radius:10px; height:38px; padding:0 14px; font-weight:700; display:inline-flex; align-items:center; gap:4px; text-decoration:none; }
+  .dcr .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; font-size:12.5px; color:var(--mut); align-items:center; }
+  .dcr .chips .chip { background:#fef3c7; color:#92400e; border-radius:999px; padding:3px 10px; font-weight:700; display:inline-flex; gap:6px; align-items:center; }
+  .dcr .chips .chip a { color:#92400e; text-decoration:none; font-weight:800; }
+  /* the sheet: same look as the Accounts reports */
+  .dcr .fa-sheet { background:#fff; border:1px solid var(--line); border-radius:16px; padding:1.4rem 1.5rem; margin-top:14px; }
+  .dcr .fa-sheet .org { display:flex; gap:14px; align-items:center; text-align:left; margin-bottom:.55rem; }
+  .dcr .fa-sheet .org .lg { width:64px; height:64px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-weight:800; font-size:1.2rem; overflow:hidden; flex:none; }
+  .dcr .fa-sheet .org .lg.has-img { border:0; border-radius:0; }
+  .dcr .fa-sheet .org .lg img { width:100%; height:100%; object-fit:contain; }
+  .dcr .fa-sheet .org .who { flex:1 1 auto; min-width:0; line-height:1.35; }
+  .dcr .fa-sheet .org h2 { font-size:1.45rem; font-weight:800; margin:0 0 .2rem; letter-spacing:.01em; }
+  .dcr .fa-sheet .org div.a { color:var(--mut); font-size:.78rem; }
+  .dcr .fa-sheet .k { font-size:.66rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink); margin-right:.2rem; }
+  .dcr .fa-sheet .org div.a span.sep { margin-left:.55rem; }
+  .dcr .fa-sheet .rt { flex:0 0 auto; max-width:42%; text-align:center; border:1.5px solid var(--ink); border-radius:999px; padding:.45rem 1.3rem; margin:0; }
+  .dcr .fa-sheet .rt b { font-size:1.02rem; letter-spacing:.02em; font-weight:800; }
+  .dcr .fa-sheet .rt div { font-size:.74rem; font-weight:600; color:var(--mut); margin-top:.1rem; }
+  .dcr .fa-sheet .rule { border-top:3px solid var(--ink); margin:0 0 .55rem; }
+  .dcr .fa-sheet .meta { display:flex; justify-content:space-between; align-items:center; font-size:.82rem; margin-bottom:.8rem; flex-wrap:wrap; gap:.4rem 1.2rem; background:#f2f5f8; border:1px solid #e3e8ee; border-radius:8px; padding:.4rem .9rem; }
+  .dcr .fa-sheet .sign { display:none; justify-content:space-between; gap:40px; margin:56px 6px 0; break-inside:avoid; }
+  .dcr .fa-sheet .sign div { flex:0 1 200px; border-top:1px solid var(--ink); padding-top:4px; text-align:center; font-size:.78rem; font-weight:600; }
+  /* KPIs */
+  .dcr .kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+  .dcr .kpi { border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:#fff; }
+  .dcr .kpi .k2 { font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); font-weight:700; }
+  .dcr .kpi .v { font-size:1.35rem; font-weight:800; line-height:1.2; margin-top:2px; }
+  .dcr .kpi .s { font-size:11.5px; color:var(--mut); }
+  .dcr .kpi.hero { background:linear-gradient(135deg,#0f766e,#134e4a); color:#fff; border:0; }
+  .dcr .kpi.hero .k2, .dcr .kpi.hero .s { color:rgba(255,255,255,.85); }
+  /* view tabs */
+  .dcr .tabs { display:flex; gap:4px; background:#f1f5f9; border-radius:12px; padding:4px; flex-wrap:wrap; }
+  .dcr .tabs button { border:0; background:transparent; border-radius:9px; padding:7px 14px; font-weight:700; font-size:13px; color:#475569; display:inline-flex; align-items:center; gap:6px; }
+  .dcr .tabs button .c { background:#e2e8f0; color:#334155; border-radius:999px; padding:0 7px; font-size:11px; }
+  .dcr .tabs button.on { background:#fff; color:#0f766e; box-shadow:0 2px 6px rgba(15,23,42,.1); }
+  .dcr .tabs button.on .c { background:#ccfbf1; color:#0f766e; }
+  .dcr .tbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .dcr .find { position:relative; min-width:240px; }
+  .dcr .find i { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:#94a3b8; }
+  .dcr .find input { padding-left:30px; border-radius:10px; height:36px; font-size:13px; }
+  .dcr .xbtn { border:1px solid var(--line); background:#fff; border-radius:10px; height:36px; padding:0 12px; font-weight:700; font-size:12.5px; color:#334155; }
+  .dcr .pane { display:none; }
+  .dcr .pane.on { display:block; }
+  .dcr .pane-h { font-size:1rem; font-weight:800; margin:.2rem 0 .6rem; display:none; }
+  /* tables */
+  .dcr .fa-table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  .dcr .fa-table th { background:#eef2f6; color:var(--ink); font-size:.78rem; font-weight:700; border:1px solid #c9d1db; text-align:center; vertical-align:middle; padding:.5rem .55rem; white-space:nowrap; }
+  .dcr .fa-table td { border:1px solid #e3e8ee; padding:.45rem .55rem; vertical-align:middle; }
+  .dcr .fa-table thead { display:table-header-group; }
+  .dcr .fa-table tr { break-inside:avoid; }
+  .dcr .fa-table .num { text-align:right; white-space:nowrap; }
+  .dcr .fa-table .c { text-align:center; }
+  .dcr .fa-table tr.grp td { background:#f0fdfa; font-weight:800; cursor:pointer; }
+  .dcr .fa-table tr.grp td .tw { display:inline-block; transition:transform .15s; color:#0f766e; }
+  .dcr .fa-table tr.grp.closed td .tw { transform:rotate(-90deg); }
+  .dcr .fa-table tr.sub td:first-child { padding-left:1.6rem; }
+  .dcr .fa-table tr.sub:nth-child(even) td { background:#fbfcfd; }
+  .dcr .fa-table tr.gtot td { background:#f8fafc; font-weight:700; font-style:italic; }
+  .dcr .fa-table tr.tot td { background:#e6f4f1; font-weight:800; border-top:2px solid #0f766e; }
+  .dcr .fa-table .empty { text-align:center; color:var(--mut); padding:1.6rem; }
+  .dcr .bar { height:7px; background:#e2e8f0; border-radius:99px; overflow:hidden; min-width:70px; }
+  .dcr .bar span { display:block; height:100%; background:linear-gradient(90deg,#14b8a6,#0f766e); border-radius:99px; }
+  .dcr .tag { display:inline-block; border-radius:999px; padding:1px 9px; font-size:11px; font-weight:700; white-space:nowrap; }
+  .dcr .tag.bill { background:#dbeafe; color:#1e40af; } .dcr .tag.man { background:#ede9fe; color:#5b21b6; }
+  .dcr .tag.ok { background:#dcfce7; color:#166534; } .dcr .tag.pen { background:#fef3c7; color:#92400e; }
+  .dcr .tag.ex { background:#fce7f3; color:#9d174d; }
+  .dcr .mut { color:var(--mut); font-size:11.5px; }
+  .dcr .red { color:#b91c1c; }
+  .dcr .note { background:#fef3c7; color:#92400e; border-radius:10px; padding:6px 10px; font-size:12.5px; margin-bottom:8px; }
+  @media (max-width:1200px) { .dcr .kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media (max-width:640px) { .dcr .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .dcr .fa-sheet .org { flex-wrap:wrap; } .dcr .fa-sheet .rt { max-width:100%; } }
+  @media print {
+    body * { visibility:hidden; }
+    #dcr_sheet, #dcr_sheet * { visibility:visible; }
+    #dcr_sheet { position:absolute; left:0; top:0; width:100%; border:0; padding:0 .5rem !important; margin:0; box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .dcr .no-print { display:none !important; }
+    .dcr .fa-sheet .sign { display:flex; }
+    .dcr .pane-h { display:block; }
+    .dcr .fa-table tr.sub, .dcr .fa-table tr.gtot { display:table-row !important; }
+    .dcr .kpi.hero { background:#fff !important; color:var(--ink) !important; border:1px solid var(--line); }
+    .dcr .kpi.hero .k2, .dcr .kpi.hero .s { color:var(--mut) !important; }
+    .dcr .fa-table tr.hide { display:none !important; }
+    .dcr .kpis { grid-template-columns:repeat(6,minmax(0,1fr)) !important; gap:6px; }
+    .dcr .kpi { padding:6px 8px; } .dcr .kpi .v { font-size:1.05rem; }
+    .dcr .fa-table { font-size:.78rem; }
+    @page { size:auto; margin:12mm 10mm 15mm;
+      @bottom-left { content:"Software By: TBOX (Pvt) Ltd, Contact: +8801309-994317"; font-size:7.5pt; color:#6b7280; vertical-align:top; padding-top:3mm; }
+      @bottom-center { content:"Printed By: {{ printed_by|cut:'"' }}  |  Printed on: {{ printed_on|date:'d-m-Y, h:i A' }}"; font-size:7.5pt; color:#6b7280; vertical-align:top; padding-top:3mm; }
+      @bottom-right { content:"Page " counter(page) " of " counter(pages); font-size:7.5pt; color:#6b7280; vertical-align:top; padding-top:3mm; }
+    }
+  }
+</style>
+{% endblock %}
+{% block body %}
+<main>
+<section class="container-fluid dcr" style="margin-top:.5rem;margin-bottom:1rem">
+  <div class="dcr-head no-print">
+    <div class="dcr-title">
+      <div class="dcr-ico"><i class="bx bx-bar-chart-alt-2"></i></div>
+      <div>
+        <div class="eyebrow">Delivery Chalan</div>
+        <h1>Delivery Chalan Report</h1>
+        <div class="sub">Kon store theke ki item koto delivery holo &middot; {{ d_from|date:"d M Y" }}{% if d_from != d_to %} to {{ d_to|date:"d M Y" }}{% endif %} &middot; {% if branch %}{{ branch.branch_name }}{% else %}All branches{% endif %}</div>
+      </div>
+    </div>
+    <div class="hbtns">
+      <a class="hbtn light" href="/delivery_chalan_services/"><i class="bx bx-list-ul"></i> Chalan List</a>
+      <a class="hbtn light" id="dcr_csv" href="#"><i class="bx bx-download"></i> Excel (CSV)</a>
+      <button type="button" class="hbtn white" onclick="window.print()"><i class="bx bx-printer"></i> Print</button>
+    </div>
+  </div>
+
+  <form method="get" class="card2 no-print" id="dcr_form">
+    <input type="hidden" name="view" id="dcr_view" value="{{ view }}">
+    <div class="period">
+      <span class="lbl">Period</span>
+      <button type="button" data-p="today" class="{% if period == 'today' %}on{% endif %}">Today</button>
+      <button type="button" data-p="yesterday" class="{% if period == 'yesterday' %}on{% endif %}">Yesterday</button>
+      <button type="button" data-p="7" class="{% if period == '7' %}on{% endif %}">Last 7 days</button>
+      <button type="button" data-p="month" class="{% if period == 'month' %}on{% endif %}">This month</button>
+      <button type="button" data-p="lastmonth" class="{% if period == 'lastmonth' %}on{% endif %}">Last month</button>
+      <button type="button" data-p="year" class="{% if period == 'year' %}on{% endif %}">This year</button>
+      <button type="button" data-p="custom" class="{% if not period %}on{% endif %}"><i class="bx bx-calendar-edit"></i> Custom</button>
+    </div>
+    <div class="frow">
+      <div class="f" style="flex:0 0 150px"><label>From</label><input type="date" name="from" id="dcr_from" value="{{ d_from|date:'Y-m-d' }}" class="form-control"></div>
+      <div class="f" style="flex:0 0 150px"><label>To</label><input type="date" name="to" id="dcr_to" value="{{ d_to|date:'Y-m-d' }}" class="form-control"></div>
+      {% if is_super %}
+      <div class="f"><label>Organization</label>
+        <select name="org" class="form-select" onchange="dcrOrgChanged(this.form)">{% for o in org_list %}<option value="{{ o.org_id }}" {% if o.org_id == org_id %}selected{% endif %}>{{ o.org_name }}</option>{% endfor %}</select></div>
+      {% endif %}
+      <div class="f"><label>Branch</label>
+        {% if can_pick_branch %}
+        <select name="branch" class="form-select"><option value="">All branches</option>{% for b in branches %}<option value="{{ b.branch_id }}" {% if b.branch_id == branch_id %}selected{% endif %}>{{ b.branch_name }}</option>{% endfor %}</select>
+        {% else %}
+        <input type="text" class="form-control" value="{{ branch.branch_name|default:'' }}" disabled>
+        {% endif %}
+      </div>
+      <div class="f"><label>Store</label>
+        <select name="store" class="form-select dcr-s2"><option value="">All stores</option>{% for s in store_list %}<option value="{{ s.store_id }}" {% if s.store_id == store_f %}selected{% endif %}>{{ s.store_name }}</option>{% endfor %}</select></div>
+      <div class="f wide"><label>Item</label>
+        <select name="item" class="form-select dcr-s2"><option value="">All items</option>{% for i in item_list %}<option value="{{ i.item_id }}" {% if i.item_id == item_f %}selected{% endif %}>{{ i.item_name }}{% if i.item_no %} ({{ i.item_no }}){% endif %}</option>{% endfor %}</select></div>
+      <div class="f"><label>Supplier</label>
+        <select name="supplier" class="form-select dcr-s2"><option value="">All suppliers</option>{% for s in supp_list %}<option value="{{ s.supplier_id }}" {% if s.supplier_id == supp_f %}selected{% endif %}>{{ s.supplier_name }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="frow">
+      <div class="f" style="flex:0 0 auto"><label>Chalan type</label>
+        <div class="seg">
+          <label><input type="radio" name="ctype" value="all" {% if ctype == 'all' %}checked{% endif %}><span>All</span></label>
+          <label><input type="radio" name="ctype" value="billing" {% if ctype == 'billing' %}checked{% endif %}><span>Billing Chalan</span></label>
+          <label><input type="radio" name="ctype" value="manual" {% if ctype == 'manual' %}checked{% endif %}><span>Manual Chalan</span></label>
+        </div></div>
+      <div class="f" style="flex:0 0 auto"><label>Status</label>
+        <div class="seg">
+          <label><input type="radio" name="status" value="all" {% if status_f == 'all' %}checked{% endif %}><span>All</span></label>
+          <label><input type="radio" name="status" value="approved" {% if status_f == 'approved' %}checked{% endif %}><span>Approved</span></label>
+          <label><input type="radio" name="status" value="pending" {% if status_f == 'pending' %}checked{% endif %}><span>Manual Pending</span></label>
+        </div></div>
+      <div class="f wide"><label>Search</label><input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Chalan no, invoice / order no, customer, mobile, item"></div>
+      <div class="f btns">
+        <button class="go" type="submit"><i class="bx bx-search-alt"></i> Show report</button>
+        <a class="reset" href="?"><i class="bx bx-reset"></i> Reset</a>
+      </div>
+    </div>
+    {% if filtered %}
+    <div class="chips"><span>Filtered by:</span>
+      {% if names.store %}<span class="chip">Store: {{ names.store }} <a href="#" data-clear="store">&times;</a></span>{% endif %}
+      {% if names.item %}<span class="chip">Item: {{ names.item }} <a href="#" data-clear="item">&times;</a></span>{% endif %}
+      {% if names.supplier %}<span class="chip">Supplier: {{ names.supplier }} <a href="#" data-clear="supplier">&times;</a></span>{% endif %}
+      {% if ctype != 'all' %}<span class="chip">{% if ctype == 'manual' %}Manual Chalan{% else %}Billing Chalan{% endif %} <a href="#" data-clear="ctype">&times;</a></span>{% endif %}
+      {% if status_f != 'all' %}<span class="chip">{% if status_f == 'pending' %}Manual Pending{% else %}Approved{% endif %} <a href="#" data-clear="status">&times;</a></span>{% endif %}
+      {% if search %}<span class="chip">"{{ search }}" <a href="#" data-clear="q">&times;</a></span>{% endif %}
+    </div>
+    {% endif %}
+  </form>
+
+  <div class="fa-sheet" id="dcr_sheet">
+    <div class="org">
+      <div class="lg{% if org.logo %} has-img{% endif %}">{% if org.logo %}<img src="{{ org.logo }}" alt="">{% else %}{{ org.initials }}{% endif %}</div>
+      <div class="who"><h2>{{ org.name }}</h2>{% if org.address %}<div class="a"><span class="k">Address:</span>{{ org.address }}</div>{% endif %}{% if org.phone or org.email %}<div class="a">{% if org.phone %}<span class="k">Hotline:</span>{{ org.phone }}{% endif %}{% if org.phone and org.email %}<span class="sep"></span>{% endif %}{% if org.email %}<span class="k">Email:</span>{{ org.email }}{% endif %}</div>{% endif %}</div>
+      <div class="rt"><b>Delivery Chalan Report</b><div><span id="dcr_vt">{{ view_title }}</span> &middot; {{ d_from|date:"d M Y" }} to {{ d_to|date:"d M Y" }}</div></div>
+    </div>
+    <div class="rule"></div>
+    <div class="meta">
+      <span><span class="k">Branch:</span> <b>{% if branch %}{{ branch.branch_name }}{% else %}All branches{% endif %}</b>
+        {% if names.store %} &nbsp; <span class="k">Store:</span> <b>{{ names.store }}</b>{% endif %}
+        {% if names.item %} &nbsp; <span class="k">Item:</span> <b>{{ names.item }}</b>{% endif %}
+        {% if names.supplier %} &nbsp; <span class="k">Supplier:</span> <b>{{ names.supplier }}</b>{% endif %}
+        {% if ctype != 'all' %} &nbsp; <span class="k">Type:</span> <b>{% if ctype == 'manual' %}Manual Chalan{% else %}Billing Chalan{% endif %}</b>{% endif %}
+        {% if status_f != 'all' %} &nbsp; <span class="k">Status:</span> <b>{% if status_f == 'pending' %}Manual Pending{% else %}Approved{% endif %}</b>{% endif %}
+        {% if search %} &nbsp; <span class="k">Search:</span> <b>{{ search }}</b>{% endif %}</span>
+      <span>Printed by {{ printed_by }} &middot; {{ printed_on|date:"d/m/Y, h:i A" }}</span>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi hero"><div class="k2">Net Delivered Qty</div><div class="v">{{ kpi.net|intcomma }}</div><div class="s">Delivered {{ kpi.dq|intcomma }}{% if kpi.cq %} &middot; Cancel {{ kpi.cq|intcomma }}{% endif %}</div></div>
+      <div class="kpi"><div class="k2">Chalans</div><div class="v">{{ kpi.chalans|intcomma }}</div><div class="s">{{ kpi.lines|intcomma }} item lines</div></div>
+      <div class="kpi"><div class="k2">Billing Chalan</div><div class="v">{{ kpi.billing|intcomma }}</div><div class="s">From invoices</div></div>
+      <div class="kpi"><div class="k2">Manual Chalan</div><div class="v">{{ kpi.manual|intcomma }}</div><div class="s">{% if kpi.pending %}<span class="red">{{ kpi.pending }} pending approval</span>{% else %}All approved{% endif %}</div></div>
+      <div class="kpi"><div class="k2">Stores</div><div class="v">{{ kpi.stores|intcomma }}</div><div class="s">Delivered from</div></div>
+      <div class="kpi"><div class="k2">Items</div><div class="v">{{ kpi.items|intcomma }}</div><div class="s">Different items</div></div>
+    </div>
+
+    <div class="tbar no-print">
+      <div class="tabs" id="dcr_tabs">
+        <button type="button" data-v="store"><i class="bx bx-store-alt"></i> Store-wise <span class="c">{{ by_store|length }}</span></button>
+        <button type="button" data-v="item"><i class="bx bx-package"></i> Item-wise <span class="c">{{ by_item|length }}</span></button>
+        <button type="button" data-v="supplier"><i class="bx bx-buildings"></i> Supplier-wise <span class="c">{{ by_supp|length }}</span></button>
+        <button type="button" data-v="chalan"><i class="bx bx-receipt"></i> Chalan-wise <span class="c">{{ by_chalan|length }}</span></button>
+        <button type="button" data-v="lines"><i class="bx bx-list-ul"></i> All Lines <span class="c">{{ rows_total }}</span></button>
+      </div>
+      <div class="d-flex gap-2 align-items-center">
+        <button type="button" class="xbtn" id="dcr_fold" title="Open / close all groups"><i class="bx bx-collapse-vertical"></i> <span>Close all</span></button>
+        <div class="find"><i class="bx bx-search"></i><input type="text" id="dcr_find" class="form-control" placeholder="Find in this view"></div>
+      </div>
+    </div>
+
+    {# ---------- Store-wise: each store, its items ---------- #}
+    <div class="pane" data-v="store">
+      <div class="pane-h">Store-wise delivery (store &gt; items)</div>
+      <table class="fa-table">
+        <thead><tr><th style="width:44px">SL</th><th>Store / Item</th><th>Supplier</th><th>Chalans</th><th>Delivered</th><th>Cancel</th><th>Net Qty</th><th class="no-print" style="width:130px">Share</th></tr></thead>
+        <tbody>
+        {% for g in by_store %}
+          <tr class="grp" data-g="s{{ forloop.counter }}"><td class="c"><span class="tw">&#9662;</span> {{ forloop.counter }}</td><td><i class="bx bx-store-alt"></i> {{ g.name }} <span class="mut">({{ g.subs|length }} item{{ g.subs|length|pluralize }})</span></td><td></td><td class="num">{{ g.chalans }}</td><td class="num">{{ g.dq|intcomma }}</td><td class="num">{{ g.cq|intcomma }}</td><td class="num">{{ g.net|intcomma }}</td><td class="no-print"><div class="bar" title="{{ g.share }}%"><span style="width:{{ g.pct }}%"></span></div><span class="mut">{{ g.share }}%</span></td></tr>
+          {% for s in g.subs %}<tr class="sub" data-p="s{{ forloop.parentloop.counter }}"><td class="c mut">{{ forloop.parentloop.counter }}.{{ forloop.counter }}</td><td>{{ s.name }}{% if s.no %} <span class="mut">{{ s.no }}</span>{% endif %}</td><td>{{ s.supplier }}</td><td class="num">{{ s.chalans }}</td><td class="num">{{ s.dq|intcomma }}</td><td class="num">{{ s.cq|intcomma }}</td><td class="num"><b>{{ s.net|intcomma }}</b></td><td class="no-print mut">Last: {{ s.last|date:"d M" }}</td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="8" class="empty"><i class="bx bx-package" style="font-size:2rem;display:block;color:#cbd5e1"></i>No delivery found for the selected filters</td></tr>{% endfor %}
+        {% if by_store %}<tr class="tot"><td colspan="3" class="num">Total:</td><td class="num">{{ kpi.chalans }}</td><td class="num">{{ kpi.dq|intcomma }}</td><td class="num">{{ kpi.cq|intcomma }}</td><td class="num">{{ kpi.net|intcomma }}</td><td class="no-print"></td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    {# ---------- Item-wise: each item, from which stores ---------- #}
+    <div class="pane" data-v="item">
+      <div class="pane-h">Item-wise delivery (item &gt; stores)</div>
+      <table class="fa-table">
+        <thead><tr><th style="width:44px">SL</th><th>Item / Store</th><th>Code</th><th>Supplier</th><th>Chalans</th><th>Delivered</th><th>Cancel</th><th>Net Qty</th></tr></thead>
+        <tbody>
+        {% for g in by_item %}
+          <tr class="grp" data-g="i{{ forloop.counter }}"><td class="c"><span class="tw">&#9662;</span> {{ forloop.counter }}</td><td><i class="bx bx-package"></i> {{ g.name }} <span class="mut">({{ g.subs|length }} store{{ g.subs|length|pluralize }})</span></td><td>{{ g.item_no }}</td><td>{{ g.supplier }}</td><td class="num">{{ g.chalans }}</td><td class="num">{{ g.dq|intcomma }}</td><td class="num">{{ g.cq|intcomma }}</td><td class="num">{{ g.net|intcomma }}</td></tr>
+          {% for s in g.subs %}<tr class="sub" data-p="i{{ forloop.parentloop.counter }}"><td class="c mut">{{ forloop.parentloop.counter }}.{{ forloop.counter }}</td><td><i class="bx bx-store-alt mut"></i> {{ s.name }}</td><td></td><td class="mut">Last: {{ s.last|date:"d M Y" }}</td><td class="num">{{ s.chalans }}</td><td class="num">{{ s.dq|intcomma }}</td><td class="num">{{ s.cq|intcomma }}</td><td class="num"><b>{{ s.net|intcomma }}</b></td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="8" class="empty">No delivery found for the selected filters</td></tr>{% endfor %}
+        {% if by_item %}<tr class="tot"><td colspan="4" class="num">Total:</td><td class="num">{{ kpi.chalans }}</td><td class="num">{{ kpi.dq|intcomma }}</td><td class="num">{{ kpi.cq|intcomma }}</td><td class="num">{{ kpi.net|intcomma }}</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    {# ---------- Supplier-wise: each supplier, its items ---------- #}
+    <div class="pane" data-v="supplier">
+      <div class="pane-h">Supplier-wise delivery (supplier &gt; items)</div>
+      <table class="fa-table">
+        <thead><tr><th style="width:44px">SL</th><th>Supplier / Item</th><th>Code</th><th>Chalans</th><th>Delivered</th><th>Cancel</th><th>Net Qty</th><th class="no-print" style="width:130px">Share</th></tr></thead>
+        <tbody>
+        {% for g in by_supp %}
+          <tr class="grp" data-g="p{{ forloop.counter }}"><td class="c"><span class="tw">&#9662;</span> {{ forloop.counter }}</td><td><i class="bx bx-buildings"></i> {{ g.name }} <span class="mut">({{ g.subs|length }} item{{ g.subs|length|pluralize }})</span></td><td></td><td class="num">{{ g.chalans }}</td><td class="num">{{ g.dq|intcomma }}</td><td class="num">{{ g.cq|intcomma }}</td><td class="num">{{ g.net|intcomma }}</td><td class="no-print"><div class="bar"><span style="width:{{ g.pct }}%"></span></div><span class="mut">{{ g.share }}%</span></td></tr>
+          {% for s in g.subs %}<tr class="sub" data-p="p{{ forloop.parentloop.counter }}"><td class="c mut">{{ forloop.parentloop.counter }}.{{ forloop.counter }}</td><td>{{ s.name }}</td><td>{{ s.no }}</td><td class="num">{{ s.chalans }}</td><td class="num">{{ s.dq|intcomma }}</td><td class="num">{{ s.cq|intcomma }}</td><td class="num"><b>{{ s.net|intcomma }}</b></td><td class="no-print mut">Last: {{ s.last|date:"d M" }}</td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="8" class="empty">No delivery found for the selected filters</td></tr>{% endfor %}
+        {% if by_supp %}<tr class="tot"><td colspan="3" class="num">Total:</td><td class="num">{{ kpi.chalans }}</td><td class="num">{{ kpi.dq|intcomma }}</td><td class="num">{{ kpi.cq|intcomma }}</td><td class="num">{{ kpi.net|intcomma }}</td><td class="no-print"></td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    {# ---------- Chalan-wise: each chalan, its lines ---------- #}
+    <div class="pane" data-v="chalan">
+      <div class="pane-h">Chalan-wise delivery</div>
+      <table class="fa-table">
+        <thead><tr><th style="width:44px">SL</th><th>Date</th><th>Chalan No</th><th>Type</th><th>Invoice / Order</th><th>Customer</th><th>Store / Item</th><th>Delivered</th><th>Cancel</th><th>Net Qty</th></tr></thead>
+        <tbody>
+        {% for c in by_chalan %}
+          <tr class="grp" data-g="c{{ forloop.counter }}"><td class="c"><span class="tw">&#9662;</span> {{ forloop.counter }}</td><td style="white-space:nowrap">{{ c.date|date:"d-m-Y" }}</td><td>{{ c.chalan }}</td><td>{% if c.manual %}<span class="tag man">Manual</span> {% if c.approved %}<span class="tag ok">Approved</span>{% else %}<span class="tag pen">Pending</span>{% endif %}{% else %}<span class="tag bill">Billing</span>{% endif %}</td><td>{{ c.inv_no }}</td><td>{{ c.customer }}{% if c.mobile %}<div class="mut">{{ c.mobile }}</div>{% endif %}</td><td><span class="mut">{{ c.stores }}</span><div class="mut">By {{ c.by }}{% if c.branch %} &middot; {{ c.branch }}{% endif %}</div></td><td class="num">{{ c.dq|intcomma }}</td><td class="num">{{ c.cq|intcomma }}</td><td class="num">{{ c.net|intcomma }}</td></tr>
+          {% for x in c.lines %}<tr class="sub" data-p="c{{ forloop.parentloop.counter }}"><td class="c mut">{{ forloop.counter }}</td><td colspan="5" class="mut"><i class="bx bx-store-alt"></i> {{ x.store }}{% if x.extra %} <span class="tag ex">Extra</span>{% endif %}</td><td>{{ x.item }}{% if x.item_no %} <span class="mut">{{ x.item_no }}</span>{% endif %}</td><td class="num">{{ x.dq|intcomma }}</td><td class="num">{{ x.cq|intcomma }}</td><td class="num"><b>{{ x.net|intcomma }}</b></td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="10" class="empty">No chalan found for the selected filters</td></tr>{% endfor %}
+        {% if by_chalan %}<tr class="tot"><td colspan="7" class="num">Total ({{ kpi.chalans }} chalans):</td><td class="num">{{ kpi.dq|intcomma }}</td><td class="num">{{ kpi.cq|intcomma }}</td><td class="num">{{ kpi.net|intcomma }}</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    {# ---------- every line ---------- #}
+    <div class="pane" data-v="lines">
+      <div class="pane-h">All delivery lines</div>
+      {% if rows_cut %}<div class="note no-print">Screen e prothom {{ detail_limit }} line dekhano holo (mot {{ rows_total }}). Sob line er jonno Excel (CSV) nin, ba filter diye choto korun. Total sob line er.</div>{% endif %}
+      <table class="fa-table">
+        <thead><tr><th style="width:44px">SL</th><th>Date</th><th>Chalan No</th><th>Type</th><th>Invoice / Order</th><th>Customer</th><th>Store</th><th>Item</th><th>Supplier</th><th>Delivered</th><th>Cancel</th><th>Net Qty</th><th>By</th></tr></thead>
+        <tbody>
+        {% for x in rows %}<tr class="ln"><td class="c">{{ forloop.counter }}</td><td style="white-space:nowrap">{{ x.date|date:"d-m-Y" }}</td><td>{{ x.chalan }}</td><td>{% if x.manual %}<span class="tag man">Manual</span>{% if not x.approved %} <span class="tag pen">Pending</span>{% endif %}{% else %}<span class="tag bill">Billing</span>{% endif %}</td><td>{{ x.inv_no }}</td><td>{{ x.customer }}</td><td>{{ x.store }}</td><td>{{ x.item }}{% if x.extra %} <span class="tag ex">Extra</span>{% endif %}</td><td>{{ x.supplier }}</td><td class="num">{{ x.dq|intcomma }}</td><td class="num">{{ x.cq|intcomma }}</td><td class="num"><b>{{ x.net|intcomma }}</b></td><td>{{ x.by }}</td></tr>
+        {% empty %}<tr><td colspan="13" class="empty">No delivery found for the selected filters</td></tr>{% endfor %}
+        {% if rows %}<tr class="tot"><td colspan="9" class="num">Total ({{ rows_total }} lines):</td><td class="num">{{ kpi.dq|intcomma }}</td><td class="num">{{ kpi.cq|intcomma }}</td><td class="num">{{ kpi.net|intcomma }}</td><td></td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sign"><div>Prepared By</div><div>Checked By</div><div>Authorized Signature</div></div>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+  var form = document.getElementById('dcr_form');
+  var viewIn = document.getElementById('dcr_view');
+  var titles = { store: 'Store-wise', item: 'Item-wise', supplier: 'Supplier-wise', chalan: 'Chalan-wise', lines: 'All Lines' };
+  function ymd(d) { var m = d.getMonth() + 1, x = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (x < 10 ? '0' : '') + x; }
+
+  // period chips: fill the dates and show at once
+  form.querySelectorAll('.period button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var p = b.dataset.p, t = new Date(), f = new Date(t), e = new Date(t);
+      if (p === 'custom') { document.getElementById('dcr_from').focus(); return; }
+      if (p === 'yesterday') { f.setDate(t.getDate() - 1); e = new Date(f); }
+      else if (p === '7') { f.setDate(t.getDate() - 6); }
+      else if (p === 'month') { f = new Date(t.getFullYear(), t.getMonth(), 1); }
+      else if (p === 'lastmonth') { f = new Date(t.getFullYear(), t.getMonth() - 1, 1); e = new Date(t.getFullYear(), t.getMonth(), 0); }
+      else if (p === 'year') { f = new Date(t.getFullYear(), 0, 1); }
+      document.getElementById('dcr_from').value = ymd(f);
+      document.getElementById('dcr_to').value = ymd(e);
+      form.submit();
+    });
+  });
+  // a dropdown / type change shows the report at once
+  form.querySelectorAll('select, .seg input').forEach(function (el) {
+    el.addEventListener('change', function () { form.submit(); });
+  });
+  window.dcrOrgChanged = function (f) {
+    ['branch', 'store', 'item', 'supplier'].forEach(function (n) { if (f.elements[n]) f.elements[n].value = ''; });
+  };
+  // remove one filter chip
+  form.querySelectorAll('[data-clear]').forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var n = a.dataset.clear, el = form.elements[n];
+      if (n === 'ctype' || n === 'status') { form.querySelector('input[name="' + n + '"][value="all"]').checked = true; }
+      else if (el) { el.value = ''; }
+      form.submit();
+    });
+  });
+
+  // view tabs (kept in the link so refresh / print keep the same view)
+  var tabs = document.querySelectorAll('#dcr_tabs button');
+  var panes = document.querySelectorAll('.dcr .pane');
+  function show(v) {
+    if (!titles[v]) v = 'store';
+    tabs.forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); });
+    panes.forEach(function (p) { p.classList.toggle('on', p.dataset.v === v); });
+    viewIn.value = v;
+    document.getElementById('dcr_vt').textContent = titles[v];
+    try { var u = new URL(location.href); u.searchParams.set('view', v); history.replaceState(null, '', u); } catch (e) {}
+    document.getElementById('dcr_find').value = '';
+    find('');
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.v); }); });
+
+  // open / close a group
+  document.querySelectorAll('.dcr tr.grp').forEach(function (tr) {
+    tr.addEventListener('click', function () {
+      var closed = tr.classList.toggle('closed');
+      document.querySelectorAll('.dcr tr.sub[data-p="' + tr.dataset.g + '"]').forEach(function (s) { s.style.display = closed ? 'none' : ''; });
+    });
+  });
+  var foldBtn = document.getElementById('dcr_fold'), allClosed = false;
+  foldBtn.addEventListener('click', function () {
+    allClosed = !allClosed;
+    var pane = document.querySelector('.dcr .pane.on');
+    pane.querySelectorAll('tr.grp').forEach(function (tr) { tr.classList.toggle('closed', allClosed); });
+    pane.querySelectorAll('tr.sub').forEach(function (s) { s.style.display = allClosed ? 'none' : ''; });
+    foldBtn.querySelector('span').textContent = allClosed ? 'Open all' : 'Close all';
+  });
+
+  // find in the open view: a group stays when it or one of its lines matches
+  function find(q) {
+    q = (q || '').trim().toLowerCase();
+    var pane = document.querySelector('.dcr .pane.on');
+    if (!pane) return;
+    pane.querySelectorAll('tr.grp').forEach(function (g) {
+      var subs = pane.querySelectorAll('tr.sub[data-p="' + g.dataset.g + '"]');
+      var gHit = !q || g.textContent.toLowerCase().indexOf(q) > -1, any = false;
+      subs.forEach(function (s) {
+        var hit = !q || gHit || s.textContent.toLowerCase().indexOf(q) > -1;
+        s.classList.toggle('hide', !hit);
+        if (!g.classList.contains('closed')) s.style.display = hit ? '' : 'none';
+        any = any || hit;
+      });
+      var keep = gHit || any;
+      g.classList.toggle('hide', !keep); g.style.display = keep ? '' : 'none';
+    });
+    pane.querySelectorAll('tr.ln').forEach(function (r) {
+      var hit = !q || r.textContent.toLowerCase().indexOf(q) > -1;
+      r.classList.toggle('hide', !hit); r.style.display = hit ? '' : 'none';
+    });
+  }
+  document.getElementById('dcr_find').addEventListener('input', function () { find(this.value); });
+
+  // CSV: every line of the current filters
+  document.getElementById('dcr_csv').addEventListener('click', function (ev) {
+    ev.preventDefault();
+    var u = new URL(location.href); u.searchParams.set('export', 'csv');
+    location.href = u.toString();
+  });
+
+  // Store / Item / Supplier: type to search (the select stays hidden and is what the form sends)
+  function esc(t) { return t.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  document.querySelectorAll('select.dcr-s2').forEach(function (sel) {
+    var opts = Array.prototype.map.call(sel.options, function (o) { return { v: o.value, t: o.text.trim(), l: o.text.trim().toLowerCase() }; });
+    var allText = opts.length ? opts[0].t : 'All';
+    var box = document.createElement('div'); box.className = 'cb';
+    box.innerHTML = '<input type="text" class="form-control cb-in" autocomplete="off"><span class="cb-x" title="Clear">&times;</span><i class="bx bx-chevron-down cb-arw"></i><div class="cb-list"></div>';
+    sel.style.display = 'none'; sel.parentNode.insertBefore(box, sel);
+    var inp = box.querySelector('.cb-in'), list = box.querySelector('.cb-list'), shown = [], act = -1;
+    function cur() { return opts.find(function (o) { return o.v === sel.value; }); }
+    function setText() { var c = cur(); inp.value = c && c.v ? c.t : ''; inp.placeholder = allText + ' · search'; box.classList.toggle('has', !!sel.value); }
+    function render(q) {
+      q = (q || '').trim().toLowerCase();
+      var words = q.split(/\s+/).filter(Boolean);
+      shown = opts.filter(function (o) { return !words.length || words.every(function (w) { return o.l.indexOf(w) > -1; }); });
+      var html = '', max = 200;
+      shown.slice(0, max).forEach(function (o, i) {
+        var t = esc(o.t);
+        words.forEach(function (w) { t = t.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); });
+        html += '<div data-i="' + i + '" class="' + (o.v === sel.value ? 'sel' : '') + '">' + t + '</div>';
+      });
+      if (!shown.length) html = '<div class="cb-none">Kichu pawa jay nai</div>';
+      if (shown.length > max) html += '<div class="cb-more">aro ' + (shown.length - max) + ' ta, aro type korun</div>';
+      list.innerHTML = html; act = shown.length ? 0 : -1; hl();
+    }
+    function hl() {
+      list.querySelectorAll('div[data-i]').forEach(function (d) { d.classList.toggle('act', +d.dataset.i === act); });
+      var a = list.querySelector('div.act'); if (a) a.scrollIntoView({ block: 'nearest' });
+    }
+    function pick(o) { box.classList.remove('open'); if (o.v !== sel.value) { sel.value = o.v; setText(); form.submit(); } else { setText(); } }
+    function open() { if (box.classList.contains('open')) return; box.classList.add('open'); inp.select(); render(''); }
+    inp.addEventListener('focus', open);
+    inp.addEventListener('click', open);
+    inp.addEventListener('input', function () { box.classList.add('open'); render(inp.value); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); open(); if (act < Math.min(shown.length, 200) - 1) { act++; hl(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (act > 0) { act--; hl(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); if (box.classList.contains('open') && shown[act]) pick(shown[act]); }
+      else if (e.key === 'Escape') { box.classList.remove('open'); setText(); inp.blur(); }
+    });
+    list.addEventListener('mousedown', function (e) {
+      var d = e.target.closest('div[data-i]'); e.preventDefault();
+      if (d) pick(shown[+d.dataset.i]);
+    });
+    box.querySelector('.cb-x').addEventListener('mousedown', function (e) { e.preventDefault(); pick(opts[0]); });
+    inp.addEventListener('blur', function () { setTimeout(function () { box.classList.remove('open'); setText(); }, 120); });
+    setText();
+  });
+
+  show(viewIn.value || 'store');
+})();
+</script>
+{% endblock %}

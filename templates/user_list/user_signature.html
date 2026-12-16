@@ -1,0 +1,182 @@
+<style>
+    .usg { --usg-p: #0f766e; --usg-b: #dfe9e6; --usg-m: #5d6b70; text-align: left; color: #1f2a2e; }
+    .usg-head { display: flex; align-items: center; gap: 14px; padding: 16px 20px; background: #f1f8f6; border-bottom: 1px solid var(--usg-b); border-radius: 14px 14px 0 0; }
+    .usg-ico { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 22px; background: linear-gradient(145deg, #14897f, #0b5f58); }
+    .usg-title { margin: 0; font-size: 1.05rem; font-weight: 700; }
+    .usg-sub { margin: 0; font-size: .82rem; color: var(--usg-m); }
+    .usg-x { margin-left: auto; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--usg-b); background: #fff; font-size: 22px; display: flex; align-items: center; justify-content: center; }
+    .usg-body { padding: 16px 20px 6px; }
+    .usg-label { font-size: .74rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--usg-p); margin: 0 0 8px; }
+    .usg-current { display: flex; align-items: center; justify-content: center; min-height: 90px; border: 1px dashed var(--usg-b); border-radius: 12px; background: #fafcfb; margin-bottom: 16px; padding: 8px; }
+    .usg-current img { max-height: 80px; max-width: 100%; }
+    .usg-current .usg-none { font-size: .85rem; color: var(--usg-m); }
+    .usg-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .usg-tab { border: 1px solid var(--usg-b); background: #fff; border-radius: 999px; padding: 6px 14px; font-size: .85rem; font-weight: 600; color: var(--usg-m); }
+    .usg-tab.is-on { background: var(--usg-p); border-color: var(--usg-p); color: #fff; }
+    .usg-pane[hidden] { display: none; }
+    .usg-drop { display: block; border: 1.5px dashed #b6c6c2; border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; font-size: .85rem; color: var(--usg-m); margin: 0; }
+    .usg-drop i { font-size: 26px; color: var(--usg-p); display: block; }
+    .usg-drop img { max-height: 90px; max-width: 100%; display: block; margin: 6px auto 0; }
+    .usg-pad-wrap { position: relative; border: 1px solid var(--usg-b); border-radius: 12px; background: #fff; overflow: hidden; }
+    .usg-pad { display: block; width: 100%; height: 170px; touch-action: none; cursor: crosshair; }
+    .usg-pad-line { position: absolute; left: 8%; right: 8%; bottom: 34px; border-top: 1px dashed #cfd8d6; pointer-events: none; }
+    .usg-pad-clear { position: absolute; right: 8px; top: 8px; border: 1px solid var(--usg-b); background: #fff; border-radius: 8px; font-size: .75rem; padding: 3px 9px; }
+    .usg-hint { font-size: .78rem; color: var(--usg-m); margin: 8px 0 0; }
+    .usg-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 16px 20px 18px; }
+    .usg-btn { border-radius: 10px; padding: 8px 16px; font-size: .86rem; font-weight: 600; border: 1px solid var(--usg-b); background: #fff; }
+    .usg-btn-p { background: var(--usg-p); border-color: var(--usg-p); color: #fff; }
+    .usg-btn-d { color: #b42318; border-color: #f3c7c2; margin-right: auto; }
+</style>
+<div class="usg">
+    <div class="usg-head">
+        <div class="usg-ico"><i class='bx bx-pen'></i></div>
+        <div>
+            <h2 class="usg-title">Digital Signature</h2>
+            <p class="usg-sub">
+                {% if target %}{{ target.first_name|default:'' }} {{ target.last_name|default:'' }} &middot; shows on the receipts / chalans this user makes{% else %}User not found{% endif %}
+            </p>
+        </div>
+        <button type="button" class="usg-x" data-bs-dismiss="modal" aria-label="Close"><i class='bx bx-x'></i></button>
+    </div>
+
+    {% if target %}
+    <form id="usgForm" onsubmit="return false;">
+        <input type="hidden" name="user_id" value="{{ target.pk }}">
+        <div class="usg-body">
+            <div class="usg-label">Current signature</div>
+            <div class="usg-current" id="usgCurrent">
+                {% if sign and sign.sign_data %}
+                <img src="{{ sign.sign_data }}" alt="signature">
+                {% else %}
+                <span class="usg-none">No signature yet</span>
+                {% endif %}
+            </div>
+
+            <div class="usg-label">New signature</div>
+            <div class="usg-tabs">
+                <button type="button" class="usg-tab is-on" data-pane="draw"><i class='bx bx-pencil'></i> Draw</button>
+                <button type="button" class="usg-tab" data-pane="upload"><i class='bx bx-upload'></i> Upload image</button>
+            </div>
+
+            <div class="usg-pane" data-pane="draw">
+                <div class="usg-pad-wrap">
+                    <canvas class="usg-pad" id="usgPad"></canvas>
+                    <div class="usg-pad-line"></div>
+                    <button type="button" class="usg-pad-clear" id="usgClear">Clear</button>
+                </div>
+                <p class="usg-hint">Sign inside the box with the mouse, a pen or your finger.</p>
+            </div>
+
+            <div class="usg-pane" data-pane="upload" hidden>
+                <label class="usg-drop" for="usgFile">
+                    <i class='bx bx-image-add'></i>
+                    Choose a PNG / JPG of the signature (white background is removed)
+                    <img id="usgFilePreview" alt="" hidden>
+                </label>
+                <input type="file" id="usgFile" name="sign_file" accept="image/png,image/jpeg,image/webp" hidden>
+            </div>
+        </div>
+        <div class="usg-actions">
+            {% if sign and sign.sign_data %}
+            <button type="button" class="usg-btn usg-btn-d" id="usgDelete"><i class='bx bx-trash'></i> Remove</button>
+            {% endif %}
+            <button type="button" class="usg-btn" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="usg-btn usg-btn-p" id="usgSave"><i class='bx bx-check'></i> Save</button>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% if target %}
+<script>
+    (function () {
+        var form = document.getElementById('usgForm');
+        if (!form) return;
+        var pane = 'draw';
+
+        // tabs
+        form.querySelectorAll('.usg-tab').forEach(function (b) {
+            b.addEventListener('click', function () {
+                pane = b.getAttribute('data-pane');
+                form.querySelectorAll('.usg-tab').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+                form.querySelectorAll('.usg-pane').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== pane; });
+                if (pane === 'draw') sizePad();
+            });
+        });
+
+        // draw pad
+        var pad = document.getElementById('usgPad'), ctx = pad.getContext('2d'), drawing = false, inked = false, last = null;
+        function sizePad() {
+            var r = pad.getBoundingClientRect();
+            if (!r.width) return;
+            var ratio = Math.max(window.devicePixelRatio || 1, 2);
+            if (pad.width === Math.round(r.width * ratio)) return;
+            pad.width = Math.round(r.width * ratio);
+            pad.height = Math.round(r.height * ratio);
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 2.4; ctx.strokeStyle = '#0b1f4d';
+            inked = false;
+        }
+        function pos(e) { var r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+        pad.addEventListener('pointerdown', function (e) { sizePad(); drawing = true; last = pos(e); pad.setPointerCapture(e.pointerId); });
+        pad.addEventListener('pointermove', function (e) {
+            if (!drawing) return;
+            var p = pos(e);
+            ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+            last = p; inked = true;
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { pad.addEventListener(ev, function () { drawing = false; }); });
+        document.getElementById('usgClear').addEventListener('click', function () {
+            ctx.clearRect(0, 0, pad.width, pad.height); inked = false;
+        });
+        // the modal is still opening: size the pad when it is visible
+        setTimeout(sizePad, 50); setTimeout(sizePad, 400);
+        $(form).closest('.modal').on('shown.bs.modal', sizePad);
+
+        // upload preview
+        var file = document.getElementById('usgFile'), prev = document.getElementById('usgFilePreview');
+        file.addEventListener('change', function () {
+            if (!file.files || !file.files[0]) return;
+            var rd = new FileReader();
+            rd.onload = function (e) { prev.src = e.target.result; prev.hidden = false; };
+            rd.readAsDataURL(file.files[0]);
+        });
+
+        function post(url, fd, done) {
+            $.ajax({
+                headers: { "X-CSRFToken": '{{ csrf_token }}' },
+                url: url, data: fd, method: 'POST', cache: false, contentType: false, processData: false, dataType: 'json',
+                success: function (resp) {
+                    if (resp.success) { toastr.success(resp.msg); done && done(resp); }
+                    else { toastr.error(resp.errmsg || 'Failed'); }
+                },
+                error: function () { toastr.error('Failed'); }
+            });
+        }
+
+        document.getElementById('usgSave').addEventListener('click', function () {
+            var fd = new FormData();
+            fd.append('user_id', form.querySelector('[name="user_id"]').value);
+            if (pane === 'upload') {
+                if (!file.files || !file.files[0]) { toastr.warning('Choose a signature image first.'); return; }
+                fd.append('sign_file', file.files[0]);
+            } else {
+                if (!inked) { toastr.warning('Draw your signature first.'); return; }
+                fd.append('sign_drawn', pad.toDataURL('image/png'));
+            }
+            post("{% url 'save_user_signature' %}", fd, function (resp) {
+                document.getElementById('usgCurrent').innerHTML = '<img src="' + resp.sign + '" alt="signature">';
+            });
+        });
+
+        var del = document.getElementById('usgDelete');
+        if (del) del.addEventListener('click', function () {
+            var fd = new FormData();
+            fd.append('user_id', form.querySelector('[name="user_id"]').value);
+            post("{% url 'delete_user_signature' %}", fd, function () {
+                document.getElementById('usgCurrent').innerHTML = '<span class="usg-none">No signature yet</span>';
+                del.remove();
+            });
+        });
+    })();
+</script>
+{% endif %}

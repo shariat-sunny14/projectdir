@@ -1,0 +1,547 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+
+{% block extra_link %}
+<link rel="stylesheet" href="{% static 'item_setup_style/css/item_setup_style.css' %}">
+<style>
+    .pm-page { --pm-teal: #0f766e; --pm-teal-2: #14b8a6; --pm-ink: #0f172a; --pm-muted: #64748b; --pm-line: #e2e8f0; --pm-soft: #f8fafc; --pm-amber: #b45309; --pm-amber-bg: #fef3c7; --pm-green-bg: #dcfce7; --pm-green: #15803d; }
+    .pm-page * { box-sizing: border-box; }
+    .pm-grid { display: grid; grid-template-columns: 340px 1fr; gap: 18px; margin-top: 14px; align-items: start; }
+    @media (max-width: 992px) { .pm-grid { grid-template-columns: 1fr; } }
+
+    .pm-card { background: #fff; border: 1px solid var(--pm-line); border-radius: 16px; box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.05); overflow: hidden; }
+    .pm-card-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 12px; }
+    .pm-card-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; font-weight: 700; color: var(--pm-ink); letter-spacing: .1px; }
+    .pm-card-title i { font-size: 18px; color: var(--pm-teal); background: #ecfdf5; width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; }
+    .pm-chip { font-size: 11.5px; font-weight: 600; color: var(--pm-teal); background: #ecfdf5; border: 1px solid #a7f3d0; padding: 3px 10px; border-radius: 999px; }
+
+    .pm-field { display: flex; flex-direction: column; gap: 6px; }
+    .pm-page .pm-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--pm-muted); margin: 0; text-align: left; }
+    .pm-page .pm-label .req { color: #ef4444; margin-left: 2px; }
+    .pm-page .pm-input, .pm-page .pm-select { width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0 12px; font-size: 14px; color: var(--pm-ink); background: #fff; outline: none; transition: border-color .15s, box-shadow .15s; }
+    .pm-page .pm-select { appearance: auto; padding-right: 8px; }
+    .pm-page .pm-input:focus, .pm-page .pm-select:focus { border-color: var(--pm-teal-2); box-shadow: 0 0 0 3px rgba(20,184,166,.15); }
+    .pm-page .pm-input:disabled, .pm-page .pm-select:disabled { background: var(--pm-soft); color: #94a3b8; cursor: not-allowed; }
+    .pm-icon-input { position: relative; }
+    .pm-icon-input > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 17px; pointer-events: none; }
+    .pm-icon-input > .pm-input { padding-left: 36px; padding-right: 34px; }
+    .pm-clear { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border: 0; border-radius: 50%; background: #e2e8f0; color: #475569; font-size: 14px; line-height: 1; display: none; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+    .pm-clear:hover { background: #cbd5e1; color: #0f172a; }
+    .pm-clear.show { display: inline-flex; }
+
+    /* left list */
+    .pm-left-filters { padding: 0 18px 14px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--pm-line); }
+    .pm-list { max-height: calc(100vh - 390px); min-height: 240px; overflow-y: auto; padding: 8px; }
+    .pm-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; cursor: pointer; border: 1px solid transparent; transition: background .12s, border-color .12s; margin-bottom: 4px; }
+    .pm-item:hover { background: var(--pm-soft); }
+    .pm-item.active { background: linear-gradient(90deg, #ecfdf5, #f0fdfa); border-color: #99f6e4; }
+    .pm-avatar { width: 38px; height: 38px; border-radius: 10px; flex: 0 0 38px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #fff; background: linear-gradient(135deg, var(--pm-teal), var(--pm-teal-2)); }
+    .pm-item.inactive .pm-avatar { background: #cbd5e1; }
+    .pm-item-body { flex: 1; min-width: 0; }
+    .pm-item-name { font-size: 13.5px; font-weight: 600; color: var(--pm-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pm-item-meta { font-size: 11.5px; color: var(--pm-muted); margin-top: 2px; }
+    .pm-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--pm-line); background: #fcfdfd; }
+    .pm-pager-info { font-size: 12px; color: var(--pm-muted); }
+    .pm-pager-btns { display: flex; align-items: center; gap: 6px; }
+    .pm-pg { min-width: 32px; height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .pm-pg:hover:not(:disabled) { background: #f0fdfa; border-color: #99f6e4; }
+    .pm-pg.active { background: var(--pm-teal); border-color: var(--pm-teal); color: #fff; }
+    .pm-pg:disabled { opacity: .45; cursor: not-allowed; }
+    .pm-pg-dots { color: #94a3b8; font-size: 13px; padding: 0 2px; }
+    .pm-badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .pm-badge.ok { background: var(--pm-green-bg); color: var(--pm-green); }
+    .pm-badge.none { background: var(--pm-amber-bg); color: var(--pm-amber); }
+    .pm-badge.off { background: #f1f5f9; color: #64748b; }
+
+    /* right */
+    .pm-hero { margin: 0 18px; padding: 16px 18px; border-radius: 14px; background: linear-gradient(120deg, #f0fdfa 0%, #ecfeff 60%, #f8fafc 100%); border: 1px solid #ccfbf1; display: flex; align-items: center; gap: 14px; }
+    .pm-hero-icon { width: 46px; height: 46px; border-radius: 12px; background: #fff; color: var(--pm-teal); display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 2px 8px rgba(15,118,110,.12); }
+    .pm-hero-name { font-size: 16px; font-weight: 700; color: var(--pm-ink); }
+    .pm-hero-sub { font-size: 12.5px; color: var(--pm-muted); margin-top: 2px; }
+    .pm-hero-stat { margin-left: auto; text-align: right; }
+    .pm-hero-stat b { display: block; font-size: 22px; color: var(--pm-teal); line-height: 1; }
+    .pm-hero-stat span { font-size: 11px; color: var(--pm-muted); text-transform: uppercase; letter-spacing: .5px; }
+    .pm-hero.empty { background: var(--pm-soft); border: 1px dashed #cbd5e1; }
+    .pm-hero.empty .pm-hero-icon { color: #94a3b8; }
+
+    .pm-add { margin: 16px 18px 0; padding: 14px; border: 1px solid var(--pm-line); border-radius: 14px; background: #fcfdfd; display: grid; grid-template-columns: 2.2fr 1fr 1fr 1.4fr auto; gap: 12px; align-items: end; }
+    @media (max-width: 1200px) { .pm-add { grid-template-columns: 1fr 1fr; } }
+    .pm-search-wrap { position: relative; }
+    .pm-dropdown { position: absolute; z-index: 1060; left: 0; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid var(--pm-line); border-radius: 12px; max-height: 280px; overflow-y: auto; box-shadow: 0 16px 40px rgba(15,23,42,.14); display: none; padding: 6px; }
+    .pm-opt { padding: 8px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .pm-opt:hover { background: #f0fdfa; }
+    .pm-opt-name { font-size: 13.5px; font-weight: 600; color: var(--pm-ink); }
+    .pm-opt-meta { font-size: 11.5px; color: var(--pm-muted); }
+    .pm-opt-uom { font-size: 11px; background: #f1f5f9; color: #475569; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .pm-opt.muted { color: var(--pm-muted); cursor: default; font-size: 13px; }
+
+    .pm-btn { height: 40px; border: 0; border-radius: 10px; padding: 0 18px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: transform .05s, box-shadow .15s, opacity .15s; }
+    .pm-btn:active { transform: translateY(1px); }
+    .pm-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .pm-btn-primary { color: #fff; background: linear-gradient(135deg, var(--pm-teal), var(--pm-teal-2)); box-shadow: 0 6px 16px rgba(15,118,110,.25); }
+    .pm-btn-ghost { color: #334155; background: #fff; border: 1px solid #cbd5e1; }
+    .pm-btn-ghost:hover { background: var(--pm-soft); }
+
+    .pm-table-wrap { margin: 16px 18px 0; border: 1px solid var(--pm-line); border-radius: 14px; overflow: hidden; }
+    .pm-table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 0; }
+    .pm-table thead th { background: var(--pm-soft); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--pm-muted); padding: 11px 12px; border-bottom: 1px solid var(--pm-line); text-align: left; }
+    .pm-table tbody td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; font-size: 13.5px; color: var(--pm-ink); vertical-align: middle; }
+    .pm-table tbody tr:last-child td { border-bottom: 0; }
+    .pm-table tbody tr.pm-row:hover td { background: #fafffe; }
+    .pm-sl { width: 28px; height: 28px; border-radius: 8px; background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+    .pm-comp-name { font-weight: 600; }
+    .pm-comp-no { font-size: 11.5px; color: var(--pm-muted); }
+    .pm-page .pm-table .pm-input, .pm-page .pm-table .pm-select { height: 34px; font-size: 13px; border-radius: 8px; }
+    .pm-del { width: 34px; height: 34px; border-radius: 8px; border: 1px solid #fecaca; background: #fff; color: #dc2626; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; }
+    .pm-del:hover { background: #fef2f2; }
+    .pm-empty { text-align: center; color: #94a3b8; padding: 34px 16px; font-size: 13px; }
+    .pm-empty i { display: block; font-size: 34px; margin-bottom: 6px; color: #cbd5e1; }
+
+    .pm-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px; margin-top: 16px; border-top: 1px solid var(--pm-line); background: #fcfdfd; }
+    .pm-foot-note { font-size: 12px; color: var(--pm-muted); }
+    .pm-foot-actions { display: flex; gap: 10px; }
+</style>
+{% endblock %}
+
+{% block body %}
+<main class="pm-page">
+    <section class="container-fluid" style="margin-top: 0.5rem; margin-bottom:0.5rem;">
+        <section class="tb-page-shell">
+            <div class="tb-page-head">
+                <div class="row" style="display: flex; justify-content: center; text-align: center; align-items: center;">
+                    <div class="col col-md-4 col-md-6 dashboar-head tb-head">
+                        <div class="d-sm-flex align-items-center mb-2" style="margin-left: 0.5rem;">
+                            <i class='bx bx-git-merge text-white req-head-icon'></i>
+                            <h1 class="h3 text-white req-head">Pasting Item Mapping<span class="tb-page-sub">Which items, and how much of each, are needed to make one pasting item.</span></h1>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pm-grid">
+                <!-- LEFT -->
+                <div class="pm-card">
+                    <div class="pm-card-head">
+                        <h2 class="pm-card-title"><i class='bx bx-layer'></i> Pasting Items</h2>
+                        <span class="pm-chip" id="pm_pasting_count">0</span>
+                    </div>
+                    <div class="pm-left-filters">
+                        <select id="pm_org" class="pm-select">
+                            {% for org in org_list %}
+                            <option value="{{ org.org_id }}">{{ org.org_name }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="pm-icon-input">
+                            <i class='bx bx-search'></i>
+                            <input type="text" id="pm_pasting_search" class="pm-input" placeholder="Search by name or code" autocomplete="off">
+                            <button type="button" class="pm-clear" data-target="#pm_pasting_search" title="Clear">&times;</button>
+                        </div>
+                    </div>
+                    <div class="pm-list" id="pm_pasting_list">
+                        <div class="pm-empty"><i class='bx bx-loader-alt bx-spin'></i>Loading ...</div>
+                    </div>
+                    <div class="pm-pager" id="pm_pager" style="display: none;">
+                        <span class="pm-pager-info" id="pm_pager_info"></span>
+                        <div class="pm-pager-btns" id="pm_pager_btns"></div>
+                    </div>
+                </div>
+
+                <!-- RIGHT -->
+                <div class="pm-card">
+                    <div class="pm-card-head">
+                        <h2 class="pm-card-title"><i class='bx bx-list-check'></i> Recipe / Components</h2>
+                        <span class="pm-chip">per 1 unit</span>
+                    </div>
+
+                    <input type="hidden" id="pm_pasting_item_id" value="">
+                    <div class="pm-hero empty" id="pm_selected_box">
+                        <div class="pm-hero-icon"><i class='bx bx-pointer'></i></div>
+                        <div>
+                            <div class="pm-hero-name">No pasting item selected</div>
+                            <div class="pm-hero-sub">Bam pasher list theke ekta pasting item select korun.</div>
+                        </div>
+                    </div>
+
+                    <div class="pm-add" id="pm_add_row">
+                        <div class="pm-field pm-search-wrap">
+                            <label class="pm-label" for="pm_comp_search">Component Item<span class="req">*</span></label>
+                            <div class="pm-icon-input">
+                                <i class='bx bx-search'></i>
+                                <input type="text" id="pm_comp_search" class="pm-input" placeholder="Search active item (gum, atha ...)" autocomplete="off" disabled>
+                                <button type="button" class="pm-clear" data-target="#pm_comp_search" title="Clear">&times;</button>
+                            </div>
+                            <input type="hidden" id="pm_comp_id">
+                            <input type="hidden" id="pm_comp_no">
+                            <input type="hidden" id="pm_comp_name">
+                            <div class="pm-dropdown" id="pm_comp_dropdown"></div>
+                        </div>
+                        <div class="pm-field">
+                            <label class="pm-label" for="pm_comp_qty">Qty<span class="req">*</span></label>
+                            <input type="number" step="any" min="0" id="pm_comp_qty" class="pm-input" placeholder="0.00" disabled>
+                        </div>
+                        <div class="pm-field">
+                            <label class="pm-label" for="pm_comp_uom">UoM</label>
+                            <select id="pm_comp_uom" class="pm-select" disabled></select>
+                        </div>
+                        <div class="pm-field">
+                            <label class="pm-label" for="pm_supplier">Supplier Filter</label>
+                            <select id="pm_supplier" class="pm-select" disabled>
+                                <option value="">All Supplier</option>
+                            </select>
+                        </div>
+                        <button type="button" id="pm_add_btn" class="pm-btn pm-btn-primary" disabled><i class='bx bx-plus'></i> Add</button>
+                    </div>
+
+                    <div class="pm-table-wrap">
+                        <table class="pm-table" id="pm_table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 56px;">#</th>
+                                    <th>Component Item</th>
+                                    <th style="width: 160px;">Qty</th>
+                                    <th style="width: 180px;">UoM</th>
+                                    <th style="width: 56px;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="pm_tbody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pm-foot">
+                        <div class="pm-foot-note"><i class='bx bx-info-circle'></i> Row change ba remove korle <b>Save Mapping</b> dite hobe.</div>
+                        <div class="pm-foot-actions">
+                            <button type="button" id="pm_reset_btn" class="pm-btn pm-btn-ghost"><i class='bx bx-refresh'></i> Reload</button>
+                            <button type="button" id="pm_save_btn" class="pm-btn pm-btn-primary" disabled><i class='bx bx-check'></i> Save Mapping</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+
+<script>
+    (function () {
+        var CSRF = '{{ csrf_token }}';
+        var uomOptions = [];
+        var listTimer = null, compTimer = null;
+        var PAGE_SIZE = 20, currentPage = 1;
+        var EMPTY_ROW = '<tr class="pm-empty-row"><td colspan="5" class="pm-empty"><i class="bx bx-package"></i>Kono component add kora hoy nai</td></tr>';
+
+        function esc(v) { return $('<div>').text(v == null ? '' : v).html(); }
+        function orgId() { return $('#pm_org').val() || ''; }
+        function initials(name) {
+            var p = String(name || '?').trim().split(/\s+/);
+            return ((p[0] || '?')[0] + ((p[1] || '')[0] || '')).toUpperCase();
+        }
+
+        // ---------- UoM ----------
+        function loadUoms() {
+            return $.get('/get_list_of_item_uom/', { org_id: orgId() }).done(function (resp) {
+                uomOptions = resp.iuom_list || [];
+                $('#pm_comp_uom').html(uomSelectHtml(''));
+            });
+        }
+        function uomSelectHtml(selected) {
+            var html = '<option value="">--</option>';
+            uomOptions.forEach(function (u) {
+                html += '<option value="' + u.item_uom_id + '"' + (String(u.item_uom_id) === String(selected) ? ' selected' : '') + '>' + esc(u.item_uom_name) + '</option>';
+            });
+            return html;
+        }
+
+        // ---------- supplier filter ----------
+        function loadSuppliers() {
+            return $.get('/get_pasting_suppliers/', { org_id: orgId() }).done(function (resp) {
+                var html = '<option value="">All Supplier</option>';
+                (resp.data || []).forEach(function (sp) {
+                    html += '<option value="' + sp.supplier_id + '">' + esc(sp.supplier_name) + (sp.supplier_no ? ' (' + esc(sp.supplier_no) + ')' : '') + '</option>';
+                });
+                $('#pm_supplier').html(html);
+            });
+        }
+        $('#pm_supplier').on('change', function () {
+            $('#pm_comp_search, #pm_comp_id, #pm_comp_no, #pm_comp_name').val('');
+            $('#pm_comp_dropdown').hide().empty();
+            syncClear();
+            $('#pm_comp_search').focus();
+        });
+
+        // ---------- pasting list ----------
+        function loadPastingItems(page) {
+            if (page) currentPage = page;
+            $.get('/get_pasting_items/', {
+                org_id: orgId(), search_query: $('#pm_pasting_search').val(),
+                page: currentPage, page_size: PAGE_SIZE
+            }).done(function (resp) {
+                var list = $('#pm_pasting_list').empty();
+                var data = resp.data || [];
+                currentPage = resp.current_page || 1;
+                $('#pm_pasting_count').text((resp.total_count || 0) + ' items');
+                renderPager(resp.current_page || 1, resp.total_pages || 1, resp.total_count || 0);
+                list.scrollTop(0);
+                if (!data.length) {
+                    list.html('<div class="pm-empty"><i class="bx bx-folder-open"></i>Kono pasting item nai.<br>Item Setup e "Pasting?" tick diye item save korun.</div>');
+                    return;
+                }
+                var current = $('#pm_pasting_item_id').val();
+                data.forEach(function (it) {
+                    var badge = it.component_count
+                        ? '<span class="pm-badge ok">' + it.component_count + ' item' + (it.component_count > 1 ? 's' : '') + '</span>'
+                        : '<span class="pm-badge none">Not mapped</span>';
+                    if (!it.is_active) badge = '<span class="pm-badge off">Inactive</span>';
+                    var row = $('<div class="pm-item" data-id="' + it.item_id + '">' +
+                        '<div class="pm-avatar">' + esc(initials(it.item_name)) + '</div>' +
+                        '<div class="pm-item-body"><div class="pm-item-name" title="' + esc(it.item_name) + '">' + esc(it.item_name) + '</div>' +
+                        '<div class="pm-item-meta">' + esc(it.item_no) + (it.uom_name ? ' &middot; ' + esc(it.uom_name) : '') + '</div></div>' +
+                        badge + '</div>');
+                    if (!it.is_active) row.addClass('inactive');
+                    if (String(it.item_id) === String(current)) row.addClass('active');
+                    list.append(row);
+                });
+            });
+        }
+
+        function renderPager(page, totalPages, total) {
+            var pager = $('#pm_pager');
+            if (total <= PAGE_SIZE) { pager.hide(); return; }
+            var from = (page - 1) * PAGE_SIZE + 1, to = Math.min(page * PAGE_SIZE, total);
+            $('#pm_pager_info').text(from + '-' + to + ' of ' + total);
+            var pages = [];
+            for (var i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || Math.abs(i - page) <= 1) pages.push(i);
+                else if (pages[pages.length - 1] !== '...') pages.push('...');
+            }
+            var html = '<button type="button" class="pm-pg" data-page="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + '>&lsaquo;</button>';
+            pages.forEach(function (p) {
+                html += p === '...' ? '<span class="pm-pg-dots">&hellip;</span>'
+                    : '<button type="button" class="pm-pg' + (p === page ? ' active' : '') + '" data-page="' + p + '">' + p + '</button>';
+            });
+            html += '<button type="button" class="pm-pg" data-page="' + (page + 1) + '"' + (page >= totalPages ? ' disabled' : '') + '>&rsaquo;</button>';
+            $('#pm_pager_btns').html(html);
+            pager.css('display', 'flex');
+        }
+
+        $('#pm_pager_btns').on('click', '.pm-pg', function () {
+            var p = parseInt($(this).data('page'), 10);
+            if (p > 0 && p !== currentPage) loadPastingItems(p);
+        });
+
+        $('#pm_pasting_list').on('click', '.pm-item', function () {
+            $('#pm_pasting_list .pm-item').removeClass('active');
+            $(this).addClass('active');
+            loadMapping($(this).data('id'));
+        });
+        $('#pm_pasting_search').on('input', function () {
+            clearTimeout(listTimer);
+            listTimer = setTimeout(function () { loadPastingItems(1); }, 300);
+        });
+        $('#pm_org').on('change', function () {
+            clearEditor();
+            loadUoms();
+            $('#pm_supplier').val('');
+            loadSuppliers();
+            loadPastingItems(1);
+        });
+
+        // ---------- editor ----------
+        function setEditorEnabled(on) {
+            $('#pm_comp_search, #pm_comp_qty, #pm_comp_uom, #pm_supplier, #pm_add_btn, #pm_save_btn').prop('disabled', !on);
+            syncClear();
+        }
+        function heroEmpty() {
+            $('#pm_selected_box').addClass('empty').html(
+                '<div class="pm-hero-icon"><i class="bx bx-pointer"></i></div>' +
+                '<div><div class="pm-hero-name">No pasting item selected</div>' +
+                '<div class="pm-hero-sub">Bam pasher list theke ekta pasting item select korun.</div></div>');
+        }
+        function heroSet(p) {
+            $('#pm_selected_box').removeClass('empty').html(
+                '<div class="pm-hero-icon"><i class="bx bx-layer"></i></div>' +
+                '<div><div class="pm-hero-name">' + esc(p.item_name) + '</div>' +
+                '<div class="pm-hero-sub">' + esc(p.item_no) + ' &middot; 1 ' + esc(p.uom_name || 'unit') + ' banate ja ja lagbe</div></div>' +
+                '<div class="pm-hero-stat"><b id="pm_comp_count">0</b><span>Components</span></div>');
+        }
+        function clearEditor() {
+            $('#pm_pasting_item_id').val('');
+            heroEmpty();
+            $('#pm_tbody').html(EMPTY_ROW);
+            clearAddRow();
+            setEditorEnabled(false);
+        }
+        function clearAddRow() {
+            $('#pm_comp_search, #pm_comp_id, #pm_comp_no, #pm_comp_name, #pm_comp_qty').val('');
+            $('#pm_comp_uom').val('');
+            $('#pm_comp_dropdown').hide().empty();
+            syncClear();
+        }
+
+        function loadMapping(itemId) {
+            $.get('/get_pasting_map/' + itemId + '/').done(function (resp) {
+                if (!resp.success) { toastr.error(resp.errmsg || 'Failed to load'); return; }
+                var p = resp.pasting_item;
+                $('#pm_pasting_item_id').val(p.item_id);
+                heroSet(p);
+                $('#pm_tbody').empty();
+                (resp.components || []).forEach(function (c) {
+                    addRow(c.component_item_id, c.component_item_no, c.component_item_name, c.qty, c.item_uom_id, c.remarks, c.component_is_active);
+                });
+                refreshRows();
+                clearAddRow();
+                setEditorEnabled(true);
+                $('#pm_comp_search').focus();
+            }).fail(function () { toastr.error('Failed to load mapping'); });
+        }
+
+        function refreshRows() {
+            var body = $('#pm_tbody');
+            body.find('.pm-empty-row').remove();
+            var rows = body.find('tr.pm-row');
+            if (!rows.length) body.html(EMPTY_ROW);
+            rows.each(function (i) { $(this).find('.pm-sl').text(i + 1); });
+            $('#pm_comp_count').text(rows.length);
+        }
+
+        function addRow(id, no, name, qty, uomId, remarks, isActive) {
+            var warn = (isActive === false) ? ' <span class="pm-badge off">Inactive</span>' : '';
+            var tr = $('<tr class="pm-row" data-id="' + id + '">' +
+                '<td><span class="pm-sl"></span></td>' +
+                '<td><div class="pm-comp-name">' + esc(name) + warn + '</div><div class="pm-comp-no">' + esc(no) + '</div></td>' +
+                '<td><input type="number" step="any" min="0" class="pm-input pm-qty" value="' + esc(qty) + '"></td>' +
+                '<td><select class="pm-select pm-uom">' + uomSelectHtml(uomId) + '</select></td>' +
+                '<td style="text-align:center;"><button type="button" class="pm-del" title="Remove"><i class="bx bx-trash"></i></button></td>' +
+                '</tr>');
+            $('#pm_tbody').append(tr);
+        }
+
+        $('#pm_tbody').on('click', '.pm-del', function () {
+            $(this).closest('tr').remove();
+            refreshRows();
+        });
+
+        // ---------- clear (x) buttons ----------
+        function syncClear() {
+            $('.pm-clear').each(function () {
+                var inp = $($(this).data('target'));
+                $(this).toggleClass('show', !!inp.val() && !inp.prop('disabled'));
+            });
+        }
+        $(document).on('input', '#pm_pasting_search, #pm_comp_search', syncClear);
+        $('.pm-clear').on('mousedown', function (e) { e.preventDefault(); });
+        $('.pm-clear').on('click', function () {
+            var inp = $($(this).data('target'));
+            inp.val('').trigger('input').focus();
+            syncClear();
+        });
+        $('#pm_pasting_search, #pm_comp_search').on('keydown', function (e) {
+            if (e.key === 'Escape' && $(this).val()) { e.preventDefault(); $(this).val('').trigger('input'); syncClear(); }
+        });
+        $('#pm_comp_search').on('focus', function () { if ($('#pm_comp_id').val()) this.select(); });
+
+        // ---------- component search ----------
+        $('#pm_comp_search').on('input', function () {
+            $('#pm_comp_id').val('');
+            var q = $(this).val().trim();
+            clearTimeout(compTimer);
+            if (!q) { $('#pm_comp_dropdown').hide().empty(); return; }
+            compTimer = setTimeout(function () {
+                $.get('/search_pasting_components/', {
+                    org_id: orgId(), search_query: q, exclude_id: $('#pm_pasting_item_id').val(),
+                    supplier_id: $('#pm_supplier').val() || ''
+
+                }).done(function (resp) {
+                    var dd = $('#pm_comp_dropdown').empty();
+                    var data = resp.data || [];
+                    if (!data.length) { dd.html('<div class="pm-opt muted">Kono active item pawa jay nai</div>').show(); return; }
+                    data.forEach(function (it) {
+                        var opt = $('<div class="pm-opt">' +
+                            '<div><div class="pm-opt-name">' + esc(it.item_name) + '</div><div class="pm-opt-meta">' + esc(it.item_no) + '</div></div>' +
+                            (it.uom_name ? '<span class="pm-opt-uom">' + esc(it.uom_name) + '</span>' : '') + '</div>').data('item', it);
+                        dd.append(opt);
+                    });
+                    dd.show();
+                });
+            }, 250);
+        });
+
+        $('#pm_comp_dropdown').on('mousedown', '.pm-opt', function (e) {
+            e.preventDefault();
+            var it = $(this).data('item');
+            if (!it) return;
+            $('#pm_comp_id').val(it.item_id);
+            $('#pm_comp_no').val(it.item_no || '');
+            $('#pm_comp_name').val(it.item_name || '');
+            $('#pm_comp_search').val(it.item_name);
+            syncClear();
+            if (it.item_uom_id) $('#pm_comp_uom').val(String(it.item_uom_id));
+            $('#pm_comp_dropdown').hide();
+            $('#pm_comp_qty').focus();
+        });
+        $('#pm_comp_search').on('blur', function () {
+            setTimeout(function () { $('#pm_comp_dropdown').hide(); }, 150);
+        });
+        $('#pm_comp_qty').on('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); $('#pm_add_btn').click(); }
+        });
+
+        $('#pm_add_btn').on('click', function () {
+            var id = $('#pm_comp_id').val();
+            var qty = parseFloat($('#pm_comp_qty').val());
+            if (!id) { toastr.warning('List theke component item select korun'); return; }
+            if (!(qty > 0)) { toastr.warning('Qty 0 er beshi dite hobe'); return; }
+            if ($('#pm_tbody tr.pm-row[data-id="' + id + '"]').length) { toastr.warning('Ei item already list e ache'); return; }
+            addRow(id, $('#pm_comp_no').val(), $('#pm_comp_name').val(), $('#pm_comp_qty').val(), $('#pm_comp_uom').val(), '', true);
+            refreshRows();
+            clearAddRow();
+            $('#pm_comp_search').focus();
+        });
+
+        // ---------- save ----------
+        $('#pm_save_btn').on('click', function () {
+            var pastingId = $('#pm_pasting_item_id').val();
+            if (!pastingId) { toastr.warning('Pasting item select korun'); return; }
+            var rows = $('#pm_tbody tr.pm-row');
+            if (!rows.length) { toastr.warning('Kompokkhe ekta component add korun'); return; }
+
+            var fd = new FormData();
+            fd.append('pasting_item_id', pastingId);
+            var ok = true;
+            rows.each(function () {
+                if (!(parseFloat($(this).find('.pm-qty').val()) > 0)) ok = false;
+                fd.append('component_item_ids[]', $(this).data('id'));
+                fd.append('qtys[]', $(this).find('.pm-qty').val());
+                fd.append('uom_ids[]', $(this).find('.pm-uom').val() || '');
+            });
+            if (!ok) { toastr.warning('Sob row er qty 0 er beshi dite hobe'); return; }
+
+            var btn = $(this).prop('disabled', true);
+            $.ajax({
+                url: '/save_pasting_map/', method: 'POST',
+                headers: { 'X-CSRFToken': CSRF },
+                data: fd, processData: false, contentType: false, dataType: 'json'
+            }).done(function (resp) {
+                if (resp.success) {
+                    toastr.success(resp.msg);
+                    loadPastingItems();
+                    loadMapping(pastingId);
+                } else {
+                    toastr.error(resp.errmsg);
+                }
+            }).fail(function () { toastr.error('Save failed'); })
+              .always(function () { btn.prop('disabled', false); });
+        });
+
+        $('#pm_reset_btn').on('click', function () {
+            var id = $('#pm_pasting_item_id').val();
+            if (id) loadMapping(id);
+            loadPastingItems();
+        });
+
+        $(function () {
+            $('#pm_tbody').html(EMPTY_ROW);
+            loadSuppliers();
+            loadUoms().always(function () { loadPastingItems(1); });
+        });
+    })();
+</script>
+{% endblock %}

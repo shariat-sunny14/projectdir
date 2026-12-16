@@ -1,0 +1,1101 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'item_pos_style/css/item_pos_style.css' %}">
+<style>
+    /* ---------- Payment method: clean labelled fields ---------- */
+    .pm-wrap { width: 100%; padding: 6px 4px 0; }
+    .pm-grid { display: grid; gap: 14px 16px; width: 100%; }
+    .pm-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pm-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--tb-line, #e2e8f0); }
+    .pm-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .pm-field label { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tb-muted, #64748b); margin: 0; }
+    .pm-input.form-control, .pm-input.form-select {
+        height: 42px; border-radius: 10px; border: 1px solid var(--tb-line, #dbe3ea); background-color: #fff;
+        font-size: 14px; color: var(--tb-ink, #0f172a); padding: 0 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+        transition: border-color .15s, box-shadow .15s;
+    }
+    .pm-input::placeholder { color: #a0aec0; }
+    .pm-input:focus { border-color: var(--tb-primary, #0f766e); box-shadow: 0 0 0 3px rgba(15, 118, 110, .12); outline: none; }
+    .pm-select { position: relative; }
+    .pm-select > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 17px; color: var(--tb-primary, #0f766e); pointer-events: none; z-index: 1; }
+    .pm-select .pm-input.form-select { padding-left: 38px; font-weight: 500; }
+    .pm-other[hidden] { display: none !important; }
+    /* multi pay mode */
+    .pm-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pm-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .pm-head-title { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tb-muted, #64748b); }
+    .pm-coh { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: #ecfdf5; color: #047857; font-size: 12.5px; font-weight: 600; border: 1px solid #a7f3d0; }
+    .pm-coh.low { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .pm-coh i { font-size: 16px; }
+    .pm-line { border: 1px solid var(--tb-line, #e2e8f0); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fff; transition: border-color .15s, box-shadow .15s; }
+    .pm-line.bad { border-color: #fca5a5; box-shadow: 0 0 0 3px rgba(239, 68, 68, .08); }
+    .pm-line-main { display: grid; grid-template-columns: 34px minmax(0, 1.3fr) minmax(0, 1fr) 38px; gap: 12px; align-items: center; }
+    .pm-no { width: 30px; height: 30px; border-radius: 50%; background: #f0fdfa; color: #0f766e; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+    .pm-line .pm-input, .pm-grid-2 .pm-input { width: 100%; }
+    .pm-amt-wrap { position: relative; }
+    .pm-amt-wrap .pm-input { text-align: right; padding-right: 38px; font-weight: 600; }
+    .pm-amt-wrap span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #94a3b8; }
+    .pm-amt-wrap .pm-input[readonly] { background: #f8fafc; }
+    .pm-del { width: 36px; height: 36px; border-radius: 10px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    .pm-del:hover { background: #dc2626; color: #fff; }
+    .pm-del[disabled] { opacity: .35; cursor: not-allowed; }
+    .pm-line-extra { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--tb-line, #e2e8f0); }
+    .pm-line-extra[hidden] { display: none !important; }
+    .pm-acc-field select[hidden], .pm-acc-field input[hidden] { display: none !important; }
+    .pm-acc { border-color: #6366f1; background-color: #eef2ff; font-weight: 600; }
+    .pm-line-warn { margin-top: 8px; font-size: 12.5px; color: #b91c1c; font-weight: 600; display: none; }
+    .pm-line.bad .pm-line-warn { display: block; }
+    .pm-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .pm-add { border: 1.5px dashed #5eead4; background: #f0fdfa; color: #0f766e; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .pm-add:hover { background: #ccfbf1; }
+    .pm-add[disabled] { opacity: .45; cursor: not-allowed; }
+    .pm-sum { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #475569; }
+    .pm-sum b { color: #0f172a; font-variant-numeric: tabular-nums; }
+    .pm-status { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .pm-status.ok { background: #dcfce7; color: #15803d; }
+    .pm-status.warn { background: #fef3c7; color: #b45309; }
+    .pm-status.err { background: #fee2e2; color: #b91c1c; }
+    @media (max-width: 992px) { .pm-line-extra { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pm-grid-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 992px) { .pm-grid-3, .pm-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 576px) { .pm-grid-3, .pm-grid-4 { grid-template-columns: 1fr; } }
+
+    /* ---------- Local Purchase (LP) invoice wise payment table ---------- */
+    #lp_pay_card .add_edit_head h2 { margin: 0; }
+    #lp_pay_note { background: #fef2f2; color: #b91c1c !important; font-weight: 600; padding: 4px 10px; border-radius: 999px; font-size: 12.5px !important; }
+    #lp_pay_card .lp_pay_TB { border: 1px solid var(--tb-line, #e2e8f0); border-radius: 12px; }
+    #lp_pay_card table { margin: 0; font-size: 13px !important; }
+    #lp_pay_card thead th { position: sticky; top: 0; z-index: 2; white-space: nowrap; font-size: 11px; padding: 10px 8px; }
+    #lp_pay_card tbody td { padding: 8px; vertical-align: middle; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #lp_pay_card td.num, #lp_pay_card th.num { text-align: right !important; }
+    #lp_pay_card td.lp-no { font-weight: 600; color: var(--tb-ink, #0f172a); }
+    #lp_pay_card .lp-type { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+    #lp_pay_card .lp-type.credit { background: #fff7ed; color: #c2410c; }
+    #lp_pay_card .lp-type.cash { background: #ecfdf5; color: #047857; }
+    #lp_pay_card .lp-old { display: block; font-size: 11px; color: #64748b; }
+    #lp_pay_card td.lp-due { color: #dc2626; font-weight: 700; }
+    #lp_pay_card .lp_pay_amt { height: 34px; width: 100%; min-width: 0; border-radius: 8px; text-align: right; font-size: 13px; }
+    #lp_pay_card .lp_pay_amt:disabled { background: #f8fafc; }
+    #lp_pay_card .lp_pay_chk, #lp_pay_all { width: 18px; height: 18px; cursor: pointer; margin: 0; }
+    #lp_pay_card tbody tr.lp-picked > * { background: #f0fdf4 !important; box-shadow: none !important; }
+    #lp_pay_card .lp-help { font-size: 12px; color: #64748b; margin-top: 8px; }
+    /* Due, Pay Amt and the tick column stay fixed on the right while the other columns scroll */
+    #lp_pay_card .lp_pay_TB { overflow: auto; }
+    #lp_pay_card table { border-collapse: separate; border-spacing: 0; }
+    #lp_pay_card .stk {
+        position: sticky; z-index: 1; background-color: var(--tb-card, #fff) !important; box-shadow: none !important;
+    }
+    #lp_pay_card thead th.stk { z-index: 3; background-color: var(--tbc-eef7f4, #eef7f4) !important; }
+    #lp_pay_card .stk-chk { right: 0; width: 46px; min-width: 46px; max-width: 46px; box-sizing: border-box; }
+    #lp_pay_card .stk-pay { right: 46px; width: 150px; min-width: 150px; max-width: 150px; box-sizing: border-box; }
+    #lp_pay_card .stk-due { right: 196px; width: 112px; min-width: 112px; max-width: 112px; box-sizing: border-box; }
+    #lp_pay_card .stk-due::before {
+        content: ''; position: absolute; left: -10px; top: 0; bottom: 0; width: 10px; pointer-events: none;
+        background: linear-gradient(to left, rgba(15, 23, 42, .08), rgba(15, 23, 42, 0));
+    }
+    #lp_pay_card tbody tr.lp-picked > td.stk { background-color: #f0fdf4 !important; }
+        .pm-coh small { font-weight: 500; opacity: .8; }
+</style>
+{% include "premium_ui/tb_premium.html" %}
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+<!-- loader start -->
+<section>
+    <div class="loader-body">
+        <div class="loader">
+            <div class="upper ball"></div>
+            <div class="right ball"></div>
+            <div class="lower ball"></div>
+            <div class="left ball"></div>
+        </div>
+    </div>
+</section>
+<!-- loader end -->
+<main>
+    <section style="display: flex; background: #f6f6f6bf;">
+        <!-- main pos body -->
+        <section class="container-fluid" style="margin-top: 0.5rem; margin-bottom:0.5rem;">
+            <section class="tb-page-shell">
+                <div class="tb-page-head">
+                    <!-- Main Heading -->
+                    <div class="row">
+                        <div class="col col-md-4 col-md-6 dashboar-head tb-head" style="display:flex; align-items: center;">
+                            <div class="d-sm-flex align-items-center mb-2"
+                                style="height: 1.5rem; width: 100%; margin-left: 1rem;">
+                                <div class="col-md-6"
+                                    style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: flex-start; align-items: center;">
+                                    <i class='bx bx-credit-card text-white req-head-icon'></i>
+                                    <h1 class="h3 text-white req-head"><span class="tb-eyebrow">Client accounts</span>Without Invoice Collection<span class="tb-page-sub">Collect money that is not tied to an invoice</span></h1>
+                                </div>
+                                <!--  -->
+                                <div class="col-md-6" style="display: flex; justify-content: right;">
+                                    <button type="button" onClick="navigateTo('/lists_of_without_invoice_collections/')"
+                                        title="Without Invoice Collections List"
+                                        class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn"
+                                        style="margin-right: 1rem; font-weight: bolder; box-shadow: 4px 2px 5px 2px var(--tbc-397580, #397580); border-radius: 0.7rem; border: 1.5px solid #fff;">
+                                        Without Invoice Collections List
+                                    </button>
+                                    <!--  -->
+                                    <button type="button" onClick="navigateTo('/item_pos_billing/')"
+                                        title="Invoice List"
+                                        class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn"
+                                        style="margin-right: 1rem; font-weight: bolder; box-shadow: 4px 2px 5px 2px var(--tbc-397580, #397580); border-radius: 0.7rem; border: 1.5px solid #fff;">
+                                        Billing
+                                    </button>
+                                    <!--  -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <form action="" id="woinvcoll-form">
+                    <input type="hidden" class="form-control pos_inputbox" id="id_reg_id" name="reg_id" readonly>
+                    <!--  -->
+                    <section style="padding: 0.5rem;">
+                        <div class="card main_pos_card">
+                            <div class="row cash_point_row">
+                                <div class="col-sm-12">
+                                    <div class="card pos_card">
+                                        <div class="card-body pos_card_body">
+                                            <div class="row cash_point_row">
+                                                <div class="col-sm-6 text-start"
+                                                    style="border-right: 1px solid rgba(0,0,0,.125);">
+                                                    <div class="card pos_card">
+                                                        <div class="card-body pos_card_body">
+                                                            <div class="row cash_point_row justify-content-start">
+                                                                <!--  -->
+                                                                <div class="col-sm-8">
+                                                                    <div class="row cash_point_row">
+                                                                        <label for="id_org" title="Organization Name"
+                                                                            class="col-sm-client-label col-form-label">
+                                                                            Organization:
+                                                                        </label>
+                                                                        <div class="col-sm-client-input">
+                                                                            <select id="id_org" name="org"
+                                                                                class="form-select pos_inputbox">
+                                                                                {% for org in org_list %}
+                                                                                <option value="{{ org.org_id }}"
+                                                                                    id="{{ org.org_id }}">
+                                                                                    {{ org.org_name }}
+                                                                                </option>
+                                                                                {% endfor %}
+                                                                            </select>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                                <!--  -->
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--  -->
+                                                <div class="col-sm-6 text-end">
+                                                    <div class="card pos_card">
+                                                        <div class="card-body pos_card_body">
+                                                            <div class="row cash_point_row justify-content-end">
+                                                                <!-- Added justify-content-end -->
+                                                                <div class="col-sm-8">
+                                                                    <div class="row cash_point_row">
+                                                                        <label for="id_branchs"
+                                                                            class="col-sm-2 col-form-label">
+                                                                            Branchs:
+                                                                        </label>
+                                                                        <div class="col-sm-8">
+                                                                            <select id="id_branchs" name="branchs"
+                                                                                class="form-select pos_inputbox"></select>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    <!--  -->
+                    <section style="padding: 0.5rem;">
+                        <div class="col-sm-12" style="display: flex;">
+                            <!--  -->
+                            <div class="col-sm-6">
+                                <div id="client_searchBody" style="display: none; margin-right: 0.3rem;">
+                                    <div class="card main_pos_card">
+                                        <div class="row cash_point_row">
+                                            <div class="col-sm-12">
+                                                <div class="card pos_card">
+                                                    <div class="card-body pos_card_body">
+                                                        <div class="row cash_point_row">
+                                                            <!--  -->
+                                                            <div class="card pos_card" id="client_searchInput"
+                                                                style="display: none;">
+                                                                <div class="card-body pos_card_body">
+                                                                    <div class="row cash_point_row">
+                                                                        <!--  -->
+                                                                        <div
+                                                                            style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: center;  margin-bottom: 0.2rem;">
+                                                                            <div class="col-sm-10">
+                                                                                <fieldset>
+                                                                                    <input type="text"
+                                                                                        class="form-control pos_inputbox"
+                                                                                        id="clients_name"
+                                                                                        placeholder="Search B2B Clients"
+                                                                                        style="background: #fffab6;">
+                                                                                </fieldset>
+                                                                            </div>
+                                                                        </div>
+                                                                        <!--  -->
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!--  -->
+                            <div class="col-sm-6" style="margin-left: 0.4rem;">
+                                <div id="reg_searchBody" style="display: block;">
+                                    <div class="card main_pos_card">
+                                        <div class="row cash_point_row">
+                                            <div class="col-sm-12">
+                                                <div class="card pos_card">
+                                                    <div class="card-body pos_card_body">
+                                                        <div class="row cash_point_row">
+                                                            <!--  -->
+                                                            <div class="card pos_card" id="reg_searchInput"
+                                                                style="display: block;">
+                                                                <div class="card-body pos_card_body">
+                                                                    <div class="row cash_point_row">
+                                                                        <!--  -->
+                                                                        <div
+                                                                            style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: center;  margin-bottom: 0.2rem;">
+                                                                            <div class="col-sm-10">
+                                                                                <input type="text"
+                                                                                    class="form-control pos_inputbox"
+                                                                                    id="register_customer"
+                                                                                    placeholder="Search by CN / Name / Phone No"
+                                                                                    style="background: #fffab6;">
+                                                                            </div>
+                                                                        </div>
+                                                                        <!--  -->
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!--  -->
+                        </div>
+                    </section>
+                    <!--  -->
+                    <section style="padding: 0.5rem;">
+                        <div class="card main_pos_card">
+                            <div class="row cash_point_row">
+                                <div class="col-sm-8">
+                                    <div class="card pos_card">
+                                        <div class="card-body pos_card_body">
+                                            <div class="row cash_point_row">
+                                                <div class="col-sm-6">
+                                                    <div class="card pos_card">
+                                                        <div class="card-body pos_card_body">
+                                                            <div class="row cash_point_row">
+                                                                <label for="customer_name"
+                                                                    class="col-sm-2 col-form-label">
+                                                                    Customer's:
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <input type="text"
+                                                                        class="form-control reg_wise_disable pos_inputbox"
+                                                                        value="General Customer" id="customer_name"
+                                                                        name="customer_name" autocomplete="off"
+                                                                        required>
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                            <div class="row cash_point_row">
+                                                                <label for="id_house_no"
+                                                                    class="col-sm-2 col-form-label">
+                                                                    House No.:
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <input type="text"
+                                                                        class="form-control reg_wise_disable pos_inputbox"
+                                                                        autocomplete="off" id="id_house_no"
+                                                                        name="house_no">
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                            <div class="row cash_point_row">
+                                                                <label for="id_road_no" class="col-sm-2 col-form-label">
+                                                                    Road No.:
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <input type="text"
+                                                                        class="form-control reg_wise_disable pos_inputbox"
+                                                                        id="id_road_no" autocomplete="off"
+                                                                        name="road_no">
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                            <div class="row cash_point_row">
+                                                                <label for="id_sector_no"
+                                                                    class="col-sm-2 col-form-label">
+                                                                    Sector No.:
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <input type="text"
+                                                                        class="form-control reg_wise_disable pos_inputbox"
+                                                                        id="id_sector_no" name="sector_no"
+                                                                        autocomplete="off">
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                            <div class="row cash_point_row">
+                                                                <label for="id_side_off_factory"
+                                                                    style="color: #f15900; font-weight: 700;"
+                                                                    class="col-sm-2 col-form-label">
+                                                                    Side Office/Factory:
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <input type="text"
+                                                                        class="form-control reg_wise_disable pos_inputbox"
+                                                                        id="id_side_off_factory" name="side_off_factory"
+                                                                        autocomplete="off">
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-sm-6">
+                                                    <div class="card pos_card">
+                                                        <div class="card-body pos_card_body">
+                                                            <div class="row cash_point_row">
+                                                                <label for="mobile_number"
+                                                                    class="col-sm-2 col-form-label">
+                                                                    Mobile:
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <input type="number"
+                                                                        class="form-control reg_wise_disable pos_inputbox"
+                                                                        autocomplete="off" id="mobile_number"
+                                                                        name="mobile_number" required>
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                            <div class="row cash_point_row">
+                                                                <label for="id_area" class="col-sm-2 col-form-label">
+                                                                    Area:
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <input type="text"
+                                                                        class="form-control reg_wise_disable pos_inputbox"
+                                                                        autocomplete="off" id="id_area" name="area">
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                            <div class="row cash_point_row">
+                                                                <label for="id_floor_no"
+                                                                    class="col-sm-2 col-form-label">
+                                                                    Floor No.:
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <input type="text"
+                                                                        class="form-control reg_wise_disable pos_inputbox"
+                                                                        autocomplete="off" id="id_floor_no"
+                                                                        name="floor_no">
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                            <div class="row cash_point_row">
+                                                                <label for="id_order_no"
+                                                                    style="color: #f15900; font-weight: 700;"
+                                                                    class="col-sm-2 col-form-label">
+                                                                    Order No.:
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <input type="text"
+                                                                        class="form-control reg_wise_disable pos_inputbox"
+                                                                        autocomplete="off" id="id_order_no"
+                                                                        name="order_no">
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                            <!-- Credit Balance -->
+                                                            <div class="row cash_point_row">
+                                                                <label for="id_address" class="col-sm-2 col-form-label">
+                                                                    Address:
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <textarea type="text"
+                                                                        class="form-control pos_inputbox"
+                                                                        style="height: 1.55rem;" autocomplete="off"
+                                                                        id="id_address" name="address"></textarea>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!--  -->
+                                <div class="col-sm-4">
+                                    <div class="card pos_card">
+                                        <div class="card-body pos_card_body">
+                                            <div class="row cash_point_row">
+                                                <div class="col-sm-12">
+                                                    <div class="card pos_card">
+                                                        <div class="card-body pos_card_body">
+                                                            <div class="row cash_point_row">
+                                                                <label for="gender"
+                                                                    class="col-sm-2 col-form-label">Gender:</label>
+                                                                <div class="col-sm-8">
+                                                                    <select id="gender" name="gender"
+                                                                        class="form-select reg_wise_disable pos_inputbox"
+                                                                        aria-label="Default select example">
+                                                                        <option value="" selected disabled>
+                                                                            Choose Gender ...
+                                                                        </option>
+                                                                        <option value="Male">Male</option>
+                                                                        <option value="Female">Female</option>
+                                                                        <option value="Others">Others</option>
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                            <div class="row cash_point_row">
+                                                                <label for="emergency_person"
+                                                                    class="col-sm-2 col-form-label">
+                                                                    Emer. Person:
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <input type="text" class="form-control pos_inputbox"
+                                                                        id="emergency_person" name="emergency_person"
+                                                                        autocomplete="off">
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                            <div class="row cash_point_row">
+                                                                <label for="id_emergency_phone"
+                                                                    class="col-sm-2 col-form-label">
+                                                                    Emer. Phone:
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <input type="number"
+                                                                        class="form-control reg_wise_disable pos_inputbox"
+                                                                        autocomplete="off" id="id_emergency_phone"
+                                                                        name="emergency_phone">
+                                                                </div>
+                                                            </div>
+                                                            <!--  -->
+                                                            <div class="row cash_point_row" id="id_sales_type">
+                                                                <label for="id_reg_balances"
+                                                                    class="col-sm-2 text-danger col-form-label"
+                                                                    style="font-weight: bolder;">
+                                                                    Balance :
+                                                                </label>
+                                                                <div class="col-sm-8">
+                                                                    <!--  -->
+                                                                    <input type="hidden" id="id_reg_balances"
+                                                                        name="reg_balances" value=""
+                                                                        class="form-control pos_inputbox">
+                                                                    <span id="reg_balances"
+                                                                        class="form-control item_inputbox text-success credit_balance">0.00</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!--  -->
+                            </div>
+                        </div>
+                    </section>
+                    <!--  -->
+                    <section>
+                        <div class="col-sm-12" style="display: flex;">
+                            <div class="col-sm-6">
+                                <section>
+                                    <div class="card main-card">
+                                        <div class="card-body card-body_item_setup">
+                                            <div class="itemsetup_container" style="padding: 0.5rem;">
+                                                <div class="add_edit_head">
+                                                    <h2 class="text-info">Collections Info</h2>
+                                                </div>
+                                                <!--  -->
+                                                <!-- 1st row -->
+                                                <div class="row row_item_setup">
+                                                    <div
+                                                        style="display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-around; align-content: center; align-items: center;">
+                                                        <div class="col-sm-12" style="display: flex;">
+                                                            <div class="col-sm-12">
+                                                                <div class="card main-card">
+                                                                    <div class="card-body item_setup_sub">
+                                                                        <div class="row cash_point_row">
+                                                                            <label for="id_collection_amount"
+                                                                                class="col-md-2 col-form-label font_size_filter">
+                                                                                Coll. Amt.:
+                                                                            </label>
+                                                                            <div class="col-md-10">
+                                                                                <input type="number"
+                                                                                    class="form-control reset_input item_inputbox"
+                                                                                    style="text-align: right; padding-right: 1rem; background: #fffab6;"
+                                                                                    id="id_collection_amount"
+                                                                                    step="0.01" name="collection_amount"
+                                                                                    autocomplete="off"
+                                                                                    placeholder="Enter Your Collections Amt."
+                                                                                    required="">
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-sm-12" style="display: flex;">
+                                                            <div class="col-sm-12">
+                                                                <div class="card main-card">
+                                                                    <div class="card-body item_setup_sub">
+                                                                        <div class="row cash_point_row">
+                                                                            <label for="id_descriptions"
+                                                                                class="col-md-2 col-form-label font_size_filter">
+                                                                                Descriptions:
+                                                                            </label>
+                                                                            <div class="col-md-10">
+                                                                                <textarea type="number"
+                                                                                    class="form-control reset_input item_inputbox"
+                                                                                    style="height: 5.7rem; padding-right: 1rem;"
+                                                                                    id="id_descriptions"
+                                                                                    name="descriptions"
+                                                                                    autocomplete="off"
+                                                                                    placeholder="Descriptions here ..."
+                                                                                    required=""></textarea>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <!--  -->
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
+                            <!--  -->
+                            <!--  -->
+                            <div class="col-sm-6">
+                                <section>
+                                    <div class="card main-card">
+                                        <div class="card-body card-body_item_setup">
+                                            <div class="itemsetup_container" style="padding: 0.5rem;">
+                                                <div class="add_edit_head">
+                                                    <h2 class="text-second">Collections Methord Info</h2>
+                                                </div>
+                                                <!--  -->
+                                                <!-- 1st row -->
+                                                <div class="row row_item_setup" style="font-size: 13px;">
+                                                    <div
+                                                        style="display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-around; align-content: center; align-items: center;">
+                                                        <!-- payment body -->
+                                                        <div class="pm-wrap">
+                                                            <!-- one collection can be taken by several pay modes -->
+                                                            <div class="pm-head">
+                                                                <span class="pm-head-title">Collection Modes</span>
+                                                                <span class="pm-coh" id="pm_coh" title="Cash on hand of this branch">
+                                                                    <i class='bx bx-wallet'></i> Cash on hand: <b id="pm_coh_amt">0.00</b> Tk <small id="pm_coh_after"></small>
+                                                                </span>
+                                                            </div>
+                                                            <div id="pm_lines"></div>
+                                                            <div class="pm-foot">
+                                                                <button type="button" id="pm_add" class="pm-add"><i class='bx bx-plus'></i> Add another pay mode</button>
+                                                                <div class="pm-sum">
+                                                                    <span>Total <b id="pm_total">0.00</b> of <b id="pm_target">0.00</b> Tk</span>
+                                                                    <span id="pm_status" class="pm-status"></span>
+                                                                </div>
+                                                            </div>
+                                                            <div class="pm-grid pm-grid-2" style="margin-top: 14px;">
+                                                                <div class="pm-field">
+                                                                    <label for="pay_type">Collections Type</label>
+                                                                    <div class="pm-select">
+                                                                        <i class='bx bx-transfer-alt'></i>
+                                                                        <select id="pay_type" name="pay_type" class="form-select pm-input">
+                                                                            <option value="5" id="dueOption">Without Invoice Collection</option>
+                                                                        </select>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="pm-field">
+                                                                    <label for="id_comments">Comments</label>
+                                                                    <input type="text" class="form-control pm-input" id="id_comments" name="comments" placeholder="Optional note" autocomplete="off">
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                    </div>
+                                                    <!--  -->
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
+                            <!--  -->
+                        </div>
+                    </section>
+                    <!--  -->
+                    <section>
+                        <div class="col-sm-12"
+                            style="margin-top: 2rem; margin-bottom: 1rem; display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; align-content: center;">
+                            <div class="col-sm-6">
+                                <!-- submit button -->
+                                <div class="submit_button">
+                                    <button type="button" class="btn btn-danger btn-sm" style="margin-right: 10px; padding: 0.5rem 1rem; font-size: 0.9rem; line-height: 1;"
+                                        onclick="$('.reset_input').val(''); pmReset();">
+                                        Clear
+                                    </button>
+                                    <button type="submit" id="collSubmitBtn" class="btn btn-success btn-sm"
+                                        style="margin-right: 10px; padding: 0.5rem 1rem; font-size: 0.9rem; line-height: 1;">
+                                        Submit Collection
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </form>
+            </section>
+        </section>
+    </section>
+</main>
+<!--  -->
+<script>
+    // ---------------------------------------------------------------- multi pay mode
+    // one collection can be taken by several pay modes; their amounts must add up to the collected amount
+    // . Cash collected goes into cash on hand; a cash refund can not go above it.
+    var PM_MODES = [[1, 'Cash', 'bx-money'], [2, 'Check', 'bx-receipt'], [3, 'Debit Card', 'bx-credit-card'], [4, 'Credit Card', 'bx-credit-card-front'],
+        [5, 'Bkash', 'bx-mobile-alt'], [6, 'Nagad', 'bx-mobile-alt'], [7, 'Upay', 'bx-mobile-alt'], [8, 'UCash', 'bx-mobile-alt'], [9, 'Bank Deposit', 'bx-building-house']];
+    var pmCashOnHand = null;
+    function pmNum(v) { v = parseFloat(v); return isNaN(v) ? 0 : v; }
+    function pmModeName(v) { var m = PM_MODES.filter(function (x) { return String(x[0]) === String(v); })[0]; return m ? m[1] : (v || ''); }
+
+    function pmTarget() { return Math.round(pmNum($('#id_collection_amount').val()) * 100) / 100; }
+    function pmIsRefund() { return $('#pay_type').val() === '3'; }
+    function pmAddLine(mode, amt) {
+        var used = pmUsedModes();
+        if (mode == null) {
+            var free = PM_MODES.filter(function (m) { return used.indexOf(m[0]) < 0; });
+            if (!free.length) { return; }
+            mode = free[0][0];
+        }
+        var opts = PM_MODES.map(function (m) { return '<option value="' + m[0] + '"' + (m[0] === mode ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('');
+        var $l = $(
+            '<div class="pm-line">' +
+            '  <div class="pm-line-main">' +
+            '    <span class="pm-no"></span>' +
+            '    <div class="pm-select"><i class="bx bx-wallet"></i><select name="pm_mode[]" class="form-select pm-input pm-mode">' + opts + '</select></div>' +
+            '    <div class="pm-amt-wrap"><input type="number" name="pm_amount[]" class="form-control pm-input pm-amt" step="0.01" min="0" placeholder="0.00" autocomplete="off"><span>Tk</span></div>' +
+            '    <button type="button" class="pm-del" title="Remove this pay mode"><i class="bx bx-trash"></i></button>' +
+            '  </div>' +
+            '  <div class="pm-line-extra">' +
+            '    <div class="pm-field"><label>CQ / CC / DC / DD / MB / OP</label><input type="text" name="pm_card_info[]" class="form-control pm-input" placeholder="Cheque / card no." autocomplete="off"></div>' +
+            '    <div class="pm-field"><label>Mobile Number</label><input type="text" name="pm_mob_number[]" class="form-control pm-input" placeholder="01XXXXXXXXX" autocomplete="off"></div>' +
+            '    <div class="pm-field"><label>Reference</label><input type="text" name="pm_reference[]" class="form-control pm-input" placeholder="Trx ID / ref." autocomplete="off"></div>' +
+            '    <div class="pm-field pm-acc-field"><label class="pm-acc-lbl">Bank Name</label><select name="pm_account[]" class="form-select pm-input pm-acc" hidden><option value=""></option></select><input type="text" name="pm_bank_name[]" class="form-control pm-input" placeholder="Bank / wallet" autocomplete="off"></div>' +
+            '  </div>' +
+            '  <div class="pm-line-warn"></div>' +
+            '</div>');
+        if (amt != null && amt > 0) { $l.find('.pm-amt').val(amt.toFixed(2)); }
+        $('#pm_lines').append($l);
+        pmRefresh();
+        return $l;
+    }
+
+    // Bank / Mobile Banking account of a pay mode (same accounts as billing: Banks Setup > Banks / Mobile Banking)
+    var pmAccCache = {};
+    function pmAccKey(mode) { return mode + '|' + ($('#id_org').val() || '') + '|' + ($('#id_branchs').val() || ''); }
+    function pmFillAccounts($l, mode, accs, kind) {
+        var $sel = $l.find('.pm-acc'), $txt = $l.find('[name="pm_bank_name[]"]'), keep = $sel.val();
+        $l.find('.pm-acc-lbl').text(kind === 'mobile' ? 'Mobile Banking Account' : 'Bank Name');
+        // the select always sends a value (empty when hidden), so the pay mode rows stay in line on the server
+        if (!accs || !accs.length) { $sel.prop('hidden', true).html('<option value=""></option>'); $txt.prop('hidden', false); return; }
+        var html = (accs.length > 1 ? '<option value="">' + (kind === 'mobile' ? 'Select account' : 'Select bank') + '</option>' : '') +
+            accs.map(function (a) { return '<option value="' + a.id + '">' + $('<div>').text(a.label).html() + '</option>'; }).join('');
+        $sel.html(html).prop('hidden', false);
+        if (keep && $sel.find('option[value="' + keep + '"]').length) { $sel.val(keep); }
+        $txt.prop('hidden', true).val('');
+    }
+    function pmLoadAccounts($l, mode) {
+        var key = pmAccKey(mode);
+        if ($l.data('accMode') === key) { return; }
+        $l.data('accMode', key);
+        if (mode === 1) { pmFillAccounts($l, mode, [], 'cash'); return; }
+        if (pmAccCache[key]) { pmFillAccounts($l, mode, pmAccCache[key].accounts, pmAccCache[key].kind); return; }
+        $.getJSON('/get_pay_accounts/', { org_id: $('#id_org').val() || '', branch_id: $('#id_branchs').val() || '', pay_mode: mode })
+            .done(function (r) { pmAccCache[key] = r; if ($l.data('accMode') === key) { pmFillAccounts($l, mode, r.accounts, r.kind); } });
+    }
+    function pmAccountMissing() {
+        var miss = null;
+        $('#pm_lines .pm-line').each(function () {
+            var $l = $(this), $sel = $l.find('.pm-acc');
+            if (pmNum($l.find('.pm-amt').val()) > 0 && !$sel.is('[hidden]') && !$sel.val()) { miss = $l; return false; }
+        });
+        return miss;
+    }
+    $(document).on('change', '#id_org, #id_branchs', function () { $('#pm_lines .pm-line').removeData('accMode'); pmRefresh(); });
+
+    function pmUsedModes() {
+        return $('#pm_lines .pm-mode').map(function () { return parseInt(this.value, 10); }).get();
+    }
+
+    function pmRefresh() {
+        var $lines = $('#pm_lines .pm-line'), single = $lines.length === 1, target = pmTarget();
+        var used = pmUsedModes();
+        $lines.each(function (i) {
+            var $l = $(this), mode = parseInt($l.find('.pm-mode').val(), 10), m = PM_MODES.filter(function (x) { return x[0] === mode; })[0];
+            $l.find('.pm-no').text(i + 1);
+            $l.find('.pm-select > i').attr('class', 'bx ' + (m ? m[2] : 'bx-wallet'));
+            // the same pay mode can not be picked twice
+            $l.find('.pm-mode option').each(function () {
+                var v = parseInt(this.value, 10);
+                this.disabled = v !== mode && used.indexOf(v) >= 0;
+            });
+            var $extra = $l.find('.pm-line-extra');
+            $extra.prop('hidden', mode === 1);
+            pmLoadAccounts($l, mode);
+            if (mode === 1) { $extra.find('input').val(''); }
+            // with one pay mode, its amount is simply the Pay Amount
+            var $amt = $l.find('.pm-amt');
+            $amt.prop('readonly', single);
+            if (single) { $amt.val(target ? target.toFixed(2) : ''); }
+        });
+        $('#pm_lines .pm-del').prop('disabled', single);
+        $('#pm_add').prop('disabled', $lines.length >= PM_MODES.length);
+        pmCheck();
+    }
+
+    // totals, remaining, and the cash on hand limit
+    function pmCheck() {
+        var target = pmTarget(), total = 0, cash = 0;
+        $('#pm_lines .pm-line').each(function () {
+            var a = pmNum($(this).find('.pm-amt').val());
+            total += a;
+            if ($(this).find('.pm-mode').val() === '1') { cash += a; }
+            $(this).removeClass('bad').find('.pm-line-warn').text('');
+        });
+        total = Math.round(total * 100) / 100; cash = Math.round(cash * 100) / 100;
+        $('#pm_total').text(total.toFixed(2));
+        $('#pm_target').text(target.toFixed(2));
+        var ok = true, $st = $('#pm_status').removeClass('ok warn err').text('');
+        if (target > 0) {
+            var diff = Math.round((target - total) * 100) / 100;
+            if (Math.abs(diff) < 0.01) { $st.addClass('ok').text('Matched'); }
+            else if (diff > 0) { $st.addClass('warn').text('Remaining ' + diff.toFixed(2)); ok = false; }
+            else { $st.addClass('err').text('Over by ' + (-diff).toFixed(2)); ok = false; }
+        }
+        var coh = pmCashOnHand, refund = pmIsRefund();
+        // cash collected comes into the cash on hand; only a cash refund takes money out of it
+        $('#pm_coh_after').text(coh !== null && cash > 0 ? '(after: ' + (refund ? coh - cash : coh + cash).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')' : '');
+        $('#pm_coh').toggleClass('low', refund && coh !== null && cash > coh + 0.009);
+        if (refund && coh !== null && cash > coh + 0.009) {
+            ok = false;
+            $('#pm_lines .pm-mode').filter(function () { return this.value === '1'; }).closest('.pm-line').addClass('bad')
+                .find('.pm-line-warn').text('Cash ' + cash.toFixed(2) + ' Tk is more than the cash on hand ' + coh.toFixed(2) + ' Tk. Refund the rest by another pay mode.');
+        }
+        return ok;
+    }
+
+    function pmLoadCashOnHand() {
+        var orgID = $('#id_org').val(), branchID = $('#id_branchs').val();
+        if (!orgID || !branchID) { return; }
+        $.getJSON("{% url 'get_regclient_coll_cash_on_hand' %}", { org_id: orgID, branch_id: branchID }).done(function (r) {
+            pmCashOnHand = r && r.success ? pmNum(r.on_hand_cash) : null;
+            $('#pm_coh_amt').text(pmCashOnHand === null ? '-' : pmCashOnHand.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+            pmCheck();
+        });
+    }
+
+    function pmReset() {
+        $('#pm_lines').empty();
+        pmAddLine(1);
+    }
+
+    $(document).on('click', '#pm_add', function () {
+        var $lines = $('#pm_lines .pm-line');
+        var left = Math.round((pmTarget() - $lines.toArray().reduce(function (s, el) { return s + pmNum($(el).find('.pm-amt').val()); }, 0)) * 100) / 100;
+        var $l = pmAddLine(null, left > 0 ? left : 0);
+        if ($l) { $l.find('.pm-amt').trigger('focus').select(); }
+    });
+    $(document).on('click', '#pm_lines .pm-del', function () {
+        $(this).closest('.pm-line').remove();
+        pmRefresh();
+    });
+    $(document).on('change', '#pm_lines .pm-mode', pmRefresh);
+    $(document).on('input change', '#pm_lines .pm-amt', function () {
+        if (pmNum($(this).val()) < 0) { $(this).val(0); }
+        pmCheck();
+    });
+    $(document).on('change', '#pay_type', pmCheck);
+    $(document).on('change', '#id_org, #id_branchs', pmLoadCashOnHand);
+    $(document).on('input change', '#id_collection_amount', pmRefresh);
+    $(function () {
+        pmReset();
+        pmLoadCashOnHand();
+    });
+
+    $(document).ready(function () {
+        $('#woinvcoll-form').submit(function (e) {
+            e.preventDefault();
+            if (pmTarget() <= 0) { toastr.error('Enter the collection amount.'); return; }
+            // pay mode lines must add up to the collection amount
+            if (!pmCheck()) {
+                toastr.error($('#pm_lines .pm-line.bad .pm-line-warn').first().text() || 'Pay mode amounts must add up to the collection amount (' + pmTarget().toFixed(2) + ').');
+                return;
+            }
+            var $missAcc = pmAccountMissing();
+            if ($missAcc) {
+                toastr.error('Please select the ' + $missAcc.find('.pm-acc-lbl').text() + ' for ' + pmModeName($missAcc.find('.pm-mode').val()) + '.');
+                $missAcc.find('.pm-acc').focus();
+                return;
+            }
+            var formData = new FormData($(this)[0]);
+            $('#collSubmitBtn').prop('disabled', true).html('<i class="bx bx-loader-circle"></i> Processing...');
+
+            $.ajax({
+                headers: {
+                    "X-CSRFToken": '{{csrf_token}}'
+                },
+                url: "{% url 'save_without_invoice_collection' %}",
+                data: formData,
+                cache: false,
+                contentType: false,
+                processData: false,
+                method: 'POST',
+                type: 'POST',
+                dataType: 'json',
+                success: function (resp) {
+                    if (success = resp.msg) {
+                        toastr.success(resp.msg);
+                        location.reload();
+                    } else {
+                        toastr.error(resp.errmsg);
+                    }
+                },
+                complete: function () {
+                    setTimeout(function () {
+                        $('#collSubmitBtn').prop('disabled', false).html('Submit Collection');
+                    }, 1500);
+                }
+            });
+        });
+    });
+
+    //get branch
+    $(document).ready(function () {
+
+        $('#id_org').change(function () {
+            OrgWiseUpdateFilterOptions();
+        });
+
+        OrgWiseUpdateFilterOptions();
+
+        function OrgWiseUpdateFilterOptions() {
+            var selectedOrgId = $('#id_org').val();
+
+            // Branch option value
+            $.ajax({
+                url: '/get_branch_options/',
+                method: 'GET',
+                data: { org_id: selectedOrgId },
+                success: function (data) {
+                    $('#id_branchs').empty();
+                    $.each(data.branch_list, function (index, branch) {
+                        $('#id_branchs').append('<option value="' + branch.branch_id + '">' + branch.branch_name + '</option>');
+                    });
+                    $('#id_branchs').trigger('change');
+                },
+                error: function (error) {
+                    console.error('Error fetching branch options:', error);
+                }
+            });
+        }
+
+        //
+        $.ajax({
+            url: "{% url 'get_user_stores' %}",
+            type: 'GET',
+            dataType: 'json',
+            success: function (response) {
+                if (response.stores) {
+                    var select = $('#cash_point');
+                    select.empty();
+                    $.each(response.stores, function (index, store) {
+                        select.append($('<option>', {
+                            value: store.store_id,
+                            id: store.store_id,
+                            text: store.store_name
+                        }));
+                    });
+
+                    // After populating user stores, trigger the change event for cash_point
+                    $('#cash_point').trigger('change');
+                } else {
+                    console.error('Error fetching user stores');
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Error:', error);
+            }
+        });
+    });
+
+    // get register client
+    $(document).ready(function () {
+        // Define a function to clear and focus the input field
+        function clearRegCustomerInput() {
+            $('#register_customer').val('').focus();
+        }
+
+        $('#register_customer').typeahead({
+            source: function (query, result) {
+                var selected_id_org = $('#id_org').val();
+                $.ajax({
+                    url: '/search_registration_for_billing/',
+                    data: {
+                        query: query,
+                        org_filter: selected_id_org,
+                    },
+                    dataType: "json",
+                    type: "GET",
+                    success: function (data) {
+                        result($.map(data.data, function (register) {
+                            return {
+                                name: register.full_name.toString(),
+                                customerNo: register.customer_no.toString(),
+                                mobileNumber: register.mobile_number.toString(),
+                                id: register.reg_id,
+                            };
+                        }));
+                    }
+                });
+            },
+            updater: function (register) {
+                var selectedRegisterId = register.id;
+                var orgID = $('#id_org').val();
+
+                $.ajax({
+                    url: '/select_registrations_details/',
+                    data: { selectedRegister: selectedRegisterId }, // Send the selected item ID to retrieve details
+                    dataType: "json",
+                    type: "GET",
+                    success: function (response) {
+                        var selectedRegisterDtl = response.data;
+
+                        // Assign selected data to the corresponding text input fields
+                        $('#id_reg_id').val(selectedRegisterDtl.reg_id);
+                        $('#customer_name').val(selectedRegisterDtl.full_name);
+                        $('#mobile_number').val(selectedRegisterDtl.mobile_number);
+                        $('#gender').val(selectedRegisterDtl.gender);
+                        $('#id_address').val(selectedRegisterDtl.address);
+                        $('#emergency_person').val(selectedRegisterDtl.emergency_person);
+                        $('#id_emergency_phone').val(selectedRegisterDtl.emergency_mobile);
+
+                        clearRegCustomerInput();
+
+                        if (selectedRegisterId && orgID) {
+                            fetchAndDisplayClientsTrns(selectedRegisterId, orgID);
+                        }
+                    }
+                });
+
+                // Return the selected item name to fill the input field
+                return register.name;
+            },
+            items: 50, // Specify the number of items to display
+            displayText: function (item) {
+                return item.name; // Adjust this if you want to customize the display text
+            },
+            matcher: function (item) {
+                // Custom matcher to filter based on name, customerNo, or mobileNumber
+                var query = this.query.toLowerCase();
+                return item.name.toLowerCase().includes(query) ||
+                    item.customerNo.toLowerCase().includes(query) ||
+                    item.mobileNumber.toLowerCase().includes(query);
+            }
+        });
+    });
+
+    function fetchAndDisplayClientsTrns(regisID, orgID) {
+        if (regisID && orgID) {
+            $.ajax({
+                url: "{% url 'get_clients_trans_summary_report' %}",
+                type: 'GET',
+                data: {
+                    reg_id: regisID,
+                    org_id: orgID
+                },
+                dataType: 'json',
+                success: function (response) {
+                    var total_OP_DebitAmt = 0;
+                    var total_OP_CreditAmt = 0;
+                    var total_trns_DebitAmt = 0;
+                    var total_trns_CreditAmt = 0;
+                    var balance = 0;
+
+                    if (Array.isArray(response.combined_data)) {
+                        response.combined_data.forEach(function (transaction) {
+                            total_OP_DebitAmt += parseFloat(transaction.op_debit_amt || 0);
+                            total_OP_CreditAmt += parseFloat(transaction.op_credit_amt || 0);
+                            total_trns_DebitAmt += parseFloat(transaction.trns_debit_amt || 0);
+                            total_trns_CreditAmt += parseFloat(transaction.trns_credit_amt || 0);
+                        });
+
+                        balance = (total_OP_DebitAmt + total_trns_DebitAmt) - (total_OP_CreditAmt + total_trns_CreditAmt);
+                        $('#id_reg_balances').val(balance.toFixed(2));  // Corrected to use .val() for input field
+                        $('#reg_balances').text(balance.toFixed(2));
+                    } else {
+                        $('#id_reg_balances').val('0.00');
+                        $('#reg_balances').text('0.00');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error('Error fetching transactions:', status, error);
+                }
+            });
+        } else {
+            console.warn('Required IDs are missing.');
+        }
+    }
+
+    //loader 
+    window.addEventListener("load", () => {
+        const loader = document.querySelector(".loader");
+        const loaderBody = document.querySelector(".loader-body");
+
+        setTimeout(() => {
+            loader.style.display = "none"; // Hide the loader
+            loaderBody.style.display = "none"; // Hide the loader-body
+        }, 1100); // Hide the loader after 0.75 seconds
+    });
+</script>
+{% endblock %}

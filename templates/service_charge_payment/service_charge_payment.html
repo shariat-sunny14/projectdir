@@ -1,0 +1,1219 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'item_pos_style/css/item_pos_style.css' %}">
+<link rel="stylesheet" href="{% static 'credit_management/css/credit_management.css' %}">
+<link rel="stylesheet" href="{% static 'drivers_setup/css/drivers_setup.css' %}">
+<style>
+    /* Hide calendar and month (for year picker only) */
+    .hide-calendar .ui-datepicker-calendar,
+    .hide-calendar .ui-datepicker-month {
+        display: none !important;
+    }
+
+    /* Hide Today and Done buttons */
+    .hide-calendar .ui-datepicker-buttonpane {
+        display: none !important;
+    }
+
+    /* ===== service charge: partial payment ui ===== */
+    /* months: responsive grid, never wider than the card */
+    .sc-month-wrap { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 4px 6px; flex: 1 1 0; min-width: 0; max-width: 100%; }
+    .sc-month-wrap .form-check { margin: 0; min-width: 0; }
+    #SERCHARPAYFORM, #SERCHARPAYFORM .row_item_setup { max-width: 100%; }
+    #SERCHARPAYFORM .card-body_org_setup { overflow: hidden; }
+    .sc-month-wrap .form-check-label { padding-right: 4px !important; white-space: nowrap; }
+    .sc-mbadge { display: block; font-size: 10px; font-weight: 600; line-height: 1.1; margin-top: 1px; white-space: nowrap; }
+    .sc-mbadge.pending { color: #b45309; }
+    .sc-mbadge.paid { color: #15803d; }
+    .sc-mbadge.partial { color: #c2410c; }
+    .sc-mbadge.due { color: #64748b; font-weight: 500; }
+    .sc-alloc { background: #fff; border: 1px dashed #6aa2a8; border-radius: 8px; padding: .5rem .8rem; font-size: 12.5px; margin: .25rem .5rem .5rem; display: none; }
+    .sc-alloc table { width: 100%; margin: 0; }
+    .sc-alloc td, .sc-alloc th { padding: 2px 6px; }
+    .sc-alloc .sc-alloc-total { font-weight: 700; }
+    .sc-pay-hint { font-size: 11px; color: #475569; display: block; text-align: center; margin-top: 2px; }
+    .sc-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+    .sc-badge.approved { background: #dcfce7; color: #166534; }
+    .sc-badge.passing { background: #fee2e2; color: #b91c1c; }
+    .sc-badge.paid { background: #dbeafe; color: #1e40af; }
+    .sc-badge.partial { background: #ffedd5; color: #c2410c; }
+    .sc-badge.due { background: #f1f5f9; color: #475569; }
+    .sc-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin: 0 .5rem 1rem; }
+    .sc-card { background: #fff; border: 1px solid #d5e3e6; border-left: 4px solid #6aa2a8; border-radius: 8px; padding: .55rem .8rem; }
+    .sc-card .sc-k { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: .03em; }
+    .sc-card .sc-v { font-size: 1.15rem; font-weight: 700; color: #0f172a; }
+    .sc-card .sc-s { font-size: 11px; color: #64748b; }
+    .sc-card.green { border-left-color: #16a34a; }
+    .sc-card.red { border-left-color: #dc2626; }
+    .sc-card.orange { border-left-color: #ea580c; }
+    .sc-card.blue { border-left-color: #2563eb; }
+    .sc-opt { display: inline-flex; gap: 4px; align-items: center; justify-content: center; flex-wrap: nowrap; }
+    .sc-opt .btn { padding: .15rem .55rem; }
+    .sc-month-link { cursor: pointer; text-decoration: underline dotted; }
+    .sc-locked { color: #94a3b8; font-size: 1rem; }
+    /* custom approve modal */
+    .sc-modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; z-index: 2000; opacity: 0; transition: opacity .18s; padding: 1rem; }
+    .sc-modal-backdrop.show { opacity: 1; }
+    .sc-modal { background: #fff; border-radius: 14px; width: 100%; max-width: 520px; box-shadow: 0 20px 50px rgba(0,0,0,.25); transform: translateY(12px) scale(.98); transition: transform .18s; overflow: hidden; }
+    .sc-modal-backdrop.show .sc-modal { transform: none; }
+    .sc-modal-head { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.1rem; background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; }
+    .sc-modal-icon { width: 42px; height: 42px; border-radius: 10px; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; font-size: 1.6rem; }
+    .sc-modal-title { font-size: 1.05rem; font-weight: 700; }
+    .sc-modal-sub { font-size: .8rem; opacity: .9; }
+    .sc-modal-x { margin-left: auto; background: none; border: 0; color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer; }
+    .sc-modal-body { padding: 1rem 1.1rem .5rem; max-height: 55vh; overflow: auto; }
+    .sc-modal-table { width: 100%; font-size: .82rem; border-collapse: collapse; }
+    .sc-modal-table th { color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0; padding: 4px 6px; text-align: left; }
+    .sc-modal-table td { padding: 5px 6px; border-bottom: 1px solid #f1f5f9; }
+    .sc-modal-table tfoot td { font-weight: 700; border-top: 2px solid #e2e8f0; border-bottom: 0; }
+    .sc-modal-warn { margin-top: .75rem; background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; border-radius: 8px; padding: .5rem .7rem; font-size: .82rem; }
+    .sc-modal-foot { display: flex; justify-content: flex-end; gap: .5rem; padding: .75rem 1.1rem 1rem; }
+</style>
+<!--========== from js file ==========-->
+<script src="{% static 'drivers_setup/js/drivers_setup.js' %}"></script>
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+{% if user.is_superuser %}
+<main>
+    <section class="container-fluid" style="margin-top: 0.5rem; margin-bottom:0.5rem; background: #d9e9e3e3;">
+        <section class="tb-page-shell">
+            <div class="tb-page-head">
+                <!-- Main Heading -->
+                <div class="row">
+                    <div class="col col-md-4 col-md-6 dashboar-head tb-head" style="display:flex;">
+                        <div class="d-sm-flex align-items-center mb-2"
+                            style="height: 1.5rem; width: 100%; margin-left: 1rem;">
+                            <i class='bx bx-folder-open text-white req-head-icon'></i>
+                            <h1 class="h3 text-white req-head"><span class="tb-eyebrow">Expenses</span>Service Charge Payment Management<span class="tb-page-sub">Pay service charges</span></h1>
+                            <!--  -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!--  -->
+            <form action="" method="" id="SERCHARPAYFORM" enctype="multipart/form-data">
+                <input type="hidden" id="id_service_id" name="service_id" value="" autocomplete="off">
+                <!--  -->
+                <section>
+                    <div class="row row_item_setup">
+                        <!--  -->
+                        <div class="col-md-12">
+                            <div class="card main-card" style="background: #d9e9e3e3;">
+                                <div class="card-body card-body_org_setup">
+                                    <div class="row row_item_setup">
+                                        <div class="col-md-4">
+                                            <div class="card main-card" style="background: #d9e9e3e3;">
+                                                <div class="card-body item_setup_sub">
+                                                    <div class="row cash_point_row">
+                                                        <!--  -->
+                                                        <label for="id_org"
+                                                            class="col-md-19 col-form-label font_size_filter required">
+                                                            Org:
+                                                        </label>
+                                                        <div class="col-sm-75">
+                                                            <select id="id_org" name="org_id" style="z-index: 0;"
+                                                                class="form-select Selectionbox"
+                                                                aria-label="Default select example" required>
+
+                                                                {% for org in org_list %}
+                                                                <option id="{{org.org_id}}" value="{{org.org_id}}">
+                                                                    {{org.org_name}}
+                                                                </option>
+                                                                {% endfor %}
+                                                            </select>
+                                                        </div>
+                                                        <!--  -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                        <div class="col-md-2">
+                                            <div class="card main-card" style="background: #d9e9e3e3;">
+                                                <div class="card-body item_setup_sub">
+                                                    <div class="row cash_point_row">
+                                                        <!--  -->
+                                                        <label for="id_service_year"
+                                                            class="col-sm-35 col-form-label font_size_filter required">
+                                                            Year:
+                                                        </label>
+                                                        <div class="col-sm-60">
+                                                            <input type="text" class="form-control item_inputbox datepicker" style="text-align: center;" id="id_service_year" name="service_year" autocomplete="off" required>
+                                                        </div>
+                                                        <!--  -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                        <div class="col-md-25">
+                                            <div class="card main-card" style="background: #d9e9e3e3;">
+                                                <div class="card-body item_setup_sub">
+                                                    <div class="row cash_point_row">
+                                                        <!--  -->
+                                                        <label for="id_service_amt"
+                                                            class="col-sm-35 col-form-label font_size_filter required">
+                                                            Ser. Amt:
+                                                        </label>
+                                                        <div class="col-sm-60">
+                                                            <input type="text" class="form-control item_inputbox" style="text-align: center;" id="id_service_amt" name="service_amt" autocomplete="off" readonly required>
+                                                        </div>
+                                                        <!--  -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                        <div class="col-md-25">
+                                            <div class="card main-card" style="background: #d9e9e3e3;">
+                                                <div class="card-body item_setup_sub">
+                                                    <div class="row cash_point_row">
+                                                        <!--  -->
+                                                        <label for="id_service_payment"
+                                                            class="col-sm-35 col-form-label font_size_filter required">
+                                                            Pay Amt:
+                                                        </label>
+                                                        <div class="col-sm-60">
+                                                            <input type="number" min="1" step="1" class="form-control item_inputbox" style="text-align: center;" id="id_service_payment" name="service_payment" autocomplete="off" required title="Partial payment: total due theke kom amount likhte paren">
+                                                            <small class="sc-pay-hint" id="id_pay_hint"></small>
+                                                        </div>
+                                                        <!--  -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!--  -->
+                        <div class="col-md-12">
+                            <div class="card main-card" style="background: #d9e9e3e3;">
+                                <div class="card-body card-body_org_setup">
+                                    <div class="row row_item_setup">
+                                        <div class="col-md-4">
+                                            <div class="card main-card" style="background: #d9e9e3e3;">
+                                                <div class="card-body item_setup_sub">
+                                                    <div class="row cash_point_row">
+                                                        <!--  -->
+                                                        <label for="id_payment_trans_id"
+                                                            class="col-md-19 col-form-label font_size_filter">
+                                                            Trans. Id:
+                                                        </label>
+                                                        <div class="col-sm-75">
+                                                            <input type="text" class="form-control item_inputbox" style="text-align: left;" id="id_payment_trans_id" name="payment_trans_id" autocomplete="off">
+                                                        </div>
+                                                        <!--  -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                        <div class="col-md-8">
+                                            <div class="card main-card" style="background: #d9e9e3e3;">
+                                                <div class="card-body item_setup_sub">
+                                                    <div class="row cash_point_row">
+                                                        <!--  -->
+                                                        <label for="id_reference"
+                                                            class="col-sm-8-8smody col-form-label font_size_filter">
+                                                            Reference:
+                                                        </label>
+                                                        <div class="col-sm-89-4">
+                                                            <input type="text" class="form-control item_inputbox" style="text-align: left;" id="id_reference" name="reference" autocomplete="off">
+                                                        </div>
+                                                        <!--  -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!--  -->
+                        <div class="col-sm-12">
+                            <div class="card main-card" style="background: #d9e9e3e3;">
+                                <div class="card-body card-body_org_setup">
+                                    <div class="row row_item_setup">
+                                        <div class="col-sm-12" style="display: flex; flex-direction: row; flex-wrap: wrap; align-content: center; align-items: center; justify-content: flex-start;">
+                                            <label for="id_branch_name" class="col-sm-1mody col-form-label font_size_filter required">
+                                                Month:
+                                            </label>
+                                            <div class="col sc-month-wrap">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="january" id="january" name="service_month[]">
+                                                    <label class="form-check-label" for="january" style="padding-right: 8px; font-size: 13px;">
+                                                        January
+                                                    </label>
+                                                </div>
+                                                <!--  -->
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="february" id="february" name="service_month[]">
+                                                    <label class="form-check-label" for="february" style="padding-right: 8px; font-size: 13px;">
+                                                        February
+                                                    </label>
+                                                </div>
+                                                <!--  -->
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="march" id="march" name="service_month[]">
+                                                    <label class="form-check-label" for="march" style="padding-right: 8px; font-size: 13px;">
+                                                        March
+                                                    </label>
+                                                </div>
+                                                <!--  -->
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="april" id="april" name="service_month[]">
+                                                    <label class="form-check-label" for="april" style="padding-right: 8px; font-size: 13px;">
+                                                        April
+                                                    </label>
+                                                </div>
+                                                <!--  -->
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="may" id="may" name="service_month[]">
+                                                    <label class="form-check-label" for="may" style="padding-right: 8px; font-size: 13px;">
+                                                        May
+                                                    </label>
+                                                </div>
+                                                <!--  -->
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="june" id="june" name="service_month[]">
+                                                    <label class="form-check-label" for="june" style="padding-right: 8px; font-size: 13px;">
+                                                        June
+                                                    </label>
+                                                </div>
+                                                <!--  -->
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="july" id="july" name="service_month[]">
+                                                    <label class="form-check-label" for="july" style="padding-right: 8px; font-size: 13px;">
+                                                        July
+                                                    </label>
+                                                </div>
+                                                <!--  -->
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="august" id="august" name="service_month[]">
+                                                    <label class="form-check-label" for="august" style="padding-right: 8px; font-size: 13px;">
+                                                        August
+                                                    </label>
+                                                </div>
+                                                <!--  -->
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="september" id="september" name="service_month[]">
+                                                    <label class="form-check-label" for="september" style="padding-right: 8px; font-size: 13px;">
+                                                        September
+                                                    </label>
+                                                </div>
+                                                <!--  -->
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="october" id="october" name="service_month[]">
+                                                    <label class="form-check-label" for="october" style="padding-right: 8px; font-size: 13px;">
+                                                        October
+                                                    </label>
+                                                </div>
+                                                <!--  -->
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="november" id="november" name="service_month[]">
+                                                    <label class="form-check-label" for="november" style="padding-right: 8px; font-size: 13px;">
+                                                        November
+                                                    </label>
+                                                </div>
+                                                <!--  -->
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" value="december" id="december" name="service_month[]">
+                                                    <label class="form-check-label" for="december" style="padding-right: 8px; font-size: 13px;">
+                                                        December
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- partial payment allocation preview -->
+                        <div class="col-sm-12">
+                            <div class="sc-alloc" id="id_sc_alloc"></div>
+                        </div>
+                        <!--  -->
+                        {% if user.is_superuser %}
+                        <div class="col-sm-12">
+                            <div class="card main-card" style="background: #d9e9e3e3;">
+                                <div class="card-body card-body_org_setup">
+                                    <div class="row row_item_setup">
+                                        <div class="col-sm-12" style="display: flex; flex-direction: row; flex-wrap: wrap; align-content: center; align-items: center; justify-content: flex-start;">
+                                            <label for="id_branch_name" class="col-sm-1mody col-form-label font_size_filter required">
+                                                Modes:
+                                            </label>
+                                            <div class="col-sm-9" style="display: flex;">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" value="0" id="id_is_passing" name="is_passing" checked>
+                                                    <label class="form-check-label" for="id_is_passing" style="padding-right: 8px; font-size: 13px;">
+                                                        Is Passing
+                                                    </label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" value="0" id="id_is_approved" name="is_approved">
+                                                    <label class="form-check-label" for="id_is_approved" style="padding-right: 8px; font-size: 13px;">
+                                                        Is Approved
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+                <!-- submit button -->
+                <div class="submit_button">
+                    <button type="submit" value="submit" id="paymentSubmitBtn" class="btn btn-success btn-sm"
+                        style="margin-right: 10px;">
+                        Save Payment
+                    </button>
+                </div>
+            </form>
+            <!--  -->
+        </section>
+    </section>
+    <!--  -->
+    <section class="container-fluid" style="margin-top: 1rem; margin-bottom:0.5rem;">
+        <section style="border: 1px solid rgba(0, 0, 0, .125); border-top: none; border-radius: 0.3rem;">
+            <div style="border: 1px solid rgba(0, 0, 0, .125);
+            margin-bottom: 0.5rem;
+            border-left: none;
+            border-right: none;
+            border-top-left-radius: 0.3rem;
+            border-top-right-radius: 0.3rem;
+            background: #456f97e3;">
+                <!-- Main Heading -->
+                <div class="row">
+                    <div class="col col-md-4 col-md-6 dashboar-head tb-head" style="display:flex;">
+                        <div class="d-sm-flex align-items-center mb-2"
+                            style="height: 1.5rem; width: 100%; margin-left: 1rem;">
+                            <i class='bx bx-folder-open text-white req-head-icon'></i>
+                            <h1 class="h3 text-white req-head"><span class="tb-eyebrow">Expenses</span>Service Charge Payment Management History/List<span class="tb-page-sub">Service charge payments made before</span></h1>
+                            <!--  -->
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <!--  -->
+            <!--  -->
+            <section>
+                <div class="card po_card"
+                    style="margin-left: 0.5rem; margin-right: 0.5rem; margin-bottom: 1rem; background: whitesmoke;">
+                    <div class="card-body">
+                        <div class="report-filter">
+                            <!-- Date Range Filter -->
+                            <div class="date-range">
+                                <div class="row date_range-body" style="display:flex; font-size: 0.8rem;">
+                                    <div class="date_range-element col-sm-12" style="display:flex">
+                                        <!--  -->
+                                        <div class="row store_row col-sm-6"
+                                            style="flex-grow: 1; display: flex; justify-content: flex-start; flex-direction: row; flex-wrap: nowrap; align-items: center;">
+                                            <label for="id_filter_org" class="col-auto col-form-label">
+                                                Org:
+                                            </label>
+                                            <div class="col-sm-8">
+                                                <select id="id_filter_org" name="filter_org"
+                                                    class="form-select store_Selectbox"
+                                                    aria-label="Default select example">
+                                                    {% for org in org_list %}
+                                                    <option id="{{org.org_id}}" value="{{org.org_id}}">
+                                                        {{org.org_name}}
+                                                    </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <!--  -->
+                                        <div class="row store_row col-sm-6" style="flex-grow: 3; display: flex; justify-content: right; align-items: center; flex-wrap: nowrap; gap: .5rem;">
+                                            <!--  -->
+                                            <label for="id_status_filter" class="col-auto col-form-label font_size_filter">
+                                                Status:
+                                            </label>
+                                            <div class="col-auto">
+                                                <select id="id_status_filter" class="form-select store_Selectbox" style="min-width: 130px;">
+                                                    <option value="">All</option>
+                                                    <option value="passing">Is Passing</option>
+                                                    <option value="approved">Is Approved</option>
+                                                    <option value="partial">Partial (due ache)</option>
+                                                    <option value="paid">Fully Paid</option>
+                                                </select>
+                                            </div>
+                                            <label for="id_service_year_filter" class="col-auto col-form-label font_size_filter required">
+                                                Year:
+                                            </label>
+                                            <div class="col-sm-60">
+                                                <input type="text" class="form-control item_inputbox datepicker" style="text-align: center;" id="id_service_year_filter" name="service_year_filter" autocomplete="off" required>
+                                            </div>
+                                            {% if user.is_superuser %}
+                                            <div class="col-auto">
+                                                <button type="button" id="id_bulk_approve" class="btn btn-success btn-sm" disabled>
+                                                    Approve Selected (<span id="id_sel_count">0</span>)
+                                                </button>
+                                            </div>
+                                            {% endif %}
+                                            <!--  -->
+                                        </div>
+                                        <!--  -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- year summary -->
+            <div class="sc-summary" id="id_sc_summary"></div>
+            <!--  -->
+            <section style="margin-left: 0.5rem; margin-right: 0.5rem;">
+                <div class="module-table">
+                    <table id="carrying_table" class="table table-striped table-hover"
+                        style="width: 100%; border: 1px solid var(--tbc-6aa2a8, #6aa2a8);">
+                        <thead class="text-center table-header_itemlist" style="font-size: 0.8rem;">
+                            <tr>
+                                <th style="text-align:center; width: 28px;">
+                                    <input type="checkbox" id="id_check_all" title="Select all pending">
+                                </th>
+                                <th style="text-align:center;">
+                                    Service ID
+                                </th>
+                                <th style="text-align:center;">
+                                    Creator Date
+                                </th>
+                                <th style="text-align:center;">
+                                    Organization
+                                </th>
+                                <th style="text-align:center;">
+                                    Service Month
+                                </th>
+                                <th style="text-align:center;">
+                                    Service Amt.
+                                </th>
+                                <th style="text-align:center;">
+                                    Service Payment
+                                </th>
+                                <th style="text-align:center;">
+                                    Month Due
+                                </th>
+                                <th style="text-align:center;">
+                                    Transaction ID
+                                </th>
+                                <th style="text-align:center;">
+                                    Reference
+                                </th>
+                                <th style="text-align:center;">
+                                    Status
+                                </th>
+                                <th style="text-align:center;">
+                                    Option
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="servicepayTB" style="text-align:center; font-size: 0.85rem;">
+                            <!--  -->
+
+                        </tbody>
+
+                        <!-- loader start -->
+                        <div class="loader"></div>
+                        <!-- loader end -->
+                    </table>
+                </div>
+            </section>
+        </section>
+    </section>
+</main>
+{% else %}
+<div class="container" style="margin-top: 5rem;">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="alert alert-warning text-center" role="alert">
+                You do not have permission to access this page.
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+<!-- present date show scriptStart  -->
+<script>
+    /////////
+    document.addEventListener('DOMContentLoaded', function () {
+        const passingRadio = document.getElementById('id_is_passing');
+        const approvedRadio = document.getElementById('id_is_approved');
+
+        function updateValues() {
+            if (passingRadio.checked) {
+                passingRadio.value = "1";
+                approvedRadio.value = "0";
+            } else if (approvedRadio.checked) {
+                passingRadio.value = "0";
+                approvedRadio.value = "1";
+            } else {
+                // Optional: If none is selected (manually unselected via script)
+                passingRadio.value = "0";
+                approvedRadio.value = "0";
+            }
+        }
+
+        passingRadio.addEventListener('change', function () {
+            if (this.checked) {
+                approvedRadio.checked = false;
+            }
+            updateValues();
+        });
+
+        approvedRadio.addEventListener('change', function () {
+            if (this.checked) {
+                passingRadio.checked = false;
+            }
+            updateValues();
+        });
+
+        // Initial run
+        updateValues();
+    });
+    ////////////////////
+    $(document).ready(function () {
+        // Set current year on page load
+        const currentYear = new Date().getFullYear();
+        $('#id_service_year').val(currentYear);
+
+        // Initialize the year-only datepicker
+        $('#id_service_year').datepicker({
+            changeYear: true,
+            showButtonPanel: true,
+            dateFormat: 'yy',
+            onClose: function (dateText, inst) {
+                const selectedYear = $("#ui-datepicker-div .ui-datepicker-year :selected").val();
+                $(this).datepicker('setDate', new Date(selectedYear, 0, 1)).trigger('change'); // trigger change to reload
+            },
+            beforeShow: function (input, inst) {
+                $(input).datepicker("widget").addClass("hide-calendar");
+            }
+        });
+
+        function loadPaidMonths() {
+            const org_id = $('#id_org').val();  // Corrected ID
+            const service_year = $('#id_service_year').val();
+
+            if (!org_id || !service_year) return;
+
+            $.ajax({
+                url: '/get_paid_service_months/',
+                method: 'GET',
+                data: {
+                    org_id: org_id,
+                    service_year: service_year
+                },
+                success: function (response) {
+                    const paidMonths = response.paid_months || [];
+                    window.scMonthStatus = response.month_status || {};
+
+                    $('input[name="service_month[]"]').each(function () {
+                        const month = $(this).val().toLowerCase();
+                        const st = window.scMonthStatus[month] || null;
+                        const $label = $('label[for="' + this.id + '"]');
+                        let $badge = $label.find('.sc-mbadge');
+                        if (!$badge.length) {
+                            $badge = $('<small class="sc-mbadge"></small>');
+                            $label.append($badge);
+                        }
+                        $badge.removeClass('paid partial due pending').removeAttr('title');
+
+                        if (paidMonths.includes(month)) {
+                            // fully paid -> locked
+                            $(this).prop('checked', true).prop('disabled', true);
+                            if (st && st.approved_rows < st.rows) {
+                                $badge.addClass('pending').text('Paid ⏳').attr('title', 'Paid, kintu approve baki');
+                            } else {
+                                $badge.addClass('paid').text('Paid ✓');
+                            }
+                        } else if (st && st.status === 'partial') {
+                            // partially paid -> still payable for the remaining due
+                            $(this).prop('checked', false).prop('disabled', false);
+                            $badge.addClass('partial').text('Due ' + st.due);
+                        } else {
+                            $(this).prop('checked', false).prop('disabled', false);
+                            $badge.addClass('due').text('');
+                        }
+                    });
+                    if (typeof window.scRecalc === 'function') window.scRecalc();
+                },
+                error: function (xhr, status, error) {
+                    console.log("Error loading paid months:", error);
+                }
+            });
+        }
+
+        // Load paid months after setting default year
+        setTimeout(function () {
+            loadPaidMonths();
+        }, 300);  // slight delay to ensure datepicker is set
+
+        // Reload when org or year changes
+        $('#id_org, #id_service_year').on('change keyup paste', function () {
+            loadPaidMonths();
+        });
+    });
+    ///////////////////////
+    $(document).ready(function () {
+
+        const MONTH_ORDER = ['january', 'february', 'march', 'april', 'may', 'june',
+            'july', 'august', 'september', 'october', 'november', 'december'];
+
+        // Remaining due of every checked (enabled) month, in calendar order
+        function selectedMonthDues() {
+            const serviceAmt = parseFloat($('#id_service_amt').val()) || 0;
+            const status = window.scMonthStatus || {};
+            const list = [];
+            $('input[name="service_month[]"]:checked:enabled').each(function () {
+                const m = $(this).val().toLowerCase();
+                const st = status[m];
+                const due = (st && st.rows > 0) ? Number(st.due) : serviceAmt;
+                list.push({ month: m, due: due });
+            });
+            list.sort((a, b) => MONTH_ORDER.indexOf(a.month) - MONTH_ORDER.indexOf(b.month));
+            return list;
+        }
+        window.scSelectedMonthDues = selectedMonthDues;
+
+        function cap(m) { return m.charAt(0).toUpperCase() + m.slice(1); }
+
+        // Show how the pay amount will be split between the months
+        function renderAllocation() {
+            const dues = selectedMonthDues();
+            const totalDue = dues.reduce((a, b) => a + b.due, 0);
+            let pay = parseInt($('#id_service_payment').val(), 10) || 0;
+            const $box = $('#id_sc_alloc');
+
+            $('#id_pay_hint').text(totalDue > 0 ? ('Total due: ' + totalDue + ' (kom dile partial hobe)') : '');
+
+            if (!dues.length) { $box.hide().empty(); return; }
+
+            let left = pay, rows = '';
+            dues.forEach(function (d) {
+                const p = Math.max(Math.min(d.due, left), 0);
+                left -= p;
+                let badge;
+                if (p <= 0) badge = '<span class="sc-badge due">Not paid</span>';
+                else if (p >= d.due) badge = '<span class="sc-badge paid">Full</span>';
+                else badge = '<span class="sc-badge partial">Partial, due ' + (d.due - p) + '</span>';
+                rows += `<tr><td>${cap(d.month)}</td><td style="text-align:right">${d.due}</td><td style="text-align:right">${p}</td><td>${badge}</td></tr>`;
+            });
+            const warn = pay > totalDue ? '<div style="color:#b91c1c;font-weight:600">Pay amount total due er beshi hote parbe na.</div>' : '';
+            $box.html(`
+                <table>
+                    <thead><tr><th>Month</th><th style="text-align:right">Due</th><th style="text-align:right">Pay</th><th>Status</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                    <tfoot><tr class="sc-alloc-total"><td>Total</td><td style="text-align:right">${totalDue}</td><td style="text-align:right">${pay}</td><td>Remaining due: ${Math.max(totalDue - pay, 0)}</td></tr></tfoot>
+                </table>${warn}`).show();
+        }
+
+        function calculateServicePayment() {
+            // Default pay amount = full due of the selected months (user can lower it for partial)
+            const totalDue = selectedMonthDues().reduce((a, b) => a + b.due, 0);
+            $('#id_service_payment').val(totalDue > 0 ? totalDue.toFixed(0) : 0);
+            renderAllocation();
+        }
+        window.scRecalc = calculateServicePayment;
+
+        // Recalculate whenever checkbox state changes
+        $('input[name="service_month[]"]').on('change', calculateServicePayment);
+
+        // Recalculate if service amount input changes
+        $('#id_service_amt').on('input', calculateServicePayment);
+
+        // Pay amount typed by user -> only refresh the preview
+        $('#id_service_payment').on('input', renderAllocation);
+
+        // Initial calculation on page load
+        calculateServicePayment();
+    });
+    ////////////////////////////////
+    $(document).ready(function () {
+        function fetchServiceCharge() {
+            const orgID = $('#id_org').val();
+            const service_year = $('#id_service_year').val();
+
+            if (orgID) {
+                $.ajax({
+                    url: "{% url 'get_service_charge_by_org' %}",
+                    type: 'GET',
+                    data: {
+                        'org_id': orgID,
+                        'service_year': service_year
+                    },
+                    success: function (response) {
+                        $('#id_service_amt').val(response.service_charge);
+                        if (typeof window.scRecalc === 'function') window.scRecalc();
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error fetching service charge:", error);
+                        $('#id_service_amt').val('');
+                    }
+                });
+            } else {
+                $('#id_service_amt').val('');
+            }
+        }
+
+        // Call when user changes organization
+        $('#id_org').on('change', fetchServiceCharge);
+
+        // Also call once on page load for pre-selected organization
+        fetchServiceCharge();
+    });
+    //////////////////
+    //
+    $(function () {
+        // Prevent Enter key from submitting the form
+        $('#SERCHARPAYFORM').on('keydown', function (e) {
+            if (e.key === 'Enter' || e.keyCode === 13) {
+                e.preventDefault();
+                return false;
+            }
+        });
+
+        $('#SERCHARPAYFORM').submit(function (e) {
+            e.preventDefault();
+
+            // Check only checked and enabled checkboxes
+            if ($('input[name="service_month[]"]:checked:enabled').length === 0) {
+                toastr.info('Please select at least one unpaid (enabled) service month before submitting.');
+                return false;
+            }
+
+            // Partial payment validation
+            const payAmt = parseInt($('#id_service_payment').val(), 10) || 0;
+            const totalDue = (window.scSelectedMonthDues ? window.scSelectedMonthDues() : []).reduce((a, b) => a + b.due, 0);
+            if (payAmt <= 0) {
+                toastr.info('Pay amount 0 er beshi hote hobe.');
+                return false;
+            }
+            if (totalDue > 0 && payAmt > totalDue) {
+                toastr.error('Pay amount (' + payAmt + ') total due (' + totalDue + ') er beshi.');
+                return false;
+            }
+
+            var formData = new FormData($(this)[0]);
+            $('#paymentSubmitBtn').prop('disabled', true).html('<i class="bx bx-loader-circle"></i> Processing...');
+
+            $.ajax({
+                headers: {
+                    "X-CSRFToken": '{{ csrf_token }}'
+                },
+                url: "{% url 'save_service_charge_payment' %}",
+                data: formData,
+                cache: false,
+                contentType: false,
+                processData: false,
+                method: 'POST',
+                dataType: 'json',
+                success: function (resp) {
+                    if (resp.success && resp.msg) {
+                        toastr.success(resp.msg);
+                        setTimeout(function () { location.reload(); }, 900);
+                    } else {
+                        toastr.error(resp.errmsg || 'Error occurred');
+                    }
+                },
+                error: function (xhr) {
+                    const r = xhr.responseJSON;
+                    toastr.error((r && r.errmsg) || 'Error occurred');
+                },
+                complete: function () {
+                    setTimeout(function () {
+                        $('#paymentSubmitBtn').prop('disabled', false).html('Save Payment');
+                    }, 1500);
+                }
+            });
+        });
+    });
+    //
+    // get user table data
+    $(document).ready(function () {
+
+        // Set current year on page load
+        const currentYear = new Date().getFullYear();
+        $('#id_service_year_filter').val(currentYear);
+
+        // Initialize the year-only datepicker
+        $('#id_service_year_filter').datepicker({
+            changeYear: true,
+            showButtonPanel: true,
+            dateFormat: 'yy',
+            onClose: function (dateText, inst) {
+                const selectedYear = $("#ui-datepicker-div .ui-datepicker-year :selected").val();
+                $(this).datepicker('setDate', new Date(selectedYear, 0, 1));
+                $(this).val(selectedYear); // Set only year
+                $(this).trigger('change'); // Trigger change so filterExpenses runs
+            },
+            beforeShow: function (input, inst) {
+                $(input).datepicker("widget").addClass("hide-calendar");
+            }
+        });
+
+        let scRows = [];
+
+        filterExpenses();
+
+        $('#id_filter_org, #id_service_year_filter').on('change', function () {
+            filterExpenses();
+        });
+
+        $('#id_status_filter').on('change', function () {
+            renderTable();
+        });
+
+        // other handlers (approve etc.) can ask for a refresh
+        window.scReloadList = filterExpenses;
+
+        function filterExpenses() {
+            var org_id = $('#id_filter_org').val() || '';
+            var service_year = $('#id_service_year_filter').val() || '';
+
+            var filterParams = {
+                org_id: org_id,
+                service_year: service_year
+            };
+
+            $.ajax({
+                url: '/get_service_charge_payment_list/',
+                type: 'GET',
+                data: filterParams,
+                dataType: 'json',
+                beforeSend: function () {
+                    startLoader();
+                },
+                success: function (data) {
+                    scRows = data.service_val || [];
+                    renderSummary(data.summary || {});
+                    renderTable();
+                    endLoader();
+                },
+                error: function (error) {
+                    console.error('Error fetching data:', error);
+                    endLoader();
+                }
+            });
+        }
+
+        function money(v) {
+            return (parseFloat(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+
+        function renderSummary(sm) {
+            const $box = $('#id_sc_summary');
+            if (!sm || sm.service_charge === undefined) { $box.empty(); return; }
+            $box.html(`
+                <div class="sc-card blue"><div class="sc-k">Monthly Charge</div><div class="sc-v">${money(sm.service_charge)}</div><div class="sc-s">${sm.expected_months} billable month</div></div>
+                <div class="sc-card"><div class="sc-k">Total Collected</div><div class="sc-v">${money(sm.collected)}</div><div class="sc-s">of ${money(sm.expected_amt)} expected</div></div>
+                <div class="sc-card green"><div class="sc-k">Approved</div><div class="sc-v">${money(sm.approved_amt)}</div><div class="sc-s">${sm.paid_months} month fully paid</div></div>
+                <div class="sc-card red"><div class="sc-k">Pending (Passing)</div><div class="sc-v">${money(sm.pending_amt)}</div><div class="sc-s">approve kora baki</div></div>
+                <div class="sc-card orange"><div class="sc-k">Partial Due</div><div class="sc-v">${money(sm.partial_due)}</div><div class="sc-s">${sm.partial_months} partial month</div></div>
+                <div class="sc-card red"><div class="sc-k">Total Due</div><div class="sc-v">${money(sm.total_due)}</div><div class="sc-s">${sm.due_months} unpaid + ${sm.partial_months} partial</div></div>
+            `);
+        }
+
+        function renderTable() {
+            const f = $('#id_status_filter').val();
+            const rows = scRows.filter(function (it) {
+                if (!f) return true;
+                if (f === 'approved') return it.is_approved;
+                if (f === 'passing') return !it.is_approved;
+                if (f === 'partial') return it.month_status === 'partial';
+                if (f === 'paid') return it.month_status === 'paid';
+                return true;
+            });
+
+            if ($.fn.DataTable.isDataTable('#carrying_table')) {
+                $('#carrying_table').DataTable().destroy();
+            }
+            updateTable(rows);
+            $('#carrying_table').DataTable({ ordering: false });
+            $('#id_check_all').prop('checked', false);
+            updateSelCount();
+        }
+
+        function updateTable(service_val) {
+            var tableBody = $('#servicepayTB');
+            tableBody.empty();
+            const isSuper = {{ user.is_superuser|yesno:"true,false" }};
+
+            $.each(service_val, function (index, item) {
+
+                var approveStatus = item.is_approved
+                    ? `<span class="sc-badge approved" title="${item.approved_by ? 'By ' + item.approved_by : ''} ${item.approved_on || ''}">Is Approved</span>`
+                    : '<span class="sc-badge passing">Is Passing</span>';
+
+                var payStatus;
+                if (item.month_status === 'paid') payStatus = '<span class="sc-badge paid">Paid</span>';
+                else if (item.month_status === 'partial') payStatus = '<span class="sc-badge partial">Partial</span>';
+                else payStatus = '<span class="sc-badge due">Due</span>';
+
+                var monthLabel = `${item.service_month || ''}-${item.service_year || ''}`;
+                var monthCell = item.month_rows > 1
+                    ? `<span class="sc-month-link month-history-btn" data-org_id="${item.org_id}" data-year="${item.service_year}" data-month="${item.service_month}" title="${item.month_rows} payment - history dekhun">${monthLabel} (${item.month_rows})</span>`
+                    : `<span class="sc-month-link month-history-btn" data-org_id="${item.org_id}" data-year="${item.service_year}" data-month="${item.service_month}" title="History dekhun">${monthLabel}</span>`;
+
+                var options = '';
+                if (isSuper && !item.is_approved) {
+                    options += `<button type="button" class="btn btn-sm btn-success approve-btn" data-service_id="${item.service_id}">Approve</button>`;
+                }
+                options += `<button type="button" class="btn btn-sm btn-info receipt-btn" style="color:#fff" data-service_id="${item.service_id}" title="Receipt print"><i class='bx bx-printer'></i></button>`;
+                if (item.is_approved) {
+                    options += `<span class="sc-locked" title="Approved - delete kora jabe na"><i class='bx bx-lock-alt'></i></span>`;
+                } else if (isSuper) {
+                    options += `<button type="button" class="btn btn-sm btn-danger delete-btn" data-is_approved="false" data-service_id="${item.service_id}">X</button>`;
+                }
+
+                var check = (isSuper && !item.is_approved)
+                    ? `<input type="checkbox" class="sc-row-check" value="${item.service_id}">`
+                    : '';
+
+                var row = `
+                    <tr style="height: 3rem;">
+                        <td>${check}</td>
+                        <td>${item.service_id || ''}</td>
+                        <td>${item.creater_date || ''}</td>
+                        <td>${item.org_name || ''}</td>
+                        <td>${monthCell}</td>
+                        <td>${item.service_amt !== null ? parseFloat(item.service_amt).toFixed(2) : '0.00'}</td>
+                        <td>${item.service_payment !== null ? parseFloat(item.service_payment).toFixed(2) : '0.00'}</td>
+                        <td style="font-weight:600; color:${item.month_due > 0 ? '#c2410c' : '#15803d'}">${parseFloat(item.month_due || 0).toFixed(2)}<br>${payStatus}</td>
+                        <td>${item.payment_trans_id || ''}</td>
+                        <td>${item.reference || ''}</td>
+                        <td>${approveStatus}</td>
+                        <td><div class="sc-opt">${options}</div></td>
+                    </tr>`;
+                tableBody.append(row);
+            });
+        }
+
+        function selectedIds() {
+            return $('.sc-row-check:checked').map(function () { return this.value; }).get();
+        }
+
+        function updateSelCount() {
+            const n = selectedIds().length;
+            $('#id_sel_count').text(n);
+            $('#id_bulk_approve').prop('disabled', n === 0);
+        }
+
+        $(document).on('change', '.sc-row-check', updateSelCount);
+        $('#id_check_all').on('change', function () {
+            $('.sc-row-check').prop('checked', this.checked);
+            updateSelCount();
+        });
+
+        // ---- Approve (single) ----
+        $(document).on('click', '.approve-btn', function () {
+            const $btn = $(this);
+            const id = $btn.data('service_id');
+            const item = scRows.find(r => String(r.service_id) === String(id)) || {};
+            confirmApprove({
+                title: 'Approve Payment',
+                items: [item],
+                onOk: function () { doApprove($btn, id); }
+            });
+        });
+
+        function doApprove($btn, id) {
+            $btn.prop('disabled', true).text('...');
+            $.ajax({
+                url: `/approve_service_charge_payment/${id}/`,
+                method: 'POST',
+                headers: { "X-CSRFToken": '{{ csrf_token }}' },
+                dataType: 'json',
+                success: function (resp) {
+                    if (resp.success) { toastr.success(resp.msg); filterExpenses(); refreshForm(); }
+                    else { toastr.error(resp.errmsg || 'Failed'); $btn.prop('disabled', false).text('Approve'); }
+                },
+                error: function (xhr) {
+                    const r = xhr.responseJSON;
+                    toastr.error((r && r.errmsg) || 'Approve failed');
+                    $btn.prop('disabled', false).text('Approve');
+                }
+            });
+        }
+
+        // ---- Approve (bulk) ----
+        $('#id_bulk_approve').on('click', function () {
+            const ids = selectedIds();
+            if (!ids.length) return;
+            const items = scRows.filter(r => ids.includes(String(r.service_id)));
+            confirmApprove({
+                title: 'Approve ' + ids.length + ' Payments',
+                items: items,
+                onOk: function () { doBulkApprove(ids); }
+            });
+        });
+
+        function doBulkApprove(ids) {
+            const $btn = $('#id_bulk_approve').prop('disabled', true);
+            $.ajax({
+                url: '/approve_service_charge_payment_bulk/',
+                method: 'POST',
+                headers: { "X-CSRFToken": '{{ csrf_token }}' },
+                data: { service_ids: ids },   // jQuery sends service_ids[]=..
+                dataType: 'json',
+                success: function (resp) {
+                    if (resp.success) { toastr.success(resp.msg); filterExpenses(); refreshForm(); }
+                    else { toastr.error(resp.errmsg || 'Failed'); $btn.prop('disabled', false); }
+                },
+                error: function (xhr) {
+                    const r = xhr.responseJSON;
+                    toastr.error((r && r.errmsg) || 'Approve failed');
+                    $btn.prop('disabled', false);
+                }
+            });
+        }
+
+        // ---- Custom approve confirmation modal ----
+        function confirmApprove(opt) {
+            const items = opt.items || [];
+            const total = items.reduce((a, b) => a + (parseFloat(b.service_payment) || 0), 0);
+            const rowsHtml = items.slice(0, 12).map(function (it) {
+                const st = it.month_status === 'partial'
+                    ? '<span class="sc-badge partial">Partial</span>'
+                    : '<span class="sc-badge paid">Paid</span>';
+                return `<tr><td>${it.service_id || ''}</td><td style="text-transform:capitalize">${it.service_month || ''}-${it.service_year || ''}</td><td style="text-align:right">${money(it.service_payment)}</td><td>${st}</td></tr>`;
+            }).join('');
+            const more = items.length > 12 ? `<tr><td colspan="4" style="color:#64748b">+ aro ${items.length - 12} ta...</td></tr>` : '';
+            const org = items.length ? (items[0].org_name || '') : '';
+
+            $('#sc-approve-modal').remove();
+            const $m = $(`
+                <div id="sc-approve-modal" class="sc-modal-backdrop">
+                    <div class="sc-modal" role="dialog" aria-modal="true">
+                        <div class="sc-modal-head">
+                            <div class="sc-modal-icon"><i class='bx bx-check-shield'></i></div>
+                            <div>
+                                <div class="sc-modal-title">${opt.title || 'Approve'}</div>
+                                <div class="sc-modal-sub">${org}</div>
+                            </div>
+                            <button type="button" class="sc-modal-x" data-sc-close>&times;</button>
+                        </div>
+                        <div class="sc-modal-body">
+                            <table class="sc-modal-table">
+                                <thead><tr><th>Service ID</th><th>Month</th><th style="text-align:right">Amount</th><th>Status</th></tr></thead>
+                                <tbody>${rowsHtml}${more}</tbody>
+                                <tfoot><tr><td colspan="2">Total</td><td style="text-align:right">${money(total)}</td><td></td></tr></tfoot>
+                            </table>
+                            <div class="sc-modal-warn"><i class='bx bx-lock-alt'></i> Approve korar por ei payment <b>delete kora jabe na</b>.</div>
+                        </div>
+                        <div class="sc-modal-foot">
+                            <button type="button" class="btn btn-light btn-sm" data-sc-close>Cancel</button>
+                            <button type="button" class="btn btn-success btn-sm" data-sc-ok><i class='bx bx-check'></i> Yes, Approve</button>
+                        </div>
+                    </div>
+                </div>`);
+            $('body').append($m);
+            requestAnimationFrame(() => $m.addClass('show'));
+
+            function close() {
+                $m.removeClass('show');
+                $(document).off('keydown.scApprove');
+                setTimeout(() => $m.remove(), 180);
+            }
+            $m.on('click', '[data-sc-close]', close);
+            $m.on('click', function (e) { if (e.target === this) close(); });
+            $m.on('click', '[data-sc-ok]', function () { close(); if (opt.onOk) opt.onOk(); });
+            $(document).on('keydown.scApprove', function (e) { if (e.key === 'Escape') close(); });
+            $m.find('[data-sc-ok]').trigger('focus');
+        }
+
+        function refreshForm() {
+            // month badges in the form may change after approve
+            $('#id_service_year').trigger('change');
+        }
+
+        // ---- Month history ----
+        $(document).on('click', '.month-history-btn', function () {
+            const q = $.param({
+                org_id: $(this).data('org_id'),
+                service_year: $(this).data('year'),
+                service_month: $(this).data('month')
+            });
+            modal_md('Month Payment History', `{% url 'get_service_charge_month_history' %}?${q}`);
+        });
+
+        // ---- Receipt print ----
+        $(document).on('click', '.receipt-btn', function () {
+            const id = $(this).data('service_id');
+            window.open(`/service_charge_payment_receipt/${id}/`, '_blank', 'width=820,height=900');
+        });
+    });
+
+    //
+    $(document).ready(function () {
+
+        $('#id_filter_org').change(function () {
+            OrgWiseUpdateFilterOptions();
+        });
+
+        OrgWiseUpdateFilterOptions();
+
+        function OrgWiseUpdateFilterOptions() {
+            var selectedOrgId = $('#id_filter_org').val();
+
+            // Branch option value
+            $.ajax({
+                url: '/get_branch_options/',
+                method: 'GET',
+                data: { org_id: selectedOrgId },
+                success: function (data) {
+                    $('#id_filter_branch').empty();
+                    $.each(data.branch_list, function (index, branch) {
+                        $('#id_filter_branch').append('<option value="' + branch.branch_id + '">' + branch.branch_name + '</option>');
+                    });
+                    $('#id_filter_branch').trigger('change');
+                },
+                error: function (error) {
+                    console.error('Error fetching branch options:', error);
+                }
+            });
+        }
+    });
+
+    // loader start
+    function startLoader() {
+        const loader = document.querySelector(".loader");
+        loader.classList.remove("loader-hidden");
+    }
+
+    function endLoader() {
+        const loader = document.querySelector(".loader");
+        loader.classList.remove("loader-hidden");
+        setTimeout(() => {
+            loader.classList.add("loader-hidden");
+        }, 500);
+    }
+    //loader end
+
+    $(document).on('click', '.delete-btn', function () {
+        lineloaderstart();
+        const serviceid = $(this).data('service_id'); // Fetch opb_id dynamically
+        const IsApproved = $(this).data('is_approved');
+        if (IsApproved) {
+            toastr.error('Cannot delete approved service charge payment.');
+            lineloaderstop();
+            return;
+        }
+        modal_md("Delete Confirmation", `{% url 'delete_service_charge_payment' %}?service_id=${serviceid}`);
+        lineloaderstop();
+    });
+</script>
+
+{% endblock %}

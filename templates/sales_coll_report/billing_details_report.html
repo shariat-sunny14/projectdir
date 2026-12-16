@@ -1,0 +1,575 @@
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<title>Billing Details Report</title>
+<!--========== CSS ==========-->
+<!--========== Bootstrap link ==========-->
+<link rel="stylesheet" href="{% static 'assets/bootstrap-5.0.2/dist/css/bootstrap.min.css' %}">
+<!-- datatable -->
+<link rel="stylesheet" href="{% static 'assets/DataTables_1.13.6/css/dataTables.dataTables.min.css' %}">
+<link rel="stylesheet" href="{% static 'assets/DataTables_1.13.6/css/dataTables.bootstrap5.css' %}">
+<!-- ajax googleapis libs jquery -->
+<script src="{% static 'assets/ajax_googleapis_2.1.1/js/ajax.googleapis.jquery.min.js' %}"></script>
+{% include 'after_close/ac_report_panel.html' with ac_tbody='#detailsTB tbody' %}
+<!-- Barcode CDN -->
+<script src="{% static 'assets/jsbarcode.3.8.0/js/JsBarcode.all.min.js' %}"></script>
+
+<link rel="stylesheet" href="{% static 'purchase_order/css/purchase_order.css' %}">
+{% endblock %}
+<!-- TBOX branded loader (replaces the old blue spinner) -->
+{% include "loader_service/tbox_loader.html" %}
+<style>
+    tbody,
+    td,
+    tfoot,
+    th,
+    thead,
+    tr {
+        border-width: 1;
+        border: 1px solid;
+    }
+
+    tr:nth-child(even) {
+        background: None !important;
+    }
+
+    hr {
+        margin: 0.3rem 0;
+        color: inherit;
+        background-color: currentColor;
+        border: 0;
+        opacity: .25;
+    }
+
+    .com-name {
+        font-size: 1.3rem;
+        margin-bottom: 5px;
+        font-family: cursive;
+        font-weight: bold;
+    }
+
+    .com-address {
+        margin-top: 10px;
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .com-address-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .com-address-name {
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .email-address-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .website-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .website-name {
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .com-hotline {
+        margin-top: 10px;
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .com-hotline-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .com-hotline-name {
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .com-fax-title {
+        font-size: 10px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .com-fax-name {
+        font-size: 9px;
+        font-family: serif;
+    }
+
+    .software-woner-title {
+        font-size: 9px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .printed-by-title {
+        font-size: 9px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .printed-on-title {
+        font-size: 9px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .printed-page-title {
+        font-size: 9px;
+        font-family: serif;
+        font-weight: bold;
+    }
+
+    .software-woner-name {
+        font-size: 8.5px;
+        font-family: serif;
+    }
+
+    .printed-by-name {
+        font-size: 8.5px;
+        font-family: serif;
+    }
+
+    .printed-on-date {
+        font-size: 8.5px;
+        font-family: serif;
+    }
+
+    .printed-page-no {
+        font-size: 8.5px;
+        font-family: serif;
+    }
+
+    .mul-items-othrs {
+        text-align: center;
+        font-size: 10px;
+    }
+
+    .mul-items-names {
+        text-align: left;
+        font-size: 10px;
+    }
+
+    .receipt-name {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 10rem;
+        height: 25px;
+        border: 1px solid #c5c1c1;
+        border-radius: 20px;
+        margin-top: 1rem;
+        margin-bottom: 0.5rem;
+        font-size: 15px;
+        font-weight: bolder;
+    }
+
+    .invoice_id {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .barcodeImg {
+        position: absolute;
+        top: 5rem;
+        right: 2rem;
+        display: flex;
+        margin-top: 4px;
+        margin-left: 21px;
+    }
+
+    .rec-type {
+        display: flex;
+        margin-top: -15px;
+    }
+
+    /* .rec-align {
+        font-size: 9px;
+        margin-top: 2px;
+    } */
+
+    .receipt-logo {
+        position: relative;
+        display: flex;
+        justify-content: left;
+        align-items: center;
+        text-align: left;
+        width: 5%;
+        border-radius: 50%;
+    }
+
+    .receipt-img {
+        position: absolute;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        top: -8px;
+        left: -6px;
+    }
+
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .com-receipt-logo {
+        position: absolute;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        top: 0rem;
+        left: 3rem;
+    }
+
+    .paid-due-status {
+        width: 56%;
+        display: flex;
+        align-items: stretch;
+        text-align: center;
+        flex-wrap: nowrap;
+        flex-direction: column;
+        justify-content: center;
+        background: #9b99998a;
+        font-weight: bolder;
+        border-bottom: 3px solid #8d8a8a;
+        border-right: 3px solid #8d8a8a;
+    }
+
+    .status-DP {
+        text-align: center;
+        font-size: 11px;
+        display: flex;
+        justify-content: center;
+        border-style: hidden !important;
+    }
+
+    .sub-title1 {
+        margin-top: -9px;
+        width: 100%;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        text-align: center;
+    }
+
+    .sub-title2 {
+        margin-top: -7px;
+    }
+
+    .sub-title3 {
+        margin-top: -3px;
+    }
+</style>
+<!--========== CONTENTS start==========-->
+{% block body %}
+<!-- loader start -->
+<div class="loader"></div>
+<!-- loader end -->
+<main>
+    <section style="margin-top: 1.5rem;">
+        <div class="container-fluid">
+            <div id="outprint">
+                <section>
+                    <table class="table"
+                        style="width: 100%; margin-bottom: 0.2rem!important; margin-top: 0.2rem!important;">
+                        <tr>
+                            <div class="receipt-logo">
+                                <!-- <img class="com-receipt-logo" src="" alt="logo"> -->
+                            </div>
+                        </tr>
+                        <tr>
+                            <center>
+                                <label class="com-name">
+                                    {{ org_name }}
+                                </label>
+                            </center>
+                            <center class="sub-title1">
+                                <small>
+                                    <span class="com-address">
+                                        <span class="com-address-title">Address: </span>
+                                        <span class="com-address-name">{{ org_address }}</span>
+                                    </span>
+                                </small>
+                            </center>
+                            <center class="sub-title2">
+                                <small>
+                                    <span class="email-address-title">Email: </span>
+                                    <span class="com-address email-address-name">{{ org_email }}</span>
+                                    <span class="website-title">Website: </span>
+                                    <span class="website-name">{{ org_website }}</span>
+                                </small>
+                            </center>
+                            <center class="sub-title3">
+                                <small>
+                                    <span class="com-hotline">
+                                        <span class="com-hotline-title">Hotline: </span>
+                                        <span class="com-hotline-name">{{ org_hotline }}</span>
+                                        <span class="com-fax-title">Fax: </span>
+                                        <span class="com-fax-name">{{ org_fax }}</span>
+                                    </span>
+                                </small>
+                            </center>
+                            <center class="sub-title3" style="margin-top: 0px;">
+                                <small>
+                                    <span class="from_to_date">
+                                        <span class="from_date-title" style="font-size: 0.75rem; font-weight: bolder;"></span>
+                                        to
+                                        <span class="to_date-title" style="font-size: 0.75rem; font-weight: bolder;"></span>
+                                    </span>
+                                </small>
+                            </center>
+                            <center class="sub-title3" style="margin-top: 0px;">
+                                <small>
+                                    <span class="com-branch">
+                                        <span class="com-branch-title"
+                                            style="font-size: 0.75rem; font-weight: bolder;">{{ branch_name }}</span>
+                                    </span>
+                                </small>
+                            </center>
+                            <center class="sub-title3" style="margin-top: 0.1rem;">
+                                <small>
+                                    <span class="com-hotline">
+                                        <span class="com-hotline-title" style="font-size: 0.98rem;">
+                                            <span id="bdrTitle">Details Report</span>
+                                        </span>
+                                    </span>
+                                </small>
+                            </center>
+                        </tr>
+                    </table>
+                </section>
+            </div>
+        </div>
+    </section>
+    <!--  -->
+    <!--  -->
+    <hr>
+    <section style="margin-bottom: 10rem;">
+        <div class="row row_item_setup">
+            <div class="col-sm-12">
+                <div class="card main-card">
+                    <div class="card-body card-body_item_setup">
+                        <section>
+                            <div class="card" style="border: 0px;">
+                                <div class="card-body" style="padding: 0.2rem 0.2rem;">
+                                    <div class="col-xl-12">
+                                        <div class="table-body">
+                                            <table id="detailsTB" class="table" style="width: 100%;">
+                                                <thead class="text-center table-header" style="background: var(--tb-card, #fff); color: black;"><tr></tr></thead>
+                                                <tbody class="table-body-row">
+                                                    <tr><td style="text-align:center;">Loading…</td></tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+<section style="position: absolute; right: 1rem; text-align: center; top: 0; font-size: 1rem; width: 10%;">
+    <div class="clear-fix py-3"></div>
+    <div class="d-flex w-100 justify-content-end">
+        <button class="btn btn-primary bg-gradient border rounded-0 btn-sm me-1 printPOBtn" type="button"
+            onclick="printReceipt()" id="receipt_print">
+            <i class='bx bxs-printer'></i>
+            Print
+        </button>
+    </div>
+</section>
+<script>
+    // ---------------------------------------------------------------------------------------------
+    // Billing Summary "View details" reports. ?type=...&org_id&branch_id&start_from&end_from
+    // Every figure comes from the existing group-details APIs; this page only lists and totals rows.
+    // ---------------------------------------------------------------------------------------------
+    var MODE_NAMES = { '1': 'Cash', '2': 'Cheque', '3': 'Debit Card', '4': 'Credit Card', '5': 'Bkash', '6': 'Nagad', '7': 'Upay', '8': 'UCash', '9': 'Bank Deposit' };
+    var MODE_TYPES = { cheque: '2', debit_card: '3', credit_card: '4', bank_deposit: '9', bkash: '5', nagad: '6', upay: '7', ucash: '8' };
+    var BANK_MODES = ['2', '3', '4', '9'], MOBILE_MODES = ['5', '6', '7', '8'];
+
+    function esc(v) {
+        if (v === null || v === undefined) return '';
+        return String(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+    }
+    function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+    function money(v) { return num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function dmy(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? m[3] + '-' + m[2] + '-' + m[1] : (s || ''); }
+    function td(v, align) { return '<td style="text-align:' + (align || 'center') + ';">' + v + '</td>'; }
+
+    function setHead(cols) {
+        $('#detailsTB thead tr').html(cols.map(function (c) { return '<th style="text-align:center; vertical-align: middle;">' + c + '</th>'; }).join(''));
+    }
+    function setRows(rows, cols, totals) {
+        var $tb = $('#detailsTB tbody').empty();
+        if (!rows.length) {
+            $tb.html('<tr><td colspan="' + cols + '" style="text-align:center;">No data available for the selected criteria</td></tr>');
+            return;
+        }
+        $tb.html(rows.join(''));
+        if (totals) {
+            $tb.append('<tr><td style="text-align:right; font-size: 0.75rem; font-weight: bold;" colspan="' + totals.span + '">Total:</td>' +
+                totals.vals.map(function (v) { return '<td style="text-align:right; font-size: 0.75rem; font-weight: bold;">' + money(v) + '</td>'; }).join('') +
+                (totals.after ? '<td colspan="' + totals.after + '"></td>' : '') + '</tr>');
+        }
+    }
+    function failed(cols) {
+        $('#detailsTB tbody').html('<tr><td colspan="' + cols + '" style="text-align:center;">Failed to load data. Please try again.</td></tr>');
+    }
+    function post(url, p) {
+        return $.ajax({
+            url: url, type: 'POST', dataType: 'json',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}', 'X-Requested-With': 'XMLHttpRequest' },
+            data: { start_from: p.start_from, end_from: p.end_from, org_id: p.org_id, branch_id: p.branch_id }
+        });
+    }
+
+    // ---------- report builders ----------
+    function otherExpense(p) {
+        var cols = ['SL', 'Exps Id', 'Exps Date', 'Exps Type', 'Exps Reason', 'Pay Mode', 'Exps Amt.'];
+        setHead(cols);
+        return post('/get_other_expence_data/', p).done(function (res) {
+            var data = res.data || [], tot = 0;
+            var rows = data.map(function (o, i) {
+                tot += num(o.other_exps_amt);
+                var pm = esc(o.pay_mode_name || 'Cash');
+                if (o.bank_name && o.bank_name !== '-') { pm += '<div style="font-size:0.7rem;color:#64748b;">' + esc(o.bank_name) + '</div>'; }
+                return '<tr>' + td(i + 1) + td(esc(o.other_exps_id)) + td(dmy(o.other_exps_date)) + td(esc(o.exps_type || '-'), 'left') + td(esc(o.other_exps_reason), 'left') + td(pm) + td(money(o.other_exps_amt), 'right') + '</tr>';
+            });
+            setRows(rows, cols.length, { span: 6, vals: [res.total_other_expense != null ? res.total_other_expense : tot] });
+        }).fail(function () { failed(cols.length); });
+    }
+
+    function carryingCost(p) {
+        var cols = ['SL', 'Pay Id', 'Created', 'Bill Date', 'Carrier Name', 'Mobile', 'Descriptions', 'Pay Amt.'];
+        setHead(cols);
+        return post('/get_carring_cost_data/', p).done(function (res) {
+            var data = res.data || [], tot = 0;
+            var rows = data.map(function (c, i) {
+                tot += num(c.c_cost_amt);
+                return '<tr>' + td(i + 1) + td(esc(c.c_cost_id)) + td(dmy(c.c_cost_date)) + td(dmy(c.pay_inv_date)) +
+                    td(esc(c.driver_name), 'left') + td(esc(c.driver_phone)) + td(esc(c.descriptions), 'left') + td(money(c.c_cost_amt), 'right') + '</tr>';
+            });
+            setRows(rows, cols.length, { span: 7, vals: [res.tot_c_cost_amt != null ? res.tot_c_cost_amt : tot] });
+        }).fail(function () { failed(cols.length); });
+    }
+
+    // invoices paid (or refunded) by one pay mode
+    function modeCollection(p, mode) {
+        var cols = ['SL', 'Pay Date', 'Invoice No', 'Invoice Date', 'Customer Name', 'Mobile', 'Bank / Account', 'Collected', 'Refund', 'Net'];
+        setHead(cols);
+        return post('/get_group_coll_supplier_data/', p).done(function (res) {
+            var data = res.combined_data || [];
+            var tc = 0, tr = 0, i = 0, rows = [];
+            data.forEach(function (it) {
+                var c = num((it.mode_coll_amt || {})[mode]), r = num((it.mode_ref_amt || {})[mode]);
+                if (!c && !r) return;
+                tc += c; tr += r;
+                var banks = [];
+                (it.coll_pay_modes || []).forEach(function (m, k) {
+                    var b = (it.coll_bank_name_dts || [])[k];
+                    if (String(m) === mode && b && String(b).trim() && String(b) !== 'None' && banks.indexOf(b) < 0) banks.push(b);
+                });
+                rows.push('<tr>' + td(++i) + td(dmy(it.pay_date)) + td(esc(it.inv_no || it.inv_id)) + td(dmy(it.invoice_date)) +
+                    td(esc(it.customer_name), 'left') + td(esc(it.mobile_number)) + td(banks.length ? esc(banks.join(', ')) : '-', 'left') +
+                    td(money(c), 'right') + td(money(r), 'right') + td(money(c - r), 'right') + '</tr>');
+            });
+            setRows(rows, cols.length, { span: 7, vals: [tc, tr, tc - tr] });
+        }).fail(function () { failed(cols.length); });
+    }
+
+    // without invoice collection received in bank or mobile bank modes
+    function withoutInvoice(p, modes) {
+        var cols = ['SL', 'WO Coll Id', 'Coll Date', 'Name', 'Mobile', 'Pay Mode', 'Bank / Account', 'Descriptions', 'Coll. Amt.'];
+        setHead(cols);
+        return post('/get_without_invoice_coll_data/', p).done(function (res) {
+            var data = (res.data || []).filter(function (w) { return modes.indexOf(String(w.collection_mode)) > -1; });
+            var tot = 0;
+            var rows = data.map(function (w, i) {
+                tot += num(w.collection_amt);
+                return '<tr>' + td(i + 1) + td(esc(w.wo_coll_id)) + td(dmy(w.coll_date)) + td(esc(w.full_name), 'left') + td(esc(w.mobile_number)) +
+                    td(esc(MODE_NAMES[w.collection_mode] || w.collection_mode)) + td(esc(w.bank_name), 'left') + td(esc(w.descriptions), 'left') + td(money(w.collection_amt), 'right') + '</tr>';
+            });
+            setRows(rows, cols.length, { span: 8, vals: [tot] });
+        }).fail(function () { failed(cols.length); });
+    }
+
+    var REPORTS = {
+        other_expense: { title: 'Other Expense Details Report', run: otherExpense },
+        carrying_cost: { title: 'Carrying / Lifting Cost Details Report', run: carryingCost },
+        woinv_bank:    { title: 'Without Invoice Collection (Bank) Report', run: function (p) { return withoutInvoice(p, BANK_MODES); } },
+        woinv_mobile:  { title: 'Without Invoice Collection (Mobile Bank) Report', run: function (p) { return withoutInvoice(p, MOBILE_MODES); } },
+    };
+    Object.keys(MODE_TYPES).forEach(function (k) {
+        var m = MODE_TYPES[k];
+        REPORTS[k] = { title: MODE_NAMES[m] + ' Collection Details Report', run: function (p) { return modeCollection(p, m); } };
+    });
+
+    $(document).ready(function () {
+        var q = new URLSearchParams(window.location.search);
+        var p = { org_id: q.get('org_id'), branch_id: q.get('branch_id'), start_from: q.get('start_from'), end_from: q.get('end_from') };
+        var rep = REPORTS[q.get('type')];
+
+        $('.from_date-title').text(dmy(p.start_from));
+        $('.to_date-title').text(dmy(p.end_from));
+
+        if (!rep) { $('#bdrTitle').text('Details Report'); $('#detailsTB tbody').html('<tr><td style="text-align:center;">Unknown report type.</td></tr>'); return; }
+        $('#bdrTitle').text(rep.title);
+        document.title = rep.title;
+
+        if (!(p.org_id && p.branch_id && p.start_from && p.end_from)) {
+            $('#detailsTB tbody').html('<tr><td style="text-align:center;">Invalid URL parameters. Please provide valid criteria.</td></tr>');
+            return;
+        }
+        startLoader();
+        $.when(rep.run(p)).always(endLoader);
+    });
+
+    // loader
+    function startLoader() { var l = document.querySelector(".loader"); if (l) l.classList.remove("loader-hidden"); }
+    function endLoader() { var l = document.querySelector(".loader"); if (l) setTimeout(function () { l.classList.add("loader-hidden"); }, 500); }
+
+    // print (same as the sales details report)
+    function printReceipt() {
+        const footerText = 'TBOX, Contact: +8801309-994317,';
+        const formattedDateTime = new Date().toLocaleString();
+        const footerContent =
+            `<div class="footer">
+                <span class="software-woner-title">Software By: </span>
+                <span class="software-woner-name">${footerText}</span>
+                <span class="printed-by-title">- Printed By: </span>
+                <span class="printed-by-name"></span>
+                <span class="printed-on-title">- Printed on: </span>
+                <span class="printed-on-date">${formattedDateTime}</span>
+                <span class="printed-page-title">- Page </span>
+                <span class="printed-page-no">1</span>
+            </div>`;
+        var printContents = document.querySelector('main').innerHTML + footerContent;
+        var originalContents = document.body.innerHTML;
+        document.body.innerHTML = printContents;
+        window.print();
+        document.body.innerHTML = originalContents;
+    }
+</script>
+{% endblock %}
+{% include 'report_print/assets.html' %}

@@ -1,0 +1,1044 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+{% block extra_link %}
+<style>
+  :root{
+    --lm-primary:var(--tbc-27d6bf, #27d6bf);
+    --lm-primary-dark:var(--tbc-32a394, #32a394);
+    --lm-success:#0ea472;
+    --lm-info:var(--tbc-1cad99, #1cad99);
+    --lm-danger:#e11d48;
+    --lm-bg:var(--tbc-f5fbfa, #f5fbfa);
+    --lm-card:#ffffff;
+    --lm-border:var(--tbc-e7f2f0, #e7f2f0);
+    --lm-text:#1f2333;
+    --lm-muted:#8b8fa3;
+    --lm-radius:16px;
+    --lm-radius-sm:10px;
+    --lm-shadow:0 8px 24px -12px rgba(31,35,51,.14);
+    --lm-shadow-lg:0 20px 45px -18px rgba(31,35,51,.28);
+  }
+  .lm-wrap{
+    background:var(--lm-bg);
+    border-radius:20px;
+    padding:24px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--lm-text);
+  }
+  .lm-header{
+    display:flex; justify-content:space-between; align-items:center;
+    background:linear-gradient(135deg,var(--lm-primary) 0%,var(--tbc-23d6be, #23d6be) 100%);
+    border-radius:var(--lm-radius);
+    padding:22px 28px;
+    color:#fff;
+    box-shadow:var(--lm-shadow-lg);
+    margin-bottom:22px;
+    flex-wrap:wrap; gap:14px;
+  }
+  .lm-header h4{ margin:0; font-weight:700; letter-spacing:.2px; }
+  .lm-header p{ margin:2px 0 0; opacity:.85; font-size:.85rem; }
+  .lm-btn{
+    border:none; border-radius:999px; padding:9px 18px; font-weight:600; font-size:.85rem;
+    display:inline-flex; align-items:center; gap:6px; cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+  }
+  .lm-btn:active{ transform:scale(.97); }
+  .lm-btn-light{ background:rgba(255,255,255,.16); color:#fff; }
+  .lm-btn-light:hover{ background:rgba(255,255,255,.28); color:#fff; }
+  .lm-btn-solid{ background:var(--tb-card, #fff); color:var(--lm-primary-dark); }
+  .lm-btn-solid:hover{ box-shadow:0 6px 16px -6px rgba(0,0,0,.35); }
+  .lm-btn-success{ background:linear-gradient(135deg,#10b981,#059669); color:#fff; }
+  .lm-btn-success:hover{ box-shadow:0 10px 22px -10px rgba(5,150,105,.6); }
+
+  .lm-card{
+    background:var(--lm-card); border-radius:var(--lm-radius);
+    border:1px solid var(--lm-border); box-shadow:var(--lm-shadow);
+    padding:20px; margin-bottom:20px;
+  }
+  .lm-label{ font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:var(--lm-muted); font-weight:700; margin-bottom:6px; display:block; }
+  .lm-input, .lm-select{
+    border-radius:var(--lm-radius-sm)!important; border:1.5px solid var(--lm-border)!important;
+    padding:9px 12px!important; font-size:.9rem!important; transition:border-color .15s, box-shadow .15s;
+  }
+  .lm-input:focus, .lm-select:focus{
+    border-color:var(--lm-primary)!important; box-shadow:0 0 0 3px rgba(var(--tbc-rgb-27d6bf, 39, 214, 191), .14)!important; outline:none;
+  }
+  .lm-filter-btn{
+    background:var(--lm-text); color:#fff; border:none; border-radius:var(--lm-radius-sm);
+    font-weight:600; font-size:.85rem; padding:9px 14px; width:100%;
+    transition:opacity .15s;
+  }
+  .lm-filter-btn:hover{ opacity:.85; }
+
+  .lm-table-wrap{ overflow:hidden; }
+  table.lm-table{ width:100%; border-collapse:separate; border-spacing:0; }
+  table.lm-table thead th{
+    background:#fbfefe; color:var(--lm-muted); font-size:.72rem; text-transform:uppercase;
+    letter-spacing:.05em; font-weight:700; border-bottom:1.5px solid var(--lm-border);
+    padding:12px 14px; white-space:nowrap;
+  }
+  table.lm-table tbody td{
+    padding:13px 14px; font-size:.87rem; border-bottom:1px solid var(--tbc-f0f7f6, #f0f7f6); vertical-align:middle;
+  }
+  table.lm-table tbody tr{ transition:background .12s; }
+  table.lm-table tbody tr:hover{ background:#fbfefe; }
+
+  .lm-pill{
+    display:inline-flex; align-items:center; gap:5px; padding:4px 11px; border-radius:999px;
+    font-size:.72rem; font-weight:700; letter-spacing:.02em;
+  }
+  .lm-pill-primary{ background:var(--tbc-f2fbfa, #f2fbfa); color:var(--lm-primary-dark); }
+  .lm-pill-success{ background:#e4f9f0; color:#047857; }
+  .lm-pill-info{ background:var(--tbc-eaf9f7, #eaf9f7); color:var(--tbc-178d7d, #178d7d); }
+  .lm-pill-secondary{ background:#f0f1f5; color:#5b5f73; }
+  .lm-pill-warning{ background:#fef6e7; color:#b45309; }
+  .lm-pill-danger{ background:#fdeaef; color:#be123c; }
+
+  .lm-org-tag{ font-size:.72rem; color:var(--lm-muted); }
+  .lm-org-tag b{ color:var(--lm-text); }
+
+  .lm-action-btn{
+    border:1.5px solid var(--lm-border); background:var(--tb-card, #fff); border-radius:var(--lm-radius-sm);
+    padding:5px 11px; font-size:.78rem; font-weight:600; margin-left:5px; transition:.15s;
+  }
+  .lm-action-btn.edit{ color:var(--lm-primary-dark); }
+  .lm-action-btn.edit:hover{ background:var(--lm-primary); color:#fff; border-color:var(--lm-primary); }
+  .lm-action-btn.del{ color:var(--lm-danger); }
+  .lm-action-btn.del:hover{ background:var(--lm-danger); color:#fff; border-color:var(--lm-danger); }
+
+  /* Modal premium look */
+  .lm-modal .modal-content{ border:none; border-radius:20px; overflow:hidden; box-shadow:var(--lm-shadow-lg); }
+  .lm-modal .modal-header{
+    background:linear-gradient(135deg,var(--lm-primary),var(--tbc-23d6be, #23d6be)); color:#fff; border:none; padding:18px 24px;
+  }
+  .lm-modal .modal-header .btn-close{ filter:invert(1) brightness(2); opacity:.85; }
+  .lm-modal .modal-body{ padding:22px 24px; background:#fdfefe; }
+  .lm-modal .modal-footer{ border:none; padding:16px 24px; background:#fdfefe; }
+  .lm-field{ margin-bottom:14px; }
+  .lm-field label{ font-size:.8rem; font-weight:600; color:var(--lm-text); margin-bottom:5px; }
+  .lm-hint{ font-size:.76rem; color:var(--lm-muted); }
+  /* ---- employee search dropdown (clear, card-style) ---- */
+  .lm-dropdown{
+    z-index:1060; margin-top:6px; border-radius:12px; overflow:hidden auto;
+    background:#fff; border:1.5px solid #0f9b8e;
+    box-shadow:0 14px 34px rgba(15,60,55,.22), 0 2px 6px rgba(15,60,55,.10);
+  }
+  .lm-dd-head{ position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; align-items:center;
+    padding:7px 12px; background:#e9f7f5; color:#0b6b62; font-size:.72rem; font-weight:700;
+    border-bottom:1px solid #cdebe7; letter-spacing:.2px; }
+  .lm-dd-head kbd{ background:#fff; color:#0b6b62; border:1px solid #cdebe7; box-shadow:none; font-size:.65rem; padding:1px 5px; }
+  .lm-dropdown .list-group-item{
+    display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+    font-size:.88rem; border:none; border-bottom:1px solid #eef2f1; border-left:3px solid transparent;
+    padding:10px 12px; cursor:pointer; background:#fff; color:#1f2d2b; transition:background .12s, border-color .12s;
+  }
+  .lm-dropdown .list-group-item:last-child{ border-bottom:none; }
+  .lm-dropdown .list-group-item:hover,
+  .lm-dropdown .list-group-item.active{ background:#e6f6f3; border-left-color:#0f9b8e; color:#1f2d2b; z-index:auto; }
+  .lm-dd-av{ flex:0 0 36px; width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#14b8a6,#0f766e); color:#fff; font-weight:700; font-size:.82rem; }
+  .lm-dd-main{ flex:1; min-width:0; }
+  .lm-dd-name{ font-weight:700; color:#12312d; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lm-dd-name mark{ background:#fde68a; color:inherit; padding:0 1px; border-radius:3px; }
+  .lm-dd-code{ display:inline-block; margin-left:6px; padding:1px 7px; border-radius:20px; background:#eef2ff; color:#3730a3;
+    font-size:.7rem; font-weight:700; vertical-align:1px; }
+  .lm-dropdown-sub{ margin-top:2px; font-size:.75rem; color:#5b6b69; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lm-dropdown-sub i{ font-style:normal; margin-right:3px; }
+  .lm-dd-pick{ flex:0 0 auto; font-size:.7rem; font-weight:700; color:#0f9b8e; opacity:0; }
+  .lm-dropdown .list-group-item:hover .lm-dd-pick, .lm-dropdown .list-group-item.active .lm-dd-pick{ opacity:1; }
+  .lm-dd-empty{ padding:16px 12px; text-align:center; color:#6b7b79; font-size:.84rem; }
+  .lm-dd-empty i{ display:block; font-style:normal; font-size:1.3rem; margin-bottom:4px; }
+  .lm-emp-picked{ border-color:#0f9b8e !important; background:#f2fbf9 !important; font-weight:600; }
+
+  .lm-empty{ text-align:center; padding:46px 10px; color:var(--lm-muted); }
+  .lm-alert-danger{ border-radius:var(--lm-radius-sm); border:none; background:#fdeaef; color:#be123c; font-size:.85rem; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="lm-wrap">
+
+  <div class="lm-header">
+    <div>
+      <h4>Loan Management</h4>
+      <p>Employee loan disbursement, repayment এবং salary deduction — সব একসাথে</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{% url 'loan:loan_report' %}" class="lm-btn lm-btn-light">
+        📊 Employee Wise Report
+      </a>
+      <button type="button" class="lm-btn lm-btn-solid" id="btnOpenDisbursement">
+        ＋ Loan Disbursement
+      </button>
+      <button type="button" class="lm-btn lm-btn-success" id="btnOpenRepayment">
+        ＋ Loan Repayment
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================== Filters ===================== -->
+  <div class="lm-card">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="lm-label">Organization</label>
+        <select id="filterOrg" class="form-select lm-select">
+          <option value="">-- সব Organization --</option>
+          {% for org in organizations %}
+            <option value="{{ org.org_id }}">{{ org.org_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="lm-label">Branch</label>
+        <select id="filterBranch" class="form-select lm-select" disabled>
+          <option value="">-- আগে Organization নির্বাচন করুন --</option>
+        </select>
+      </div>
+      <div class="col-md-3 position-relative">
+        <label class="lm-label">Employee</label>
+        <input type="text" id="filterEmployeeText" class="form-control lm-input" placeholder="Employee নাম / code লিখুন..." autocomplete="off">
+        <input type="hidden" id="filterEmployeeId">
+        <div id="filterEmployeeDropdown" class="list-group position-absolute w-100 lm-dropdown" style="display:none; max-height:300px; overflow-y:auto;"></div>
+      </div>
+      <div class="col-md-2">
+        <label class="lm-label">Loan Type</label>
+        <select id="filterLoanType" class="form-select lm-select">
+          <option value="">-- সব --</option>
+          {% for value, label in loan_types %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="lm-label">From Date</label>
+        <input type="date" id="filterDateFrom" class="form-control lm-input">
+      </div>
+      <div class="col-md-2">
+        <label class="lm-label">To Date</label>
+        <input type="date" id="filterDateTo" class="form-control lm-input">
+      </div>
+      <div class="col-md-1">
+        <button type="button" class="lm-filter-btn" id="btnApplyFilter">Filter</button>
+      </div>
+      <div class="col-12">
+        <label class="lm-label">Reference / Remarks</label>
+        <input type="text" id="filterSearch" class="form-control lm-input" placeholder="Reference বা Remarks দিয়ে খুঁজুন...">
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== Table ===================== -->
+  <div class="lm-card lm-table-wrap p-0">
+    <table class="lm-table mb-0">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Organization / Branch</th>
+          <th>Employee</th>
+          <th>Type</th>
+          <th>Amount</th>
+          <th>Date</th>
+          <th>Payment</th>
+          <th>Reference</th>
+          <th>Outstanding</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="loanTableBody">
+        <tr><td colspan="11" class="lm-empty">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL: Loan Disbursement (Add / Edit)
+     ============================================================ -->
+<div class="modal fade lm-modal" id="disbursementModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="disbursementForm" novalidate>
+        {% csrf_token %}
+        <input type="hidden" id="disb_pk" value="">
+        <div class="modal-header">
+          <h5 class="modal-title">💰 Loan Disbursement</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="disbursementErrors" class="alert lm-alert-danger d-none"></div>
+
+          <div class="row g-3 mb-1">{% include 'cash_point_service/cash_point_field_modal.html' with cp_id='disb_cash_point_ref' %}</div>
+
+          <div class="row g-3">
+            <div class="col-md-6 lm-field">
+              <label>Organization <span class="text-danger">*</span></label>
+              <select name="org_id" id="disb_org_id" class="form-select lm-select" required>
+                <option value="">-- নির্বাচন করুন --</option>
+                {% for org in organizations %}
+                  <option value="{{ org.org_id }}">{{ org.org_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6 lm-field">
+              <label>Branch <span class="text-danger">*</span></label>
+              <select name="branch_id" id="disb_branch_id" class="form-select lm-select" required disabled>
+                <option value="">-- আগে Organization নির্বাচন করুন --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="lm-field position-relative">
+            <label>Employee <span class="text-danger">*</span></label>
+            <input type="text" id="disb_employee_text" class="form-control lm-input" placeholder="Employee খুঁজুন..." autocomplete="off" required>
+            <input type="hidden" name="employee" id="disb_employee_id">
+            <div id="disb_employee_dropdown" class="list-group position-absolute w-100 lm-dropdown" style="display:none; max-height:300px; overflow-y:auto;"></div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6 lm-field">
+              <label>Amount <span class="text-danger">*</span></label>
+              <input type="number" step="0.01" min="0.01" name="amount" id="disb_amount" class="form-control lm-input" required>
+            </div>
+            <div class="col-md-6 lm-field">
+              <label>Transaction Date <span class="text-danger">*</span></label>
+              <input type="date" name="transaction_date" id="disb_date" class="form-control lm-input" required>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6 lm-field">
+              <label>Payment Method <span class="text-danger">*</span></label>
+              <select name="payment_method" id="disb_payment_method" class="form-select lm-select" required>
+                <option value="">--------</option>
+                {% for value, label in payment_methods %}
+                  <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6 lm-field">
+              <label>Reference No</label>
+              <input type="text" name="reference_no" id="disb_reference_no" class="form-control lm-input">
+            </div>
+          </div>
+
+          <div class="row g-3" id="disb_pay_account_box" style="display:none">
+            <div class="col-12 lm-field">
+              <label id="disb_pay_account_lbl">Bank Account <span class="text-danger">*</span></label>
+              <select name="pay_account" id="disb_pay_account" class="form-select lm-select"></select>
+            </div>
+          </div>
+
+          <div class="lm-field cdc-box" id="disb_cdc_box" style="display:none;background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:10px 12px">
+            <label style="font-weight:600">আগের তারিখের Edit — হিসাব কোথায় যাবে?</label>
+            <div class="form-check"><input class="form-check-input" type="radio" name="cdc_mode" id="disb_cdc_fix" value="fix" checked>
+              <label class="form-check-label" for="disb_cdc_fix">ভুল entry ঠিক করছি — হিসাব আগের তারিখেই ঠিক হবে (আজকের cash এ লাগবে না)</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="cdc_mode" id="disb_cdc_today" value="today">
+              <label class="form-check-label" for="disb_cdc_today">আজকে টাকা লেনদেন হচ্ছে — আজকের report এ "Previous Day Salary / Loan Correction" হবে</label></div>
+          </div>
+
+          <div class="lm-field">
+            <label>Remarks</label>
+            <textarea name="remarks" id="disb_remarks" class="form-control lm-input" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="lm-btn lm-btn-light" style="color:var(--lm-text);background:#eee" data-bs-dismiss="modal">Close</button>
+          <button type="submit" class="lm-btn lm-btn-success">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL: Loan Repayment (Add / Edit)  — SALARY_DEDUCTION টাইপ
+     এই ফর্মে কখনো দেখানো হয় না; সেটা salary মডিউল থেকে auto তৈরি হয়।
+     ============================================================ -->
+<div class="modal fade lm-modal" id="repaymentModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="repaymentForm" novalidate>
+        {% csrf_token %}
+        <input type="hidden" id="repay_pk" value="">
+        <div class="modal-header">
+          <h5 class="modal-title">💳 Loan Repayment</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="repaymentErrors" class="alert lm-alert-danger d-none"></div>
+
+          <div class="row g-3 mb-1">{% include 'cash_point_service/cash_point_field_modal.html' with cp_id='repay_cash_point_ref' %}</div>
+
+          <div class="row g-3">
+            <div class="col-md-6 lm-field">
+              <label>Organization <span class="text-danger">*</span></label>
+              <select name="org_id" id="repay_org_id" class="form-select lm-select" required>
+                <option value="">-- নির্বাচন করুন --</option>
+                {% for org in organizations %}
+                  <option value="{{ org.org_id }}">{{ org.org_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6 lm-field">
+              <label>Branch <span class="text-danger">*</span></label>
+              <select name="branch_id" id="repay_branch_id" class="form-select lm-select" required disabled>
+                <option value="">-- আগে Organization নির্বাচন করুন --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="lm-field position-relative">
+            <label>Employee <span class="text-danger">*</span></label>
+            <input type="text" id="repay_employee_text" class="form-control lm-input" placeholder="Employee খুঁজুন..." autocomplete="off" required>
+            <input type="hidden" name="employee" id="repay_employee_id">
+            <div id="repay_employee_dropdown" class="list-group position-absolute w-100 lm-dropdown" style="display:none; max-height:300px; overflow-y:auto;"></div>
+          </div>
+
+          <div class="lm-field">
+            <label>Loan (Disbursement) <span class="text-danger">*</span></label>
+            <select name="loan_ref" id="repay_loan_ref" class="form-select lm-select" required>
+              <option value="">-- আগে Employee নির্বাচন করুন --</option>
+            </select>
+            <small class="lm-hint" id="repay_outstanding_hint"></small>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6 lm-field">
+              <label>Amount <span class="text-danger">*</span></label>
+              <input type="number" step="0.01" min="0.01" name="amount" id="repay_amount" class="form-control lm-input" required>
+            </div>
+            <div class="col-md-6 lm-field">
+              <label>Transaction Date <span class="text-danger">*</span></label>
+              <input type="date" name="transaction_date" id="repay_date" class="form-control lm-input" required>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6 lm-field">
+              <label>Payment Method <span class="text-danger">*</span></label>
+              <select name="payment_method" id="repay_payment_method" class="form-select lm-select" required>
+                <option value="">--------</option>
+                {% for value, label in payment_methods %}
+                  <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6 lm-field">
+              <label>Reference No</label>
+              <input type="text" name="reference_no" id="repay_reference_no" class="form-control lm-input">
+            </div>
+          </div>
+
+          <div class="row g-3" id="repay_pay_account_box" style="display:none">
+            <div class="col-12 lm-field">
+              <label id="repay_pay_account_lbl">Bank Account <span class="text-danger">*</span></label>
+              <select name="pay_account" id="repay_pay_account" class="form-select lm-select"></select>
+            </div>
+          </div>
+
+          <div class="lm-field cdc-box" id="repay_cdc_box" style="display:none;background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:10px 12px">
+            <label style="font-weight:600">আগের তারিখের Edit — হিসাব কোথায় যাবে?</label>
+            <div class="form-check"><input class="form-check-input" type="radio" name="cdc_mode" id="repay_cdc_fix" value="fix" checked>
+              <label class="form-check-label" for="repay_cdc_fix">ভুল entry ঠিক করছি — হিসাব আগের তারিখেই ঠিক হবে (আজকের cash এ লাগবে না)</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="cdc_mode" id="repay_cdc_today" value="today">
+              <label class="form-check-label" for="repay_cdc_today">আজকে টাকা লেনদেন হচ্ছে — আজকের report এ "Previous Day Salary / Loan Correction" হবে</label></div>
+          </div>
+
+          <div class="lm-field">
+            <label>Remarks</label>
+            <textarea name="remarks" id="repay_remarks" class="form-control lm-input" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="lm-btn lm-btn-light" style="color:var(--lm-text);background:#eee" data-bs-dismiss="modal">Close</button>
+          <button type="submit" class="lm-btn lm-btn-success">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// Common config
+// ============================================================
+const LOAN_TYPE_DISBURSEMENT = 1;
+const LOAN_TYPE_REPAYMENT = 2;
+const LOAN_TYPE_SALARY_DEDUCTION = 3;
+
+const URLS = {
+  data: "{% url 'loan:loan_data_list' %}",
+  detail: (pk) => `{% url 'loan:loan_detail' 0 %}`.replace('0', pk),
+  employeeSearch: "{% url 'loan:employee_search' %}",
+  openLoans: (empId) => `{% url 'loan:employee_open_loans' 0 %}`.replace('0', empId),
+  branchesByOrg: (orgId) => `{% url 'loan:branches_by_org' 0 %}`.replace('0', orgId),
+  disbCreate: "{% url 'loan:loan_disbursement_create' %}",
+  repayCreate: "{% url 'loan:loan_repayment_create' %}",
+  update: (pk) => `{% url 'loan:loan_update' 0 %}`.replace('0', pk),
+  del: (pk) => `{% url 'loan:loan_delete' 0 %}`.replace('0', pk),
+};
+
+function getCookie(name) {
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop().split(';').shift();
+  return null;
+}
+const CSRF_TOKEN = getCookie('csrftoken') ||
+  document.querySelector('#disbursementForm [name=csrfmiddlewaretoken]').value;
+
+function apiFetch(url, options = {}) {
+  options.headers = Object.assign({
+    'X-CSRFToken': CSRF_TOKEN,
+    'X-Requested-With': 'XMLHttpRequest',
+  }, options.headers || {});
+  return fetch(url, options).then(async (res) => {
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  });
+}
+
+function fmtMoney(v) {
+  if (v === null || v === undefined || v === '') return '-';
+  return parseFloat(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function showErrors(boxEl, errors) {
+  boxEl.classList.remove('d-none');
+  if (typeof errors === 'string') {
+    boxEl.innerHTML = errors;
+    return;
+  }
+  let html = '<ul class="mb-0 ps-3">';
+  for (const field in errors) {
+    errors[field].forEach(e => { html += `<li><strong>${field}:</strong> ${e.message || e}</li>`; });
+  }
+  html += '</ul>';
+  boxEl.innerHTML = html;
+}
+
+function clearErrors(boxEl) {
+  boxEl.classList.add('d-none');
+  boxEl.innerHTML = '';
+}
+
+// ============================================================
+// Generic org -> branch cascading dropdown
+// ============================================================
+function setupOrgBranchCascade(orgSelect, branchSelect, onReady) {
+  orgSelect.addEventListener('change', () => {
+    const orgId = orgSelect.value;
+    branchSelect.innerHTML = '<option value="">-- আগে Organization নির্বাচন করুন --</option>';
+    branchSelect.disabled = true;
+    if (!orgId) return;
+    branchSelect.innerHTML = '<option value="">Loading...</option>';
+    apiFetch(URLS.branchesByOrg(orgId)).then(({ data }) => {
+      const branches = (data && data.data) || [];
+      if (!branches.length) {
+        branchSelect.innerHTML = '<option value="">-- এই Organization এর কোনো Branch নেই --</option>';
+        branchSelect.disabled = true;
+        return;
+      }
+      branchSelect.innerHTML = '<option value="">-- নির্বাচন করুন --</option>' +
+        branches.map(b => `<option value="${b.id}">${b.text}</option>`).join('');
+      branchSelect.disabled = false;
+      if (onReady) onReady(branches);
+    });
+  });
+}
+
+function setOrgBranch(orgSelect, branchSelect, orgId, branchId) {
+  if (!orgId) return;
+  orgSelect.value = orgId;
+  branchSelect.innerHTML = '<option value="">Loading...</option>';
+  branchSelect.disabled = true;
+  apiFetch(URLS.branchesByOrg(orgId)).then(({ data }) => {
+    const branches = (data && data.data) || [];
+    branchSelect.innerHTML = '<option value="">-- নির্বাচন করুন --</option>' +
+      branches.map(b => `<option value="${b.id}" ${String(b.id) === String(branchId) ? 'selected' : ''}>${b.text}</option>`).join('');
+    branchSelect.disabled = false;
+  });
+}
+
+// ============================================================
+// Generic employee typeahead picker
+// ============================================================
+function setupEmployeePicker(textInput, hiddenInput, dropdown, onSelect) {
+  let timer = null, items = [], active = -1;
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const hi = (txt, q) => {
+    const t = esc(txt); if (!q) return t;
+    const qq = esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return t.replace(new RegExp('(' + qq + ')', 'ig'), '<mark>$1</mark>');
+  };
+  const initials = (n) => (n.trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2) || '?').toUpperCase();
+  const hide = () => { dropdown.style.display = 'none'; active = -1; };
+  const setActive = (i) => {
+    items = dropdown.querySelectorAll('button[data-id]');
+    if (!items.length) return;
+    active = (i + items.length) % items.length;
+    items.forEach((el, k) => el.classList.toggle('active', k === active));
+    items[active].scrollIntoView({ block: 'nearest' });
+  };
+  const show = (html) => { dropdown.innerHTML = html; dropdown.style.display = 'block'; active = -1; };
+
+  textInput.addEventListener('input', () => {
+    hiddenInput.value = '';
+    textInput.classList.remove('lm-emp-picked');
+    const q = textInput.value.trim();
+    clearTimeout(timer);
+    if (!q) { hide(); return; }
+    show('<div class="lm-dd-empty"><i>⏳</i>খুঁজছি...</div>');
+    timer = setTimeout(() => {
+      apiFetch(`${URLS.employeeSearch}?q=${encodeURIComponent(q)}`).then(({ data }) => {
+        const results = (data && data.results) || [];
+        if (!results.length) {
+          show(`<div class="lm-dd-empty"><i>🔍</i>"${esc(q)}" নামে / code এ কোনো employee পাওয়া যায়নি</div>`);
+          return;
+        }
+        const head = `<div class="lm-dd-head"><span>👥 ${results.length} জন employee পাওয়া গেছে</span>
+                      <span><kbd>↑</kbd><kbd>↓</kbd> বাছাই · <kbd>Enter</kbd> সিলেক্ট</span></div>`;
+        show(head + results.map(r => {
+          const m = String(r.text || '').match(/^(.*?)\s*\[([^\]]+)\]\s*$/);
+          const name = m ? m[1] : (r.text || ''), code = m ? m[2] : '';
+          const sub = [r.org_name ? `<i>🏢</i>${esc(r.org_name)}` : '',
+                       r.branch_name ? `<i>📍</i>${esc(r.branch_name)}` : ''].filter(Boolean).join(' &nbsp;·&nbsp; ');
+          return `<button type="button" class="list-group-item list-group-item-action" data-id="${esc(r.id)}" data-text="${esc(r.text)}"
+                    data-org="${esc(r.org_id || '')}" data-branch="${esc(r.branch_id || '')}">
+                    <span class="lm-dd-av">${esc(initials(name))}</span>
+                    <span class="lm-dd-main">
+                      <div class="lm-dd-name">${hi(name, q)}${code ? `<span class="lm-dd-code">ID ${hi(code, q)}</span>` : ''}</div>
+                      ${sub ? `<div class="lm-dropdown-sub">${sub}</div>` : ''}
+                    </span>
+                    <span class="lm-dd-pick">সিলেক্ট ✓</span>
+                  </button>`;
+        }).join(''));
+        if (results.length === 1) setActive(0);
+      });
+    }, 250);
+  });
+
+  textInput.addEventListener('keydown', (e) => {
+    if (dropdown.style.display === 'none') return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+    else if (e.key === 'Enter') {
+      const list = dropdown.querySelectorAll('button[data-id]');
+      if (list.length) { e.preventDefault(); (list[active] || list[0]).click(); }
+    } else if (e.key === 'Escape') { hide(); }
+  });
+
+  dropdown.addEventListener('mousemove', (e) => {
+    const btn = e.target.closest('button[data-id]');
+    if (!btn) return;
+    const list = Array.from(dropdown.querySelectorAll('button[data-id]'));
+    const i = list.indexOf(btn); if (i !== active) setActive(i);
+  });
+
+  dropdown.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-id]');
+    if (!btn) return;
+    hiddenInput.value = btn.dataset.id;
+    textInput.value = btn.dataset.text;
+    textInput.classList.add('lm-emp-picked');
+    textInput.classList.remove('is-invalid');
+    hide();
+    if (onSelect) onSelect(btn.dataset.id, btn.dataset.text, btn.dataset.org, btn.dataset.branch);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!dropdown.contains(e.target) && e.target !== textInput) hide();
+  });
+}
+
+// ============================================================
+// Filters (Org -> Branch -> Employee)
+// ============================================================
+const filterOrg = document.getElementById('filterOrg');
+const filterBranch = document.getElementById('filterBranch');
+setupOrgBranchCascade(filterOrg, filterBranch);
+
+setupEmployeePicker(
+  document.getElementById('filterEmployeeText'),
+  document.getElementById('filterEmployeeId'),
+  document.getElementById('filterEmployeeDropdown'),
+  (empId, text, orgId, branchId) => {
+    if (orgId) setOrgBranch(filterOrg, filterBranch, orgId, branchId);
+  }
+);
+document.getElementById('btnApplyFilter').addEventListener('click', loadTable);
+document.getElementById('filterSearch').addEventListener('keyup', (e) => {
+  if (e.key === 'Enter') loadTable();
+});
+
+// ============================================================
+// From Date / To Date — ডিফল্টে আজকের তারিখ auto-select থাকে
+// ============================================================
+const filterDateFrom = document.getElementById('filterDateFrom');
+const filterDateTo = document.getElementById('filterDateTo');
+
+function todayStr() {
+  const d = new Date();
+  const tz = d.getTimezoneOffset() * 60000;
+  return new Date(d - tz).toISOString().slice(0, 10);
+}
+
+filterDateFrom.value = todayStr();
+filterDateTo.value = todayStr();
+
+// ============================================================
+// Table load / render
+// ============================================================
+function loadTable() {
+  const params = new URLSearchParams();
+  const empId = document.getElementById('filterEmployeeId').value;
+  const orgId = filterOrg.value;
+  const branchId = filterBranch.value;
+  const loanType = document.getElementById('filterLoanType').value;
+  const q = document.getElementById('filterSearch').value;
+  const dateFrom = filterDateFrom.value;
+  const dateTo = filterDateTo.value;
+  if (empId) params.set('employee_id', empId);
+  if (orgId) params.set('org_id', orgId);
+  if (branchId) params.set('branch_id', branchId);
+  if (loanType) params.set('loan_type', loanType);
+  if (dateFrom) params.set('date_from', dateFrom);
+  if (dateTo) params.set('date_to', dateTo);
+  if (q) params.set('q', q);
+
+  const tbody = document.getElementById('loanTableBody');
+  tbody.innerHTML = '<tr><td colspan="11" class="lm-empty">Loading...</td></tr>';
+
+  apiFetch(`${URLS.data}?${params.toString()}`).then(({ data }) => {
+    const rows = (data && data.data) || [];
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="11" class="lm-empty">কোনো data পাওয়া যায়নি।</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(renderRow).join('');
+  });
+}
+
+function badgeForType(row) {
+  const map = {
+    [LOAN_TYPE_DISBURSEMENT]: 'lm-pill-primary',
+    [LOAN_TYPE_REPAYMENT]: 'lm-pill-success',
+    [LOAN_TYPE_SALARY_DEDUCTION]: 'lm-pill-info',
+  };
+  return `<span class="lm-pill ${map[row.loan_type] || 'lm-pill-secondary'}">${row.loan_type_display}</span>`;
+}
+
+function renderRow(row) {
+  const outstanding = row.outstanding_balance !== null
+    ? `${fmtMoney(row.outstanding_balance)}${row.is_fully_repaid ? ' <span class="lm-pill lm-pill-success">Paid</span>' : ''}`
+    : '-';
+
+  let actions = '';
+  if (row.can_edit) {
+    actions += `<button class="lm-action-btn edit btnEdit" data-id="${row.id}" data-type="${row.loan_type}">Edit</button>`;
+  }
+  if (row.can_delete) {
+    actions += `<button class="lm-action-btn del btnDelete" data-id="${row.id}">Delete</button>`;
+  }
+  if (!row.can_edit && !row.can_delete) {
+    actions = '<span class="text-muted small">—</span>';
+  }
+
+  return `
+    <tr>
+      <td>#${row.id}</td>
+      <td><span class="lm-org-tag"><b>${row.org_name || '-'}</b><br>${row.branch_name || '-'}</span></td>
+      <td>${row.employee_name}</td>
+      <td>${badgeForType(row)}</td>
+      <td>${fmtMoney(row.amount)}</td>
+      <td>${row.transaction_date}</td>
+      <td>${row.payment_method_display || '-'}</td>
+      <td>${row.reference_no || '-'}</td>
+      <td>${outstanding}</td>
+      <td>${row.is_active ? '<span class="lm-pill lm-pill-success">Active</span>' : '<span class="lm-pill lm-pill-secondary">Inactive</span>'}</td>
+      <td class="text-end">${actions}</td>
+    </tr>`;
+}
+
+// ============================================================
+// Disbursement modal logic
+// ============================================================
+const disbursementModalEl = document.getElementById('disbursementModal');
+const disbursementModal = new bootstrap.Modal(disbursementModalEl);
+const disbursementForm = document.getElementById('disbursementForm');
+const disbursementErrors = document.getElementById('disbursementErrors');
+const disbOrgSelect = document.getElementById('disb_org_id');
+const disbBranchSelect = document.getElementById('disb_branch_id');
+
+setupOrgBranchCascade(disbOrgSelect, disbBranchSelect);
+
+setupEmployeePicker(
+  document.getElementById('disb_employee_text'),
+  document.getElementById('disb_employee_id'),
+  document.getElementById('disb_employee_dropdown'),
+  (empId, text, orgId, branchId) => {
+    if (orgId) setOrgBranch(disbOrgSelect, disbBranchSelect, orgId, branchId);
+  }
+);
+
+function resetDisbursementForm() {
+  disbursementForm.reset();
+  document.getElementById('disb_pk').value = '';
+  document.getElementById('disb_employee_id').value = '';
+  document.getElementById('disb_employee_text').classList.remove('lm-emp-picked');
+  disbBranchSelect.innerHTML = '<option value="">-- আগে Organization নির্বাচন করুন --</option>';
+  disbBranchSelect.disabled = true;
+  clearErrors(disbursementErrors);
+  payAcc('disb', '');
+}
+
+document.getElementById('btnOpenDisbursement').addEventListener('click', () => {
+  resetDisbursementForm();
+  showCdc('disb', null);
+  document.querySelector('#disbursementModal .modal-title').textContent = '💰 Loan Disbursement (নতুন)';
+  disbursementModal.show();
+});
+
+// Earlier day's entry being edited: ask whether it is a wrong entry put right (default) or money changing hands today
+function showCdc(px, dateStr) {
+  const box = document.getElementById(px + '_cdc_box');
+  if (!box) return;
+  const t = new Date();
+  const today = new Date(t - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  document.getElementById(px + '_cdc_fix').checked = true;
+  box.style.display = (dateStr && String(dateStr).slice(0, 10) < today) ? '' : 'none';
+}
+
+disbursementForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (payAccMissing('disb')) return;
+  clearErrors(disbursementErrors);
+  const pk = document.getElementById('disb_pk').value;
+  const formData = new FormData(disbursementForm);
+  const url = pk ? URLS.update(pk) : URLS.disbCreate;
+
+  apiFetch(url, { method: 'POST', body: formData }).then(({ ok, data }) => {
+    if (ok && data.success) {
+      disbursementModal.hide();
+      loadTable();
+    } else {
+      showErrors(disbursementErrors, data.errors || data.message || 'একটি সমস্যা হয়েছে।');
+    }
+  });
+});
+
+// ============================================================
+// Repayment modal logic
+// ============================================================
+const repaymentModalEl = document.getElementById('repaymentModal');
+const repaymentModal = new bootstrap.Modal(repaymentModalEl);
+const repaymentForm = document.getElementById('repaymentForm');
+const repaymentErrors = document.getElementById('repaymentErrors');
+const repayLoanRefSelect = document.getElementById('repay_loan_ref');
+const repayOutstandingHint = document.getElementById('repay_outstanding_hint');
+const repayOrgSelect = document.getElementById('repay_org_id');
+const repayBranchSelect = document.getElementById('repay_branch_id');
+
+setupOrgBranchCascade(repayOrgSelect, repayBranchSelect);
+
+function loadOpenLoansForEmployee(empId, selectedLoanId) {
+  repayLoanRefSelect.innerHTML = '<option value="">Loading...</option>';
+  apiFetch(URLS.openLoans(empId)).then(({ data }) => {
+    const loans = (data && data.data) || [];
+    if (!loans.length) {
+      repayLoanRefSelect.innerHTML = '<option value="">-- এই Employee এর কোনো বাকি Loan নেই --</option>';
+      return;
+    }
+    repayLoanRefSelect.innerHTML = '<option value="">-- নির্বাচন করুন --</option>' +
+      loans.map(l => `<option value="${l.id}" data-outstanding="${l.outstanding_balance}" ${String(l.id) === String(selectedLoanId) ? 'selected' : ''}>${l.label}</option>`).join('');
+    updateOutstandingHint();
+  });
+}
+
+function updateOutstandingHint() {
+  const opt = repayLoanRefSelect.selectedOptions[0];
+  if (opt && opt.dataset.outstanding) {
+    repayOutstandingHint.textContent = `বাকি আছে: ${fmtMoney(opt.dataset.outstanding)}`;
+  } else {
+    repayOutstandingHint.textContent = '';
+  }
+}
+repayLoanRefSelect.addEventListener('change', updateOutstandingHint);
+
+setupEmployeePicker(
+  document.getElementById('repay_employee_text'),
+  document.getElementById('repay_employee_id'),
+  document.getElementById('repay_employee_dropdown'),
+  (empId, text, orgId, branchId) => {
+    if (orgId) setOrgBranch(repayOrgSelect, repayBranchSelect, orgId, branchId);
+    loadOpenLoansForEmployee(empId);
+  }
+);
+
+function resetRepaymentForm() {
+  repaymentForm.reset();
+  document.getElementById('repay_pk').value = '';
+  document.getElementById('repay_employee_id').value = '';
+  document.getElementById('repay_employee_text').classList.remove('lm-emp-picked');
+  repayLoanRefSelect.innerHTML = '<option value="">-- আগে Employee নির্বাচন করুন --</option>';
+  repayOutstandingHint.textContent = '';
+  repayBranchSelect.innerHTML = '<option value="">-- আগে Organization নির্বাচন করুন --</option>';
+  repayBranchSelect.disabled = true;
+  clearErrors(repaymentErrors);
+  payAcc('repay', '');
+}
+
+document.getElementById('btnOpenRepayment').addEventListener('click', () => {
+  resetRepaymentForm();
+  showCdc('repay', null);
+  document.querySelector('#repaymentModal .modal-title').textContent = '💳 Loan Repayment (নতুন)';
+  repaymentModal.show();
+});
+
+repaymentForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (payAccMissing('repay')) return;
+  clearErrors(repaymentErrors);
+  const pk = document.getElementById('repay_pk').value;
+  const formData = new FormData(repaymentForm);
+  const url = pk ? URLS.update(pk) : URLS.repayCreate;
+
+  apiFetch(url, { method: 'POST', body: formData }).then(({ ok, data }) => {
+    if (ok && data.success) {
+      repaymentModal.hide();
+      loadTable();
+    } else {
+      showErrors(repaymentErrors, data.errors || data.message || 'একটি সমস্যা হয়েছে।');
+    }
+  });
+});
+
+// ============================================================
+// Edit / Delete (event delegation on table body)
+// ============================================================
+document.getElementById('loanTableBody').addEventListener('click', (e) => {
+  const editBtn = e.target.closest('.btnEdit');
+  const delBtn = e.target.closest('.btnDelete');
+
+  if (editBtn) {
+    const pk = editBtn.dataset.id;
+    const type = parseInt(editBtn.dataset.type, 10);
+    apiFetch(URLS.detail(pk)).then(({ data }) => {
+      if (!data.success) return;
+      const row = data.data;
+      if (type === LOAN_TYPE_DISBURSEMENT) {
+        resetDisbursementForm();
+        document.querySelector('#disbursementModal .modal-title').textContent = `💰 Loan Disbursement (Edit #${pk})`;
+        document.getElementById('disb_pk').value = pk;
+        document.getElementById('disb_employee_id').value = row.employee_id;
+        document.getElementById('disb_employee_text').value = row.employee_name;
+        document.getElementById('disb_amount').value = row.amount;
+        document.getElementById('disb_date').value = row.transaction_date;
+        showCdc('disb', row.transaction_date);
+        document.getElementById('disb_payment_method').value = row.payment_method || '';
+        payAcc('disb', row.pay_account || '');
+        document.getElementById('disb_reference_no').value = row.reference_no;
+        document.getElementById('disb_remarks').value = row.remarks;
+        if (row.org_id) setOrgBranch(disbOrgSelect, disbBranchSelect, row.org_id, row.branch_id);
+        disbursementModal.show();
+      } else if (type === LOAN_TYPE_REPAYMENT) {
+        resetRepaymentForm();
+        document.querySelector('#repaymentModal .modal-title').textContent = `💳 Loan Repayment (Edit #${pk})`;
+        document.getElementById('repay_pk').value = pk;
+        document.getElementById('repay_employee_id').value = row.employee_id;
+        document.getElementById('repay_employee_text').value = row.employee_name;
+        document.getElementById('repay_amount').value = row.amount;
+        document.getElementById('repay_date').value = row.transaction_date;
+        showCdc('repay', row.transaction_date);
+        document.getElementById('repay_payment_method').value = row.payment_method || '';
+        payAcc('repay', row.pay_account || '');
+        document.getElementById('repay_reference_no').value = row.reference_no;
+        document.getElementById('repay_remarks').value = row.remarks;
+        if (row.org_id) setOrgBranch(repayOrgSelect, repayBranchSelect, row.org_id, row.branch_id);
+        loadOpenLoansForEmployee(row.employee_id, row.loan_ref_id);
+        repaymentModal.show();
+      }
+    });
+  }
+
+  if (delBtn) {
+    const pk = delBtn.dataset.id;
+    if (!confirm('আপনি কি নিশ্চিত এই Transaction টি Delete করতে চান?')) return;
+    apiFetch(URLS.del(pk), { method: 'POST' }).then(({ ok, data }) => {
+      if (ok && data.success) {
+        loadTable();
+      } else {
+        alert(data.message || 'Delete করা যায়নি।');
+      }
+    });
+  }
+});
+
+// ============================================================
+// Bank / Mobile Banking account of the payment method (Banks Setup > Banks / Mobile Banking)
+// Cheque / Card / Bank Deposit -> bank accounts, Bkash / Nagad / Upay / UCash -> mobile banking accounts
+// ============================================================
+var payAccCache = {};
+function payAccEsc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+function payAcc(px, want) {
+  const modeSel = document.getElementById(px + '_payment_method'), box = document.getElementById(px + '_pay_account_box'),
+        sel = document.getElementById(px + '_pay_account'), lbl = document.getElementById(px + '_pay_account_lbl');
+  if (!modeSel || !sel) return;
+  if (want !== undefined) sel.dataset.want = want;
+  const mode = modeSel.value;
+  const fill = (r) => {
+    const accs = (r && r.accounts) || [];
+    if (!accs.length) { box.style.display = 'none'; sel.innerHTML = ''; return; }
+    const keep = sel.dataset.want || sel.value;
+    lbl.innerHTML = (r.kind === 'mobile' ? 'Mobile Banking Account' : 'Bank Account') + ' <span class="text-danger">*</span>';
+    sel.innerHTML = (accs.length > 1 ? '<option value="">' + (r.kind === 'mobile' ? '-- Account নির্বাচন করুন --' : '-- Bank নির্বাচন করুন --') + '</option>' : '') +
+      accs.map(a => '<option value="' + a.id + '">' + payAccEsc(a.label) + '</option>').join('');
+    if (keep && sel.querySelector('option[value="' + keep + '"]')) sel.value = keep;
+    sel.dataset.want = '';
+    box.style.display = '';
+  };
+  if (!mode || mode === '1') { fill(null); return; }
+  const org = (document.getElementById(px + '_org_id') || {}).value || '', br = (document.getElementById(px + '_branch_id') || {}).value || '';
+  const key = mode + '|' + org + '|' + br;
+  if (payAccCache[key]) { fill(payAccCache[key]); return; }
+  fetch('/get_pay_accounts/?org_id=' + encodeURIComponent(org) + '&branch_id=' + encodeURIComponent(br) + '&pay_mode=' + encodeURIComponent(mode), { credentials: 'same-origin' })
+    .then(x => x.json())
+    .then(r => { payAccCache[key] = r; if (modeSel.value === mode) fill(r); })
+    .catch(() => fill(null));
+}
+function payAccMissing(px) {
+  const box = document.getElementById(px + '_pay_account_box'), sel = document.getElementById(px + '_pay_account');
+  if (box && box.style.display !== 'none' && sel && !sel.value) {
+    const errBox = px === 'disb' ? disbursementErrors : repaymentErrors;
+    showErrors(errBox, 'Payment Method এর জন্য ' + document.getElementById(px + '_pay_account_lbl').textContent.replace('*', '').trim() + ' নির্বাচন করুন।');
+    sel.focus();
+    return true;
+  }
+  return false;
+}
+['disb', 'repay'].forEach(px => {
+  ['_payment_method', '_org_id', '_branch_id'].forEach(id => {
+    const el = document.getElementById(px + id);
+    if (el) el.addEventListener('change', () => payAcc(px));
+  });
+});
+
+// initial load: the logged in user's Organization / Branch selected (they can still pick All or another one)
+(function () {
+  const myOrg = "{{ request.user.org_id|default_if_none:'' }}", myBranch = "{{ request.user.branch_id|default_if_none:'' }}";
+  if (!myOrg || !filterOrg.querySelector(`option[value="${myOrg}"]`)) { loadTable(); return; }
+  filterOrg.value = myOrg;
+  filterBranch.innerHTML = '<option value="">Loading...</option>';
+  filterBranch.disabled = true;
+  apiFetch(URLS.branchesByOrg(myOrg)).then(({ data }) => {
+    const branches = (data && data.data) || [];
+    filterBranch.innerHTML = '<option value="">-- নির্বাচন করুন --</option>' +
+      branches.map(b => `<option value="${b.id}" ${String(b.id) === myBranch ? 'selected' : ''}>${b.text}</option>`).join('');
+    filterBranch.disabled = false;
+    loadTable();
+  }).catch(() => loadTable());
+})();
+</script>
+{% endblock %}

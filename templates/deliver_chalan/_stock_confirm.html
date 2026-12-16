@@ -1,0 +1,84 @@
+{# Allow Negative Stock Chalan off: before a chalan is saved, the items without stock are shown in a confirmation   #}
+{# modal; after Confirm the rest of the items are saved (the server leaves the short ones out / pending).            #}
+<style>
+    .scm-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); z-index: 20000; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+    .scm-box { background: #fff; border-radius: 14px; width: 100%; max-width: 560px; box-shadow: 0 20px 50px rgba(0,0,0,.3); overflow: hidden; font-size: 0.9rem; }
+    .scm-head { background: linear-gradient(120deg, #b91c1c, #ef4444); color: #fff; padding: 0.8rem 1.1rem; display: flex; align-items: center; gap: 0.6rem; }
+    .scm-head h5 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #fff !important; }
+    .scm-head i { font-size: 1.5rem; }
+    .scm-body { padding: 0.9rem 1.1rem; max-height: 60vh; overflow-y: auto; }
+    .scm-msg { background: #fff7ed; border: 1px solid #fed7aa; border-left: 4px solid #f97316; color: #7c2d12; border-radius: 8px; padding: 0.55rem 0.8rem; margin-bottom: 0.7rem; }
+    .scm-msg.scm-stop { background: #fef2f2; border-color: #fecaca; border-left-color: #dc2626; color: #7f1d1d; }
+    .scm-list { list-style: none; margin: 0; padding: 0; }
+    .scm-list li { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.45rem 0.2rem; border-bottom: 1px dashed #e5e7eb; color: #1f2937; }
+    .scm-list li:last-child { border-bottom: 0; }
+    .scm-list .scm-n { flex: 0 0 auto; background: #fee2e2; color: #b91c1c; border-radius: 999px; min-width: 22px; height: 22px; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+    .scm-foot { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.7rem 1.1rem; border-top: 1px solid #eef0f4; background: #fafbfc; }
+    .scm-btn { border: 0; border-radius: 8px; padding: 0.4rem 1rem; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+    .scm-cancel { background: #e5e7eb; color: #374151; }
+    .scm-ok { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+</style>
+<script>
+(function () {
+    function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+    function showModal(res, onOk, onCancel) {
+        var none = !(res.ok_count > 0);
+        var items = (res.short || []).map(function (s, i) { return '<li><span class="scm-n">' + (i + 1) + '</span><span>' + esc(s) + '</span></li>'; }).join('');
+        var msg = none
+            ? 'এই item গুলোর store এ stock নেই। Chalan করার মতো আর কোনো item নেই, তাই chalan বের করা যাবে না।'
+            : 'নিচের item গুলোর store এ stock নেই, তাই এগুলোর chalan হবে না (pending থাকবে)। Confirm করলে বাকি item গুলোর chalan বের হবে।';
+        var $o = $('<div class="scm-overlay" role="dialog" aria-modal="true">' +
+            '<div class="scm-box">' +
+            '<div class="scm-head"><i class="bx bx-error"></i><h5>Stock Not Available</h5></div>' +
+            '<div class="scm-body"><div class="scm-msg' + (none ? ' scm-stop' : '') + '">' + msg + '</div><ul class="scm-list">' + items + '</ul></div>' +
+            '<div class="scm-foot">' +
+            '<button type="button" class="scm-btn scm-cancel">' + (none ? 'Close' : 'Cancel') + '</button>' +
+            (none ? '' : '<button type="button" class="scm-btn scm-ok">Confirm &amp; Save</button>') +
+            '</div></div></div>');
+        function close() { $o.remove(); $(document).off('keydown.scm'); }
+        $o.on('click', '.scm-cancel', function () { close(); onCancel(); });
+        $o.on('click', '.scm-ok', function () { close(); onOk(); });
+        $(document).on('keydown.scm', function (e) { if (e.key === 'Escape') { close(); onCancel(); } });
+        $('body').append($o);
+        $o.find(none ? '.scm-cancel' : '.scm-ok').trigger('focus');
+    }
+
+    // $.ajax for a chalan save: first asks the server (stock_check=1, nothing is saved) which items have no stock;
+    // none -> saves at once; some -> confirmation modal, Confirm saves the rest. settings.stockCancel runs on Cancel.
+    window.chalanStockAjax = function (settings) {
+        var check = $.extend({}, settings);
+        var d = settings.data;
+        if (typeof FormData !== 'undefined' && d instanceof FormData) {
+            var fd = new FormData();
+            d.forEach(function (v, k) { fd.append(k, v); });
+            fd.append('stock_check', '1');
+            check.data = fd;
+        } else if (typeof d === 'string') {
+            check.data = d + (d ? '&' : '') + 'stock_check=1';
+        } else if ($.isArray(d)) {
+            check.data = d.concat([{ name: 'stock_check', value: '1' }]);
+        } else {
+            check.data = $.extend({}, d || {}, { stock_check: '1' });
+        }
+        delete check.complete;
+        check.success = function (r) {
+            if (r && r.status === 'stock_check') {
+                if (!r.short || !r.short.length) { $.ajax(settings); return; }
+                showModal(r, function () { $.ajax(settings); }, function () {
+                    if (settings.stockCancel) { settings.stockCancel(); }
+                });
+                return;
+            }
+            // not a stock answer (an error, due block ...): handled like the save's own answer
+            if (settings.success) { settings.success.apply(this, arguments); }
+            if (settings.complete) { settings.complete.apply(this, arguments); }
+        };
+        check.error = function () {
+            if (settings.error) { settings.error.apply(this, arguments); }
+            if (settings.complete) { settings.complete.apply(this, arguments); }
+        };
+        return $.ajax(check);
+    };
+})();
+</script>

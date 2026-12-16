@@ -1,0 +1,215 @@
+{% load static %}
+<!-- ================= TBOX branded loader =================
+     One loader for the whole app. It covers the page while it loads or reloads,
+     and it is what circleloaderstart() / lineloaderstart() now show.
+     The old loaders stay in the pages (so no script breaks) but are hidden here.
+     ======================================================== -->
+<style>
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 700; font-display: swap; src: url('{% static "base_form_style/theme/fonts/plus-jakarta-sans-latin-700-normal.woff2" %}') format('woff2'); }
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 800; font-display: swap; src: url('{% static "base_form_style/theme/fonts/plus-jakarta-sans-latin-800-normal.woff2" %}') format('woff2'); }
+
+    /* ---- old loaders: kept in the page for their scripts, never shown ---- */
+    #circleloader, .circleloader-Body, #line_loader, .lineloader, #ld,
+    .loader-section, .loader-body, .loader, .lp-loader-overlay, .st-loader-overlay {
+        display: none !important;
+    }
+
+    /* ---- full-screen loader ---- */
+    #tbLoader {
+        position: fixed; inset: 0; z-index: 2147483000;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(var(--tbc-rgb-f4f9f8, 244, 249, 248), .82);
+        -webkit-backdrop-filter: blur(12px) saturate(1.1);
+        backdrop-filter: blur(12px) saturate(1.1);
+        opacity: 1; visibility: visible;
+        transition: opacity .35s ease, visibility 0s linear 0s;
+        font-family: 'Plus Jakarta Sans', 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+    #tbLoader.tbl-hide { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s ease, visibility 0s linear .35s; }
+    #tbLoader .tbl-card { display: flex; flex-direction: column; align-items: center; text-align: center; transform: translateY(-2vh); }
+
+    /* logo + rings */
+    #tbLoader .tbl-mark { position: relative; width: 176px; height: 176px; display: grid; place-items: center; }
+    #tbLoader .tbl-mark svg.tbl-rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    #tbLoader .tbl-spin { transform-origin: 88px 88px; animation: tbl-rot 1.6s linear infinite; }
+    #tbLoader .tbl-spin-rev { transform-origin: 88px 88px; animation: tbl-rot 7s linear infinite reverse; }
+    #tbLoader .tbl-tile {
+        position: relative; width: 104px; height: 104px; border-radius: 26px;
+        display: grid; place-items: center;
+        background: linear-gradient(145deg, var(--tbc-17a596, #17a596) 0%, var(--tbc-0f766e, #0f766e) 52%, var(--tbc-0b5a54, #0b5a54) 100%);
+        box-shadow: 0 22px 38px -16px rgba(var(--tbc-rgb-0b5a54, 11, 90, 84), .75), inset 0 1px 0 rgba(255, 255, 255, .25);
+        animation: tbl-breathe 2.4s ease-in-out infinite;
+    }
+    #tbLoader .tbl-tile b {
+        font-weight: 800; font-size: 50px; line-height: 1; letter-spacing: -.04em; color: #fff;
+        display: flex; align-items: flex-end;
+    }
+    #tbLoader .tbl-tile b i { font-style: normal; display: inline-block; width: 11px; height: 11px; margin: 0 0 6px 3px; border-radius: 50%; background: #f0a63a; }
+
+    /* name, pulse line, bar, tagline */
+    #tbLoader .tbl-name { margin-top: 26px; font-size: 32px; font-weight: 800; letter-spacing: -.025em; line-height: 1.1; color: var(--tbc-1d2b28, #1d2b28); }
+    #tbLoader .tbl-name span { color: var(--tbc-5fb3a6, #5fb3a6); }
+    #tbLoader .tbl-pulse { display: block; width: 250px; height: 30px; margin-top: 8px; }
+    #tbLoader .tbl-pulse path { stroke-dasharray: 340; stroke-dashoffset: 340; animation: tbl-draw 1.8s ease-in-out infinite; }
+    #tbLoader .tbl-bar { position: relative; width: 264px; height: 3px; margin-top: 6px; border-radius: 3px; background: var(--tbc-d7ebe6, #d7ebe6); overflow: hidden; }
+    #tbLoader .tbl-bar::before {
+        content: ""; position: absolute; top: 0; bottom: 0; width: 45%; border-radius: 3px;
+        background: linear-gradient(90deg, var(--tbc-0f766e, #0f766e), var(--tbc-14a394, #14a394) 60%, #e8a33d);
+        animation: tbl-slide 1.3s cubic-bezier(.65, .05, .36, 1) infinite;
+    }
+    #tbLoader .tbl-tag { margin-top: 22px; font-size: 13px; font-weight: 700; letter-spacing: .32em; color: var(--tbc-5d6f6b, #5d6f6b); text-transform: uppercase; }
+    #tbLoader .tbl-tag strong { color: var(--tbc-0f766e, #0f766e); font-weight: 800; }
+
+    /* ---- small chip while a list or form fetches data after the page is open ---- */
+    #tbLoaderChip {
+        position: fixed; left: 50%; top: 14px; z-index: 2147482990;
+        display: flex; align-items: center; gap: 10px;
+        padding: 6px 16px 6px 6px; border-radius: 999px;
+        background: rgba(255, 255, 255, .96); border: 1px solid var(--tbc-d5e7e2, #d5e7e2);
+        box-shadow: 0 14px 30px -14px rgba(var(--tbc-rgb-0b5a54, 11, 90, 84), .45);
+        font: 700 13px/1 'Plus Jakarta Sans', 'Poppins', system-ui, sans-serif; color: var(--tbc-0b5a54, #0b5a54);
+        transform: translate(-50%, -8px); opacity: 0; visibility: hidden; pointer-events: none;
+        transition: opacity .2s ease, transform .2s ease, visibility 0s linear .2s;
+    }
+    #tbLoaderChip.tbl-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .2s ease, transform .2s ease; }
+    #tbLoaderChip .tbl-mini { position: relative; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(145deg, var(--tbc-17a596, #17a596), var(--tbc-0b5a54, #0b5a54)); color: #fff; font-weight: 800; font-size: 13px; letter-spacing: -.03em; }
+    #tbLoaderChip .tbl-mini::after { content: ""; position: absolute; inset: -4px; border-radius: 12px; border: 2px solid transparent; border-top-color: #e8a33d; border-right-color: var(--tbc-14a394, #14a394); animation: tbl-rot .9s linear infinite; }
+
+    @keyframes tbl-rot { to { transform: rotate(360deg); } }
+    @keyframes tbl-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+    @keyframes tbl-draw { 0% { stroke-dashoffset: 340; } 55% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -340; } }
+    @keyframes tbl-slide { 0% { left: -45%; } 100% { left: 100%; } }
+
+    @media (max-width: 480px) {
+        #tbLoader .tbl-mark { width: 150px; height: 150px; }
+        #tbLoader .tbl-name { font-size: 26px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #tbLoader *, #tbLoaderChip * { animation-duration: 3s !important; }
+    }
+    @media print { #tbLoader, #tbLoaderChip { display: none !important; } }
+</style>
+
+<div id="tbLoader" role="status" aria-live="polite" aria-label="Loading">
+    <div class="tbl-card">
+        <div class="tbl-mark">
+            <svg class="tbl-rings" viewBox="0 0 176 176" aria-hidden="true">
+                <defs>
+                    <linearGradient id="tblArc" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" style="stop-color: var(--tbc-0f766e, #0f766e)" stop-opacity="0" />
+                        <stop offset="55%" style="stop-color: var(--tbc-14a394, #14a394)" />
+                        <stop offset="100%" stop-color="#e8a33d" />
+                    </linearGradient>
+                </defs>
+                <circle cx="88" cy="88" r="84" fill="none" style="stroke: var(--tbc-cfe6e0, #cfe6e0)" stroke-width="1.5" />
+                <g class="tbl-spin-rev">
+                    <circle cx="88" cy="88" r="70" fill="none" style="stroke: var(--tbc-9fd1c6, #9fd1c6)" stroke-width="1.6" stroke-dasharray="3 6" stroke-linecap="round" />
+                </g>
+                <g class="tbl-spin">
+                    <circle cx="88" cy="88" r="84" fill="none" stroke="url(#tblArc)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="150 378" />
+                </g>
+            </svg>
+            <div class="tbl-tile"><b>Tb<i></i></b></div>
+        </div>
+        <div class="tbl-name"><span>Tbox</span> Billing</div>
+        <svg class="tbl-pulse" viewBox="0 0 250 30" aria-hidden="true">
+            <defs>
+                <linearGradient id="tblLine" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" style="stop-color: var(--tbc-14a394, #14a394)" stop-opacity=".15" />
+                    <stop offset="45%" style="stop-color: var(--tbc-14a394, #14a394)" />
+                    <stop offset="75%" style="stop-color: var(--tbc-0f766e, #0f766e)" />
+                    <stop offset="100%" stop-color="#e8a33d" stop-opacity=".35" />
+                </linearGradient>
+            </defs>
+            <path d="M2 20 H92 L101 20 L108 6 L116 27 L123 13 L130 20 H160 L170 16 L180 18 L192 9 L204 12 L248 12" fill="none" stroke="url(#tblLine)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div class="tbl-bar"></div>
+        <div class="tbl-tag">A <strong>TBOX</strong> Product</div>
+    </div>
+</div>
+<div id="tbLoaderChip" aria-hidden="true"><span class="tbl-mini">Tb</span>Loading…</div>
+
+<script>
+    /* TBOX loader: show while the page loads, reloads or moves to another page.
+       Every path has a time limit, so the loader can never stay stuck on screen. */
+    (function () {
+        var el = document.getElementById('tbLoader');
+        var chip = document.getElementById('tbLoaderChip');
+        if (!el) return;
+        var started = Date.now(), MIN_MS = 150, MAX_MS = 6000;
+        var guard = null, pageReady = false, chipTimer = null, chipGuard = null;
+
+        function hide() { clearTimeout(guard); el.classList.add('tbl-hide'); }
+        function show(limitMs) {
+            el.classList.remove('tbl-hide');
+            clearTimeout(guard);
+            guard = setTimeout(hide, limitMs || MAX_MS);
+        }
+        window.TBLoader = { show: show, hide: hide };
+
+        /* bridge: the old page loaders (<div class="loader"> etc.) are hidden by the CSS above, but the
+           page scripts still toggle their "loader-hidden" class. Follow that class: when it is taken off
+           the page is loading -> show the TBOX loader; when it is put back -> hide it. */
+        document.addEventListener('DOMContentLoaded', function () {
+            if (!window.MutationObserver) return;
+            var olds = document.querySelectorAll('.loader, .lp-loader-overlay, .st-loader-overlay');
+            if (!olds.length) return;
+            var obs = new MutationObserver(function (records) {
+                records.forEach(function (r) {
+                    var was = /(^|\s)loader-hidden(\s|$)/.test(r.oldValue || '');
+                    var now = r.target.classList.contains('loader-hidden');
+                    if (was && !now) show();
+                    else if (!was && now) hide();
+                });
+            });
+            for (var i = 0; i < olds.length; i++) {
+                obs.observe(olds[i], { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+            }
+        });
+
+        guard = setTimeout(hide, MAX_MS);
+
+        /* page ready: keep the loader a moment for the first data calls, at most 2.5 s */
+        function onReady() {
+            var wait = Math.max(0, MIN_MS - (Date.now() - started));
+            setTimeout(function () {
+                var tries = 0;
+                (function check() {
+                    var jq = window.jQuery;
+                    if (jq && jq.active > 0 && tries < 8) { tries++; return setTimeout(check, 150); }
+                    pageReady = true;
+                    hide();
+                })();
+            }, wait);
+        }
+        /* open as soon as the page content is ready; do not wait for every image / external font (window load) */
+        if (document.readyState === 'interactive' || document.readyState === 'complete') onReady();
+        else document.addEventListener('DOMContentLoaded', onReady);
+
+        /* leaving or refreshing the page: show it straight away (hidden again after 8 s,
+           e.g. when the link only downloaded a file) */
+        window.addEventListener('beforeunload', function () { show(8000); });
+        /* coming back with the browser's Back button */
+        window.addEventListener('pageshow', function (e) { if (e.persisted) hide(); });
+
+        /* data calls after the page is open: small chip at the top, only if the call takes > 0.4 s */
+        document.addEventListener('DOMContentLoaded', function () {
+            var jq = window.jQuery;
+            if (!jq || !chip) return;
+            jq(document).on('ajaxStart', function () {
+                if (!pageReady) return;
+                clearTimeout(chipTimer);
+                chipTimer = setTimeout(function () {
+                    chip.classList.add('tbl-on');
+                    clearTimeout(chipGuard);
+                    chipGuard = setTimeout(function () { chip.classList.remove('tbl-on'); }, 20000);
+                }, 400);
+            });
+            jq(document).on('ajaxStop', function () {
+                clearTimeout(chipTimer);
+                chip.classList.remove('tbl-on');
+            });
+        });
+    })();
+</script>
+<!-- ================= TBOX branded loader end ================= -->

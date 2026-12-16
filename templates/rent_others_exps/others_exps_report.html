@@ -1,0 +1,364 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+{% block extra_link %}
+<style>
+  .oxr { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --teal:#0f766e; font-size:13.5px; color:var(--ink); }
+  .oxr .oxr-head { background:linear-gradient(120deg,#0f766e,#115e59 55%,#134e4a); color:#fff; border-radius:16px; padding:16px 20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; box-shadow:0 10px 26px rgba(15,118,110,.22); }
+  .oxr .oxr-title { display:flex; align-items:center; gap:14px; }
+  .oxr .oxr-ico { width:52px; height:52px; border-radius:14px; background:rgba(255,255,255,.16); display:flex; align-items:center; justify-content:center; font-size:1.7rem; }
+  .oxr .oxr-eyebrow { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#99f6e4; font-weight:700; }
+  .oxr .oxr-head h1 { font-size:1.3rem; margin:2px 0 0; font-weight:800; color:#fff; }
+  .oxr .oxr-head .sub { color:rgba(255,255,255,.82); font-size:12.5px; }
+  .oxr .oxr-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .oxr .oxr-btn { border:0; border-radius:10px; padding:8px 14px; font-weight:700; font-size:13px; display:inline-flex; align-items:center; gap:6px; text-decoration:none; cursor:pointer; white-space:nowrap; }
+  .oxr .oxr-btn i { font-size:1.1rem; }
+  .oxr .oxr-btn.light { background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.35); }
+  .oxr .oxr-btn.light:hover { background:rgba(255,255,255,.26); }
+  .oxr .oxr-btn.white { background:#fff; color:#0f766e; }
+
+  .oxr .oxr-card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-top:14px; box-shadow:0 2px 10px rgba(15,23,42,.04); }
+  /* period + filters */
+  .oxr .oxr-period { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .oxr .oxr-period .lbl { font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-right:4px; }
+  .oxr .oxr-period button { border:1px solid var(--line); background:#f8fafc; border-radius:999px; padding:6px 14px; font-size:12.5px; font-weight:700; color:#334155; transition:all .12s; }
+  .oxr .oxr-period button:hover { border-color:#0f766e; color:#0f766e; }
+  .oxr .oxr-period button.on { background:#0f766e; border-color:#0f766e; color:#fff; box-shadow:0 4px 10px rgba(15,118,110,.25); }
+  .oxr .oxr-frow { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); }
+  .oxr .oxr-f { display:flex; flex-direction:column; gap:5px; flex:1 1 150px; min-width:140px; }
+  .oxr .oxr-f label { font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin:0; }
+  .oxr .oxr-f .form-control, .oxr .oxr-f .form-select { border-radius:10px; font-size:13.5px; height:38px; }
+  .oxr .oxr-f.btns { flex:0 0 auto; flex-direction:row; gap:8px; }
+  .oxr .oxr-go { background:linear-gradient(135deg,#0d9488,#0f766e); color:#fff; border:0; border-radius:10px; height:38px; padding:0 18px; font-weight:700; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 10px rgba(13,148,136,.3); }
+  .oxr .oxr-reset { background:#f1f5f9; color:#334155; border:0; border-radius:10px; height:38px; padding:0 14px; font-weight:700; display:inline-flex; align-items:center; gap:4px; text-decoration:none; }
+  .oxr .oxr-showing { margin-top:10px; font-size:12.5px; color:var(--muted); }
+  .oxr .oxr-showing b { color:var(--ink); }
+
+  /* tiles */
+  .oxr .oxr-tiles { display:grid; grid-template-columns:1.2fr 1fr 1.3fr 1fr; gap:12px; margin-top:14px; }
+  .oxr .oxr-tile { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 16px; position:relative; overflow:hidden; }
+  .oxr .oxr-tile .k { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:700; }
+  .oxr .oxr-tile .v { font-size:1.5rem; font-weight:800; margin-top:2px; }
+  .oxr .oxr-tile .s { font-size:12px; color:var(--muted); }
+  .oxr .oxr-tile.hero { background:linear-gradient(135deg,#0f766e,#134e4a); color:#fff; border:0; }
+  .oxr .oxr-tile.hero .k, .oxr .oxr-tile.hero .s { color:rgba(255,255,255,.85); }
+  .oxr .oxr-tile.hero i.bg { position:absolute; right:12px; top:10px; font-size:2.4rem; opacity:.2; }
+  .oxr .stack { display:flex; height:10px; border-radius:99px; overflow:hidden; background:#e2e8f0; margin:10px 0 8px; }
+  .oxr .stack span { display:block; height:100%; }
+  .oxr .c-cash { background:#16a34a; } .oxr .c-mb { background:#db2777; } .oxr .c-bank { background:#2563eb; } .oxr .c-exp { background:#0f766e; } .oxr .c-car { background:#f59e0b; }
+  .oxr .legend { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; }
+  .oxr .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .oxr .legend i { width:9px; height:9px; border-radius:3px; display:inline-block; }
+  .oxr .legend b { font-weight:800; }
+
+  /* tabs */
+  .oxr .oxr-tabs { display:flex; gap:4px; background:#f1f5f9; border-radius:12px; padding:4px; width:max-content; max-width:100%; flex-wrap:wrap; margin-top:16px; }
+  .oxr .oxr-tabs button { border:0; background:transparent; border-radius:9px; padding:7px 16px; font-weight:700; font-size:13px; color:#475569; display:inline-flex; align-items:center; gap:6px; }
+  .oxr .oxr-tabs button .c { background:#e2e8f0; color:#334155; border-radius:999px; padding:0 7px; font-size:11px; }
+  .oxr .oxr-tabs button.on { background:#fff; color:#0f766e; box-shadow:0 2px 6px rgba(15,23,42,.1); }
+  .oxr .oxr-tabs button.on .c { background:#ccfbf1; color:#0f766e; }
+  .oxr .oxr-pane { display:none; }
+  .oxr .oxr-pane.on { display:block; }
+
+  .oxr h4 { font-size:14px; font-weight:800; margin:0 0 10px; display:flex; align-items:center; gap:6px; }
+  .oxr h4 i { color:var(--teal); font-size:1.15rem; }
+  .oxr h4 .hint { font-weight:500; color:var(--muted); font-size:12px; margin-left:auto; }
+  .oxr .oxr-grid2 { display:grid; grid-template-columns:1.15fr 1fr; gap:14px; }
+  .oxr table.oxr-t { width:100%; border-collapse:separate; border-spacing:0; }
+  .oxr table.oxr-t th { background:#f8fafc; color:#475569; font-size:11px; text-transform:uppercase; letter-spacing:.04em; padding:9px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .oxr table.oxr-t td { padding:9px 10px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+  .oxr table.oxr-t tbody tr:hover td { background:#f0fdfa; }
+  .oxr table.oxr-t .num { text-align:right; white-space:nowrap; }
+  .oxr table.oxr-t tr.tot td { background:#f0fdfa; font-weight:800; border-top:2px solid #99f6e4; }
+  .oxr tr.click { cursor:pointer; }
+  .oxr tr.click td:first-child { color:#0f766e; font-weight:700; }
+  .oxr .tag { display:inline-block; border-radius:999px; padding:2px 10px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+  .oxr .tag.cash { background:#dcfce7; color:#166534; } .oxr .tag.mb { background:#fce7f3; color:#9d174d; } .oxr .tag.bank { background:#dbeafe; color:#1e40af; } .oxr .tag.cc { background:#fef3c7; color:#92400e; }
+  .oxr .bar { height:8px; background:#e2e8f0; border-radius:99px; overflow:hidden; min-width:80px; }
+  .oxr .bar span { display:block; height:100%; background:linear-gradient(90deg,#14b8a6,#0f766e); border-radius:99px; }
+  .oxr .muted { color:var(--muted); font-size:12px; }
+  .oxr .empty { text-align:center; color:var(--muted); padding:28px; }
+  .oxr .empty i { font-size:2rem; display:block; margin-bottom:6px; color:#cbd5e1; }
+  .oxr .oxr-search { position:relative; max-width:320px; margin-left:auto; }
+  .oxr .oxr-search i { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:#94a3b8; }
+  .oxr .oxr-search input { padding-left:30px; border-radius:10px; height:36px; font-size:13px; }
+  .oxr .oxr-filtered { display:none; background:#fef3c7; color:#92400e; border-radius:10px; padding:6px 10px; font-size:12.5px; margin-bottom:8px; }
+  .oxr .oxr-filtered a { color:#92400e; font-weight:700; margin-left:8px; cursor:pointer; text-decoration:underline; }
+  .oxr #oxr_types tr.tgh td { background:#f0fdfa; border-top:2px solid #99f6e4; cursor:pointer; font-size:13.5px; }
+  .oxr #oxr_types tr.tgh .tw { display:inline-block; color:#0f766e; transition:transform .15s; }
+  .oxr #oxr_types tr.tgh.closed .tw { transform:rotate(-90deg); }
+  .oxr #oxr_types tr.tgh .tbar { float:right; }
+  .oxr #oxr_types tr.tgs td { background:#f8fafc; font-weight:700; font-style:italic; }
+  .oxr .print-head { display:none; }
+  @media (max-width:1100px) { .oxr .oxr-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } .oxr .oxr-grid2 { grid-template-columns:1fr; } }
+  @media print {
+    body * { visibility:hidden; }
+    #oxr_sheet, #oxr_sheet * { visibility:visible; }
+    #oxr_sheet { position:absolute; left:0; top:0; width:100%; }
+    .oxr .no-print { display:none !important; }
+    .oxr .print-head { display:block; text-align:center; margin-bottom:10px; }
+    .oxr .oxr-pane { display:block !important; margin-bottom:12px; }
+    .oxr .oxr-card, .oxr .oxr-tile { box-shadow:none; border:1px solid #ccc; }
+    .oxr .oxr-tile.hero { background:#fff !important; color:#000 !important; }
+    .oxr .oxr-tile.hero .k, .oxr .oxr-tile.hero .s { color:#333 !important; }
+    .oxr tr { page-break-inside:avoid; }
+    .oxr #oxr_types tr.tgr, .oxr #oxr_types tr.tgs { display:table-row !important; }
+  }
+</style>
+{% endblock %}
+{% block body %}
+<main>
+<section class="container-fluid oxr" style="margin-top:.5rem;margin-bottom:1rem">
+  <div class="oxr-head no-print">
+    <div class="oxr-title">
+      <div class="oxr-ico"><i class="bx bx-bar-chart-alt-2"></i></div>
+      <div>
+        <div class="oxr-eyebrow">Expenses</div>
+        <h1>Others Expense Report</h1>
+        <div class="sub">{{ d_from|date:"d M Y" }}{% if d_from != d_to %} to {{ d_to|date:"d M Y" }}{% endif %} &middot; {% if branch %}{{ branch.branch_name }}{% else %}All branches{% endif %}</div>
+      </div>
+    </div>
+    <div class="oxr-actions">
+      <a class="oxr-btn light" href="{% url 'rent_others_expense_list' %}"><i class="bx bx-list-ul"></i> Expense List</a>
+      <button type="button" class="oxr-btn light" id="oxr_csv"><i class="bx bx-download"></i> Excel (CSV)</button>
+      <button type="button" class="oxr-btn white" onclick="window.print()"><i class="bx bx-printer"></i> Print</button>
+    </div>
+  </div>
+
+  <!-- 1. pick a period, 2. narrow down (changes apply at once) -->
+  <form method="get" class="oxr-card no-print" id="oxr_form">
+    <div class="oxr-period">
+      <span class="lbl">Period</span>
+      <button type="button" data-p="today" class="{% if period == 'today' %}on{% endif %}">Today</button>
+      <button type="button" data-p="yesterday" class="{% if period == 'yesterday' %}on{% endif %}">Yesterday</button>
+      <button type="button" data-p="7" class="{% if period == '7' %}on{% endif %}">Last 7 days</button>
+      <button type="button" data-p="month" class="{% if period == 'month' %}on{% endif %}">This month</button>
+      <button type="button" data-p="lastmonth" class="{% if period == 'lastmonth' %}on{% endif %}">Last month</button>
+      <button type="button" data-p="year" class="{% if period == 'year' %}on{% endif %}">This year</button>
+      <button type="button" data-p="custom" class="{% if not period %}on{% endif %}"><i class="bx bx-calendar-edit"></i> Custom</button>
+    </div>
+    <div class="oxr-frow">
+      <div class="oxr-f" style="flex:0 0 150px"><label>From</label><input type="date" name="from" id="oxr_from" value="{{ d_from|date:'Y-m-d' }}" class="form-control oxr-auto"></div>
+      <div class="oxr-f" style="flex:0 0 150px"><label>To</label><input type="date" name="to" id="oxr_to" value="{{ d_to|date:'Y-m-d' }}" class="form-control oxr-auto"></div>
+      {% if is_super %}
+      <div class="oxr-f"><label>Organization</label>
+        <select name="org_id" class="form-select oxr-auto" onchange="this.form.branch_id.value=''">{% for o in org_list %}<option value="{{ o.org_id }}" {% if o.org_id == org_id %}selected{% endif %}>{{ o.org_name }}</option>{% endfor %}</select></div>
+      {% endif %}
+      <div class="oxr-f"><label>Branch</label>
+        <select name="branch_id" class="form-select oxr-auto"><option value="">All branches</option>{% for b in branches %}<option value="{{ b.branch_id }}" {% if b.branch_id == branch_id %}selected{% endif %}>{{ b.branch_name }}</option>{% endfor %}</select></div>
+      <div class="oxr-f"><label>Show</label>
+        <select name="kind" class="form-select oxr-auto"><option value="all" {% if kind_f == 'all' %}selected{% endif %}>Expense + Carrying</option><option value="expense" {% if kind_f == 'expense' %}selected{% endif %}>Other Expense only</option><option value="carrying" {% if kind_f == 'carrying' %}selected{% endif %}>Carrying Cost only</option></select></div>
+      <div class="oxr-f"><label>Expense Type</label>
+        <select name="type" class="form-select oxr-auto"><option value="">All types</option>{% for t in types %}<option value="{{ t.lookup_id }}" {% if t.lookup_id == type_f %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></div>
+      <div class="oxr-f"><label>Paid by</label>
+        <select name="mode" class="form-select oxr-auto">
+          <option value="">Cash + Bank + Mobile</option>
+          <option value="cash" {% if mode_f == 'cash' %}selected{% endif %}>Cash only</option>
+          <option value="mb" {% if mode_f == 'mb' %}selected{% endif %}>Mobile Banking only</option>
+          <option value="bank" {% if mode_f == 'bank' %}selected{% endif %}>Bank only</option>
+          {% for v, l in pay_modes %}{% if v != '1' %}<option value="{{ v }}" {% if mode_f == v %}selected{% endif %}>{{ l }}</option>{% endif %}{% endfor %}
+        </select></div>
+      <div class="oxr-f btns">
+        <button type="submit" class="oxr-go"><i class="bx bx-refresh"></i> Update</button>
+        <a href="{% url 'others_expense_report' %}" class="oxr-reset" title="Back to this month, my branch"><i class="bx bx-reset"></i> Reset</a>
+      </div>
+    </div>
+    <div class="oxr-showing"><i class="bx bx-info-circle"></i> Showing <b>{% if kind_f == 'expense' %}Other Expense{% elif kind_f == 'carrying' %}Carrying Cost{% else %}Other Expense + Carrying Cost{% endif %}</b>{% if type_name %} of type <b>{{ type_name }}</b>{% endif %}{% if mode_f %}, paid by <b>{% if mode_f == 'cash' %}Cash{% elif mode_f == 'mb' %}Mobile Banking{% elif mode_f == 'bank' %}Bank{% else %}{% for v, l in pay_modes %}{% if v == mode_f %}{{ l }}{% endif %}{% endfor %}{% endif %}</b>{% endif %}, from <b>{{ d_from|date:"d M Y" }}</b> to <b>{{ d_to|date:"d M Y" }}</b> ({{ days }} day{{ days|pluralize }}), <b>{% if branch %}{{ branch.branch_name }}{% else %}all branches{% endif %}</b>. Canceled expenses are not counted.</div>
+  </form>
+
+  <div id="oxr_sheet">
+    <div class="print-head">
+      <h3 style="margin:0">{{ org.org_name|default:'' }}</h3>
+      <div>{% if branch %}{{ branch.branch_name }}{% else %}All branches{% endif %}</div>
+      <h4 style="justify-content:center;margin:6px 0">Others Expense Report</h4>
+      <div>{{ d_from|date:"d M Y" }} to {{ d_to|date:"d M Y" }} &middot; Printed {{ printed_on|date:"d M Y h:i A" }}</div>
+    </div>
+
+    <div class="oxr-tiles">
+      <div class="oxr-tile hero"><i class="bx bx-wallet bg"></i>
+        <div class="k">Total Spent</div><div class="v">৳ {{ total|floatformat:"2g" }}</div>
+        <div class="s">{{ rows|length }} entr{{ rows|length|pluralize:"y,ies" }} &middot; daily average ৳ {{ avg_day|floatformat:"2g" }}</div></div>
+      <div class="oxr-tile">
+        <div class="k">Expense vs Carrying</div>
+        <div class="stack"><span class="c-exp" style="width:{{ exp_pct|stringformat:'s' }}%"></span>{% if total %}<span class="c-car" style="flex:1"></span>{% endif %}</div>
+        <div class="legend"><span><i class="c-exp"></i>Expense <b>{{ exp_total|floatformat:"2g" }}</b></span><span><i class="c-car"></i>Carrying <b>{{ car_total|floatformat:"2g" }}</b></span></div></div>
+      <div class="oxr-tile">
+        <div class="k">Paid from</div>
+        <div class="stack"><span class="c-cash" style="width:{{ cash_pct|stringformat:'s' }}%"></span><span class="c-mb" style="width:{{ mb_pct|stringformat:'s' }}%"></span><span class="c-bank" style="width:{{ bank_pct|stringformat:'s' }}%"></span></div>
+        <div class="legend"><span><i class="c-cash"></i>Cash <b>{{ cash_total|floatformat:"2g" }}</b></span><span><i class="c-mb"></i>Mobile <b>{{ mb_total|floatformat:"2g" }}</b></span><span><i class="c-bank"></i>Bank <b>{{ bank_total|floatformat:"2g" }}</b></span></div></div>
+      <div class="oxr-tile">
+        <div class="k">Biggest expense</div>
+        {% if top_type %}<div class="v" style="font-size:1.1rem;margin-top:6px">{{ top_type.name }}</div><div class="s">৳ {{ top_type.total|floatformat:"2g" }} &middot; {{ top_type.pct }}% of total</div>{% else %}<div class="s" style="margin-top:8px">No expense</div>{% endif %}</div>
+    </div>
+
+    <div class="oxr-tabs no-print" role="tablist">
+      <button type="button" class="on" data-tab="summary"><i class="bx bx-pie-chart-alt-2"></i> Summary</button>
+      <button type="button" data-tab="types"><i class="bx bx-category"></i> Expense Type-wise <span class="c">{{ by_type|length }}</span></button>
+      <button type="button" data-tab="daily"><i class="bx bx-calendar"></i> Day-wise <span class="c">{{ by_day|length }}</span></button>
+      <button type="button" data-tab="entries"><i class="bx bx-list-ul"></i> All Entries <span class="c">{{ rows|length }}</span></button>
+    </div>
+
+    <!-- Summary -->
+    <div class="oxr-pane on" id="pane_summary">
+      <div class="oxr-grid2">
+        <div class="oxr-card">
+          <h4><i class="bx bx-category"></i> By Expense Type <span class="hint no-print">Click a type to see its entries</span></h4>
+          <table class="oxr-t"><thead><tr><th>Type</th><th class="num">Entries</th>{% if mb_total or bank_total %}<th class="num">Cash</th>{% if mb_total %}<th class="num">Mobile</th>{% endif %}{% if bank_total %}<th class="num">Bank</th>{% endif %}{% endif %}<th class="num">Total</th><th style="width:22%">Share</th></tr></thead><tbody>
+          {% for t in by_type %}<tr class="click" data-type="{{ t.name }}" title="Show the entries of {{ t.name }}"><td>{{ t.name }}</td><td class="num">{{ t.n }}</td>{% if mb_total or bank_total %}<td class="num">{{ t.cash|floatformat:"2g" }}</td>{% if mb_total %}<td class="num">{{ t.mb|floatformat:"2g" }}</td>{% endif %}{% if bank_total %}<td class="num">{{ t.bank|floatformat:"2g" }}</td>{% endif %}{% endif %}<td class="num"><b>{{ t.total|floatformat:"2g" }}</b></td><td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><span style="width:{{ t.pct|stringformat:'s' }}%"></span></div><span class="muted" style="width:42px;text-align:right">{{ t.pct }}%</span></div></td></tr>
+          {% empty %}<tr><td colspan="7" class="empty"><i class="bx bx-folder-open"></i>No expense in this period</td></tr>{% endfor %}
+          {% if by_type %}<tr class="tot"><td>Total</td><td class="num">{{ rows|length }}</td>{% if mb_total or bank_total %}<td class="num">{{ cash_total|floatformat:"2g" }}</td>{% if mb_total %}<td class="num">{{ mb_total|floatformat:"2g" }}</td>{% endif %}{% if bank_total %}<td class="num">{{ bank_total|floatformat:"2g" }}</td>{% endif %}{% endif %}<td class="num">{{ total|floatformat:"2g" }}</td><td></td></tr>{% endif %}
+          </tbody></table>
+        </div>
+        <div class="oxr-card">
+          <h4><i class="bx bx-credit-card-front"></i> Paid From (account)</h4>
+          <table class="oxr-t"><thead><tr><th>Paid from</th><th>Account</th><th class="num">Entries</th><th class="num">Total</th></tr></thead><tbody>
+          {% for a in by_acc %}<tr><td><span class="tag {% if a.kind == 'Cash' %}cash{% elif a.kind == 'Bank' %}bank{% else %}mb{% endif %}">{{ a.kind }}</span></td><td>{% if a.account == 'Others' %}<i>Others</i> <span class="muted">(no account picked)</span>{% else %}{{ a.account }}{% endif %}<div class="muted">{{ a.modes }}</div></td><td class="num">{{ a.n }}</td><td class="num"><b>{{ a.total|floatformat:"2g" }}</b></td></tr>
+          {% empty %}<tr><td colspan="4" class="empty"><i class="bx bx-credit-card"></i>No expense in this period</td></tr>{% endfor %}
+          {% if by_acc %}<tr class="tot"><td colspan="2">Total</td><td class="num">{{ rows|length }}</td><td class="num">{{ total|floatformat:"2g" }}</td></tr>{% endif %}
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Expense Type-wise: each type with its entries -->
+    <div class="oxr-pane" id="pane_types">
+      <div class="oxr-card">
+        <h4><i class="bx bx-category"></i> Expense Type-wise
+          <span class="hint no-print" style="margin-left:12px">Type e click korle entry open / close hobe</span>
+          <button type="button" class="oxr-reset no-print" id="oxr_tfold" style="margin-left:auto;height:32px;font-size:12px"><i class="bx bx-collapse-vertical"></i> <span>Close all</span></button></h4>
+        <div class="table-responsive">
+        <table class="oxr-t" id="oxr_types"><thead><tr><th style="width:52px">SL</th><th>Date</th>{% if not branch %}<th>Branch</th>{% endif %}<th>Reason</th><th>Bill</th><th>Paid by</th><th>Account</th><th>Entry by</th><th class="num">Amount</th></tr></thead>
+        {% for t in by_type %}<tbody class="tg">
+          <tr class="tgh" data-g="{{ forloop.counter }}"><td colspan="{% if not branch %}8{% else %}7{% endif %}"><span class="tw">&#9662;</span> <b>{{ forloop.counter }}. {{ t.name }}</b>
+            <span class="muted">&middot; {{ t.n }} entr{{ t.n|pluralize:"y,ies" }} &middot; avg ৳ {{ t.avg|floatformat:"2g" }}{% if t.car and t.exp %} &middot; expense {{ t.exp|floatformat:"2g" }} / carrying {{ t.car|floatformat:"2g" }}{% endif %}{% if t.last %} &middot; last {{ t.last|date:"d M" }}{% endif %}</span>
+            <span class="tbar no-print"><span class="bar" style="display:inline-block;width:110px;vertical-align:middle"><span style="width:{{ t.pct|stringformat:'s' }}%"></span></span> <span class="muted">{{ t.pct }}%</span></span></td>
+            <td class="num"><b>{{ t.total|floatformat:"2g" }}</b></td></tr>
+          {% for r in t.entries %}<tr class="tgr" data-g="{{ forloop.parentloop.counter }}"><td class="muted" style="padding-left:22px">{{ forloop.counter }}</td><td style="white-space:nowrap">{{ r.date|date:"d M Y" }}</td>{% if not branch %}<td>{{ r.branch }}</td>{% endif %}<td>{{ r.reason|default:'-' }}{% if r.carrying %} <span class="tag cc">Carrying</span>{% endif %}</td><td>{{ r.inv|default:'-' }}</td><td><span class="tag {{ r.kind }}">{{ r.mode_name }}</span></td><td>{% if r.account == 'Others' %}<i>Others</i>{% else %}{{ r.account|default:'-' }}{% endif %}</td><td>{{ r.by|default:'-' }}</td><td class="num">{{ r.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+          <tr class="tgs" data-g="{{ forloop.counter }}"><td colspan="{% if not branch %}8{% else %}7{% endif %}" style="text-align:right">{{ t.name }} total:</td><td class="num">{{ t.total|floatformat:"2g" }}</td></tr>
+        </tbody>{% empty %}<tbody><tr><td colspan="{% if not branch %}9{% else %}8{% endif %}" class="empty"><i class="bx bx-folder-open"></i>No expense in this period</td></tr></tbody>{% endfor %}
+        {% if by_type %}<tbody><tr class="tot"><td colspan="{% if not branch %}8{% else %}7{% endif %}" style="text-align:right">Grand Total ({{ by_type|length }} type{{ by_type|length|pluralize }}, {{ rows|length }} entr{{ rows|length|pluralize:"y,ies" }}):</td><td class="num">{{ total|floatformat:"2g" }}</td></tr></tbody>{% endif %}
+        </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day-wise -->
+    <div class="oxr-pane" id="pane_daily">
+      <div class="oxr-card">
+        <h4><i class="bx bx-calendar"></i> Day-wise Expense</h4>
+        <table class="oxr-t"><thead><tr><th>Date</th><th class="num">Entries</th><th class="num">Expense</th><th class="num">Carrying</th><th class="num">Total</th><th style="width:30%"></th></tr></thead><tbody>
+        {% for d in by_day %}<tr><td><b>{{ d.date|date:"d M Y" }}</b> <span class="muted">{{ d.date|date:"D" }}</span></td><td class="num">{{ d.n }}</td><td class="num">{{ d.expense|floatformat:"2g" }}</td><td class="num">{{ d.carrying|floatformat:"2g" }}</td><td class="num"><b>{{ d.total|floatformat:"2g" }}</b></td><td><div class="bar"><span style="width:{{ d.pct|stringformat:'s' }}%"></span></div></td></tr>
+        {% empty %}<tr><td colspan="6" class="empty"><i class="bx bx-calendar-x"></i>No expense in this period</td></tr>{% endfor %}
+        {% if by_day %}<tr class="tot"><td>Total</td><td class="num">{{ rows|length }}</td><td class="num">{{ exp_total|floatformat:"2g" }}</td><td class="num">{{ car_total|floatformat:"2g" }}</td><td class="num">{{ total|floatformat:"2g" }}</td><td></td></tr>{% endif %}
+        </tbody></table>
+      </div>
+    </div>
+
+    <!-- All entries -->
+    <div class="oxr-pane" id="pane_entries">
+      <div class="oxr-card">
+        <h4><i class="bx bx-list-check"></i> All Entries
+          <div class="oxr-search no-print"><i class="bx bx-search"></i><input type="search" id="oxr_q" class="form-control" placeholder="Search type, reason, account, bill..."></div></h4>
+        <div class="oxr-filtered no-print" id="oxr_filtered"><span id="oxr_filtered_txt"></span><a id="oxr_clear">Show all</a></div>
+        <div class="table-responsive">
+        <table class="oxr-t" id="oxr_detail"><thead><tr><th>SL</th><th>Date</th>{% if not branch %}<th>Branch</th>{% endif %}<th>Type</th><th>Reason</th><th>Bill</th><th>Paid by</th><th>Account</th><th>Ref / Mobile</th><th>Entry by</th><th class="num">Amount</th></tr></thead><tbody>
+        {% for r in rows %}<tr class="er" data-type="{{ r.type }}" data-amt="{{ r.amount|stringformat:'s' }}"><td class="muted">{{ forloop.counter }}</td><td style="white-space:nowrap">{{ r.date|date:"d M Y" }}</td>{% if not branch %}<td>{{ r.branch }}</td>{% endif %}<td><b>{{ r.type }}</b>{% if r.carrying %} <span class="tag cc">Carrying</span>{% endif %}</td><td>{{ r.reason|default:'-' }}</td><td>{{ r.inv|default:'-' }}</td><td><span class="tag {{ r.kind }}">{{ r.mode_name }}</span></td><td>{% if r.account == 'Others' %}<i>Others</i>{% else %}{{ r.account|default:'-' }}{% endif %}</td><td>{{ r.ref|default:'-' }}</td><td>{{ r.by|default:'-' }}</td><td class="num"><b>{{ r.amount|floatformat:"2g" }}</b></td></tr>
+        {% empty %}<tr><td colspan="{% if not branch %}11{% else %}10{% endif %}" class="empty"><i class="bx bx-folder-open"></i>No expense in this period</td></tr>{% endfor %}
+        {% if rows %}<tr class="tot"><td colspan="{% if not branch %}10{% else %}9{% endif %}" style="text-align:right">Total (<span id="oxr_vis_n">{{ rows|length }}</span>):</td><td class="num" id="oxr_vis_total">{{ total|floatformat:"2g" }}</td></tr>{% endif %}
+        </tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<script>
+(function () {
+  function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function money(v) { return (v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  var f = document.getElementById('oxr_from'), t = document.getElementById('oxr_to'), form = document.getElementById('oxr_form');
+
+  // period buttons: set the dates and show the report at once
+  document.querySelectorAll('.oxr-period button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var td = new Date(), a = new Date(td), z = new Date(td), p = b.dataset.p;
+      if (p === 'custom') { document.querySelectorAll('.oxr-period button').forEach(function (x) { x.classList.toggle('on', x === b); }); f.focus(); if (f.showPicker) { try { f.showPicker(); } catch (e) {} } return; }
+      if (p === 'yesterday') { a.setDate(td.getDate() - 1); z = new Date(a); }
+      else if (p === '7') { a.setDate(td.getDate() - 6); }
+      else if (p === 'month') { a = new Date(td.getFullYear(), td.getMonth(), 1); }
+      else if (p === 'lastmonth') { a = new Date(td.getFullYear(), td.getMonth() - 1, 1); z = new Date(td.getFullYear(), td.getMonth(), 0); }
+      else if (p === 'year') { a = new Date(td.getFullYear(), 0, 1); }
+      f.value = iso(a); t.value = iso(z); form.submit();
+    });
+  });
+  // any filter change shows the report at once (no need to press Update)
+  document.querySelectorAll('.oxr-auto').forEach(function (el) { el.addEventListener('change', function () { form.submit(); }); });
+
+  // tabs
+  function showTab(name) {
+    document.querySelectorAll('.oxr-tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
+    document.querySelectorAll('.oxr-pane').forEach(function (p) { p.classList.toggle('on', p.id === 'pane_' + name); });
+  }
+  document.querySelectorAll('.oxr-tabs button').forEach(function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
+
+  // entries: search box + "click a type" filter, with the visible total
+  var q = document.getElementById('oxr_q'), typeOnly = '';
+  function applyFilter() {
+    var v = (q ? q.value : '').toLowerCase().trim(), n = 0, sum = 0;
+    document.querySelectorAll('#oxr_detail tr.er').forEach(function (tr) {
+      var ok = (!typeOnly || tr.dataset.type === typeOnly) && (!v || tr.textContent.toLowerCase().indexOf(v) > -1);
+      tr.style.display = ok ? '' : 'none';
+      if (ok) { n += 1; sum += parseFloat(tr.dataset.amt) || 0; }
+    });
+    var vn = document.getElementById('oxr_vis_n'), vt = document.getElementById('oxr_vis_total');
+    if (vn) { vn.textContent = n; } if (vt) { vt.textContent = money(sum); }
+    var fb = document.getElementById('oxr_filtered');
+    if (fb) { fb.style.display = typeOnly ? 'block' : 'none'; document.getElementById('oxr_filtered_txt').textContent = 'Showing only: ' + typeOnly; }
+  }
+  if (q) { q.addEventListener('input', applyFilter); }
+  var clr = document.getElementById('oxr_clear');
+  if (clr) { clr.addEventListener('click', function () { typeOnly = ''; applyFilter(); }); }
+  document.querySelectorAll('tr.click[data-type]').forEach(function (tr) {
+    tr.addEventListener('click', function () { typeOnly = tr.dataset.type; if (q) { q.value = ''; } applyFilter(); showTab('entries'); });
+  });
+
+  // type-wise: open / close a type
+  function foldType(h, close) {
+    h.classList.toggle('closed', close);
+    document.querySelectorAll('#oxr_types tr.tgr[data-g="' + h.dataset.g + '"], #oxr_types tr.tgs[data-g="' + h.dataset.g + '"]').forEach(function (r) { r.style.display = close ? 'none' : ''; });
+  }
+  document.querySelectorAll('#oxr_types tr.tgh').forEach(function (h) {
+    h.addEventListener('click', function () { foldType(h, !h.classList.contains('closed')); });
+  });
+  var tfold = document.getElementById('oxr_tfold'), tClosed = false;
+  if (tfold) {
+    tfold.addEventListener('click', function () {
+      tClosed = !tClosed;
+      document.querySelectorAll('#oxr_types tr.tgh').forEach(function (h) { foldType(h, tClosed); });
+      tfold.querySelector('span').textContent = tClosed ? 'Open all' : 'Close all';
+    });
+  }
+
+  // CSV (opens in Excel): every table of the report
+  document.getElementById('oxr_csv').addEventListener('click', function () {
+    var out = [];
+    document.querySelectorAll('#oxr_sheet table').forEach(function (tb) {
+      var h = tb.closest('.oxr-card').querySelector('h4');
+      if (h) { out.push('"' + (h.childNodes[1] ? h.childNodes[1].textContent : h.textContent).trim() + '"'); }
+      tb.querySelectorAll('tr').forEach(function (tr) {
+        var cells = [];
+        tr.querySelectorAll('th,td').forEach(function (c) {
+          cells.push('"' + c.textContent.replace(/\s+/g, ' ').trim().replace(/"/g, '""') + '"');
+          for (var i = 1; i < (c.colSpan || 1); i++) { cells.push('""'); }
+        });
+        out.push(cells.join(','));
+      });
+      out.push('');
+    });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + out.join('\n')], { type: 'text/csv' }));
+    a.download = 'others-expense-report-{{ d_from|date:"Y-m-d" }}-to-{{ d_to|date:"Y-m-d" }}.csv';
+    a.click();
+  });
+})();
+</script>
+{% endblock %}

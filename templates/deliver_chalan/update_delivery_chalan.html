@@ -1,0 +1,1162 @@
+{% extends 'base_form/main_base/main_base.html' %}
+{% load static %}
+{% load humanize %}
+{% load pending_alerts %}
+
+{% block extra_link %}
+<!--========== CSS ==========-->
+<link rel="stylesheet" href="{% static 'deliver_chalan/css/deliver_chalan.css' %}">
+
+{% endblock %}
+<!--========== CONTENTS start==========-->
+{% block body %}
+{% include 'deliver_chalan/_stock_confirm.html' %}
+<!-- billing screen polish (visual only; loaded after the theme) -->
+<link rel="stylesheet" href="{% static 'item_pos_style/css/pos_premium.css' %}?v=5">
+<!-- loader start -->
+<!-- <div class="loader"></div> -->
+<!-- loader end -->
+<main class="tb-pos tb-pos--udc">
+    <section class="container-fluid" style="margin-top: 0.5rem; margin-bottom:0.5rem;">
+        <section class="tb-page-shell">
+            <div class="tb-page-head">
+                <!-- Main Heading -->
+                <div class="row">
+                    <div class="col col-md-4dashboar-head dashboar-head tb-head tb-head--compact" style="display:flex; align-items: center;">
+                        <div class="d-sm-flex align-items-center mb-2" style="height: 2.5rem; width: 100%; margin-left: 1rem;">
+                            <div class="col-md-4" style="display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: flex-start; align-items: center;">
+                                <i class='bx bx-clipboard text-white req-head-icon'></i>
+                                <h1 class="h3 text-white req-head"><span class="tb-eyebrow">Delivery</span>Create & Print Delivery Chalan<span class="tb-page-sub">Create a chalan from an invoice and print it</span></h1>
+                            </div>
+                            <!--  -->
+                            <div class="col-md-8-modfy" style="display: flex; justify-content: right;">
+                                <!-- Due Bill Chalan Approval (button access: DUECHALANAPPBTNACCSS) -->
+                                {% if pa.btn.due_chalan %}
+                                <span style="position: relative; display: inline-block;">
+                                    <button type="button" onClick="navigateTo('/due_bill_chalan_approval/')"
+                                        class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn"
+                                        style="font-weight: bolder; box-shadow: 4px 2px 5px 2px #459793d7; border-radius: 0.7rem; border: 1.5px solid #fff; height: 1.8rem;">
+                                        Due Chalan Approval
+                                    </button>
+                                    <span class="dca-badge" style="position: absolute; top: -9px; right: -7px; z-index: 5; background: #e11d48; color: #fff; border-radius: 999px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 0.7rem; font-weight: 700; line-height: 17px; text-align: center; border: 1.5px solid #fff; pointer-events: none;">{{ pa.count.due_chalan|pa99 }}</span>
+                                </span>
+                                {% endif %}
+                                <!--  -->
+                                {% if billingBtn_access %}
+                                <button type="button" onClick="navigateTo('/item_pos_billing/')"
+                                    class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn"
+                                    style="font-weight: bolder; box-shadow: 4px 2px 5px 2px #459793d7; border-radius: 0.7rem; border: 1.5px solid #fff; height: 1.8rem;">
+                                    Billing
+                                </button>
+                                {% endif %}
+                                {% if apppenlistbtn_access %}
+                                <span style="position: relative; display: inline-block;">
+                                    <button type="button" onClick="navigateTo('/pending_approval_manual_chalan/')"
+                                        class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn"
+                                        style="font-weight: bolder; box-shadow: 4px 2px 5px 2px #459793d7; border-radius: 0.7rem; border: 1.5px solid #fff; height: 1.8rem;">
+                                        Approve Pending List
+                                    </button>
+                                    <span class="dca-badge" style="position: absolute; top: -9px; right: -7px; z-index: 5; background: #e11d48; color: #fff; border-radius: 999px; min-width: 20px; height: 20px; padding: 0 5px; font-size: 0.7rem; font-weight: 700; line-height: 17px; text-align: center; border: 1.5px solid #fff; pointer-events: none;">{{ pa.count.manual_chalan|pa99 }}</span>
+                                </span>
+                                {% endif %}
+                                <!--  -->
+                                <button type="button" onClick="navigateTo('/delivery_chalan_services/')"
+                                    class="btn bg-gradient col-ms-3 text-white btn-xs item_payment_btn"
+                                    style="font-weight: bolder; box-shadow: 4px 2px 5px 2px #459793d7; border-radius: 0.7rem; border: 1.5px solid #fff; height: 1.8rem;">
+                                    Chalan List
+                                </button>
+                                <!--  -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!--  -->
+            {% if inv_info %}
+            <style>
+                .udc-info { margin: 0.5rem 0.5rem 0.6rem; background: #fff; border: 1px solid #dbe7e5; border-radius: 14px; box-shadow: 0 4px 14px -6px rgba(15, 80, 75, .18); overflow: hidden; }
+                .udc-info-top { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; padding: 0.7rem 1rem; background: linear-gradient(120deg, #0f5f5a, #13807a); color: #fff; }
+                .udc-info-top .inv { font-size: 1.1rem; font-weight: 800; letter-spacing: .02em; display: flex; align-items: center; gap: 0.45rem; }
+                .udc-info-top .inv i { font-size: 1.4rem; background: rgba(255,255,255,.16); border-radius: 8px; padding: 3px; }
+                .udc-info-top .tag { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.74rem; font-weight: 700; }
+                .udc-info-top .tag.red { background: #e11d48; border-color: #e11d48; }
+                .udc-info-top .meta { font-size: 0.8rem; opacity: .92; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; }
+                .udc-info-top .meta b { color: #fff; }
+                .udc-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+                .udc-info-grid > div { padding: 0.55rem 0.9rem; border-right: 1px solid #eef3f2; border-top: 1px solid #eef3f2; }
+                .udc-info-grid span { display: block; font-size: 0.68rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+                .udc-info-grid b { font-size: 0.98rem; color: #0f3d3a; font-variant-numeric: tabular-nums; }
+                .udc-info-grid b.red { color: #be123c; } .udc-info-grid b.green { color: #047857; } .udc-info-grid b.amber { color: #b45309; }
+                .udc-info-note { padding: 0.45rem 1rem; font-size: 0.8rem; color: #713f12; background: #fefce8; border-top: 1px solid #fde68a; }
+            </style>
+            <div class="udc-info">
+                <div class="udc-info-top">
+                    <div class="inv"><i class='bx bx-receipt'></i> Invoice: {{ inv_info.inv_no }}</div>
+                    <span class="tag">{{ inv_info.bill_type }}</span>
+                    {% if inv_info.is_cancel %}<span class="tag red">Canceled</span>{% endif %}
+                    <div class="meta">
+                        <span>Inv ID: <b>{{ inv_info.inv_id }}</b></span>
+                        <span>Invoice Date: <b>{{ inv_info.invoice_date|date:"d-m-Y" }}</b></span>
+                        {% if inv_info.created_on %}<span>তৈরি: <b>{{ inv_info.created_on|date:"d-m-Y h:i A" }}</b></span>{% endif %}
+                        {% if inv_info.created_by %}<span>Bill করেছেন: <b>{{ inv_info.created_by }}</b></span>{% endif %}
+                        {% if inv_info.order_no %}<span>Order No: <b>{{ inv_info.order_no }}</b></span>{% endif %}
+                    </div>
+                </div>
+                <div class="udc-info-grid">
+                    <div><span>Net Bill</span><b>৳ {{ inv_info.net|floatformat:0|intcomma }}</b></div>
+                    <div><span>Paid</span><b class="green">৳ {{ inv_info.paid|floatformat:0|intcomma }}</b></div>
+                    <div><span>Due</span><b class="{% if inv_info.due > 0 %}red{% else %}green{% endif %}">৳ {{ inv_info.due|floatformat:0|intcomma }}</b></div>
+                    <div><span>Sales Qty</span><b>{{ inv_info.sold_qty|floatformat:"-2" }}</b></div>
+                    <div><span>Delivered Qty</span><b class="green">{{ inv_info.delivered_qty|floatformat:"-2" }}</b></div>
+                    <div><span>Pending Qty</span><b class="amber">{{ inv_info.pending_qty|floatformat:"-2" }}</b></div>
+                    <div><span>আগের Chalan</span><b>{{ inv_info.chalan_count }} টি</b>{% if inv_info.last_chalan %}<span style="text-transform:none;font-weight:600;">শেষ: {{ inv_info.last_chalan|date:"d-m-Y" }}</span>{% endif %}</div>
+                </div>
+                {% if inv_info.remarks %}<div class="udc-info-note"><i class='bx bx-message-square-detail'></i> Remarks: {{ inv_info.remarks }}</div>{% endif %}
+            </div>
+            {% endif %}
+            <form action="" method="" id="updateChalanForm">
+                <section class="pos-sec pos-sec--customer" style="margin-left: 0.5rem; margin-right: 0.5rem; margin-bottom: 0.5rem;">
+                    <div class="card main_pos_card">
+                        <div class="row cash_point_row">
+                            <div class="col-sm-8">
+                                <div class="card pos_card">
+                                    <div class="card-body pos_card_body">
+                                        <div class="row cash_point_row">
+                                            <div class="col-sm-6">
+                                                <div class="card pos_card">
+                                                    <div class="card-body pos_card_body">
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_org"
+                                                                class="col-sm-2 col-form-label">
+                                                                Organization:
+                                                            </label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" id="id_org" name="org" class="form-control reg_wise_disable pos_inputbox" disabled>
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                        <div class="row cash_point_row">
+                                                            <label for="cash_point"
+                                                                class="col-sm-2 col-form-label">
+                                                                Cash Point:
+                                                            </label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" id="cash_point" name="cash_point" class="form-control reg_wise_disable pos_inputbox" disabled>
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                        <div class="row cash_point_row">
+                                                            <label for="customer_name"
+                                                                class="col-sm-2 col-form-label">
+                                                                Customer's:
+                                                            </label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" id="customer_name" name="customer_name" class="form-control reg_wise_disable pos_inputbox" disabled>
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_road_no"
+                                                                class="col-sm-2 col-form-label">
+                                                                Road No.:
+                                                            </label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" id="id_road_no" name="road_no" class="form-control reg_wise_disable pos_inputbox">
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_address"
+                                                                class="col-sm-2 col-form-label">
+                                                                Address:
+                                                            </label>
+                                                            <div class="col-sm-8">
+                                                                <textarea id="id_address" name="address" class="form-control reg_wise_disable pos_inputbox"></textarea>
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <div class="card pos_card">
+                                                    <div class="card-body pos_card_body">
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_branch_name"
+                                                                class="col-sm-2 col-form-label">
+                                                                Branchs:
+                                                            </label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" id="id_branch_name" name="branchs" class="form-control reg_wise_disable pos_inputbox" disabled>
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                        <div class="row cash_point_row">
+                                                            <label for="gender"
+                                                                class="col-sm-2 col-form-label">Gender:</label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" id="gender" name="gender" class="form-control reg_wise_disable pos_inputbox" disabled>
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                        <div class="row cash_point_row">
+                                                            <label for="mobile_number"
+                                                                class="col-sm-2 col-form-label">
+                                                                Mobile:
+                                                            </label>
+                                                            <div class="col-sm-8">
+                                                                <input type="number" id="mobile_number" name="mobile_number" class="form-control reg_wise_disable pos_inputbox">
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_area"
+                                                                class="col-sm-2 col-form-label">
+                                                                Area:
+                                                            </label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" id="id_area" name="area" class="form-control reg_wise_disable pos_inputbox">
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!--  -->
+                            <div class="col-sm-4">
+                                <div class="card pos_card">
+                                    <div class="card-body pos_card_body">
+                                        <div class="row cash_point_row">
+                                            <div class="col-sm-12">
+                                                <div class="card pos_card">
+                                                    <div class="card-body pos_card_body">
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_emergency_person"
+                                                                class="col-sm-2 col-form-label">
+                                                                Emergency Person:
+                                                            </label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" id="id_emergency_person" name="emergency_person" class="form-control reg_wise_disable pos_inputbox">
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_emergency_mobile"
+                                                                class="col-sm-2 col-form-label">
+                                                                Emergency Mobile:
+                                                            </label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" id="id_emergency_mobile" name="emergency_mobile" class="form-control reg_wise_disable pos_inputbox">
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_house_no"
+                                                                class="col-sm-2 col-form-label">
+                                                                House No.:
+                                                            </label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" id="id_house_no" name="house_no" class="form-control reg_wise_disable pos_inputbox">
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                        <div class="row cash_point_row">
+                                                            <label for="id_sector_no"
+                                                                class="col-sm-2 col-form-label">
+                                                                Sector No.:
+                                                            </label>
+                                                            <div class="col-sm-8">
+                                                                <input type="text" id="id_sector_no" name="sector_no" class="form-control reg_wise_disable pos_inputbox">
+                                                            </div>
+                                                        </div>
+                                                        <!--  -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!--  -->
+                        </div>
+                    </div>
+                </section>
+                <!--  -->
+                <section class="pos-sec pos-sec--udc-body">
+                    <!--  -->
+                    <section class="pos-sec pos-sec--carrier" id="b2b_clients_info" style="margin-top: 0.5rem; margin-left: 0.5rem; margin-right: 0.5rem; margin-bottom: 0.5rem;">
+                        <div class="card main_pos_card">
+                            <div class="row cash_point_row">
+                                <div class="col-sm-12">
+                                    <div class="card pos_card">
+                                        <div class="card-body pos_card_body">
+                                            <div class="row cash_point_row">
+                                                <div class="col-sm-4"
+                                                    style="border-right: 1px solid rgba(0,0,0,.125);">
+                                                    <div class="card pos_card">
+                                                        <div class="card-body pos_card_body">
+                                                            <div class="row cash_point_row">
+                                                                <!--  -->
+                                                                <div class="col-sm-12">
+                                                                    <div class="row cash_point_row">
+                                                                        <label for="id_carriers" class="col-sm-2 col-form-label" style="display: flex; font-size: 11.5px; flex-direction: row; justify-content: flex-end;">
+                                                                            Carriers:
+                                                                        </label>
+                                                                        <div class="col-md-cary">
+                                                                            <input type="search" class="form-control pos_inputbox" autocomplete="off" style="margin-top: 0px; height: 2rem; background: #fffab6;"
+                                                                                id="id_carriers" placeholder="Search Carrier's/Driver Name ...">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                                <!--  -->
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <!--  -->
+                                                <div class="col-sm-8">
+                                                    <div class="card pos_card">
+                                                        <div class="card-body pos_card_body">
+                                                            <div class="row cash_point_row">
+                                                                <!--  -->
+                                                                <div class="col-sm-6">
+                                                                    <div class="row cash_point_row">
+                                                                        <label for="id_driver_name" class="col-sm-2 col-form-label">
+                                                                            Carrier's Name:
+                                                                        </label>
+                                                                        <div class="col-sm-8">
+                                                                            <input type="number" id="id_driver_id" name="driver_id" hidden>
+                                                                            <input type="text" class="form-control pos_inputbox" autocomplete="off" id="id_driver_name" name="driver_name">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                                <!--  -->
+                                                                <div class="col-sm-6">
+                                                                    <div class="row cash_point_row">
+                                                                        <label for="id_driver_mobile" class="col-sm-2 col-form-label">
+                                                                            Carrier's Mobile:
+                                                                        </label>
+                                                                        <div class="col-sm-8">
+                                                                            <input type="text" class="form-control pos_inputbox" autocomplete="off" id="id_driver_mobile" name="driver_mobile">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                                <!--  -->
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    <!--  -->
+                    <input type="number" id="id_inv_id" name="inv_id" value="{{ chalan_data.inv_id }}" hidden>
+                    <input type="number" id="id_org_id" name="org_id" hidden>
+                    <input type="number" id="id_branch_id" name="branch_id" hidden>
+                    <input type="checkbox" id="chalan_out_sourceing" name="chalan_out_sourceing" value="1" hidden>
+                    <input type="checkbox" id="chalan_direct_or_hold" name="chalan_direct_or_hold" value="1" hidden>
+                    <input type="checkbox" id="chalan_hold_approve" name="chalan_hold_approve" value="1" hidden>
+                    <div class="table-body udc-table" style="width: 99%; margin-left: 0.4rem;">
+                        <table id="chalanDtlList" class="table table-striped" style="width: 100%;">
+                            <thead class="text-center table-header">
+                                <tr style="border-style: hidden!important;">
+                                    <th style="text-align:center; width: 5%;">SL</th>
+                                    <th style="text-align:center; width: 6%;">Item No</th>
+                                    <th style="text-align:center; width: 16%;">Item Name</th>
+                                    <th style="text-align:center; width: 15%;">Store Name</th>
+                                    <th style="text-align:center; width: 6%;">Sales Qty</th>
+                                    <th style="text-align:center; width: 6%;">Delivered Qty</th>
+                                    <th style="text-align:center; width: 6%;">Pending Qty</th>
+                                    <th style="text-align:center; width: 8%;">Delivery Qty</th>
+                                    <!-- <th style="text-align:center; width: 7%;">Out Sourceing</th> -->
+                                    <!-- <th style="text-align:center; width: 5%;">Hold Sales</th> -->
+                                    <!-- <th style="text-align:center; width: 6%;">Hold Approve</th> -->
+                                    <th style="text-align:center; width: 5%;">Options</th>
+                                </tr>
+                            </thead>
+                            <tbody class="table-body-row" id="chalandtlTb">
+                                <!-- load table body value with Ajax -->
+
+                            </tbody>
+                        </table>
+                    </div>
+                    <section class="pos-sec pos-sec--actions" style="margin-top: 1rem; margin-bottom: 1rem;">
+                        <div class="payment-submitBtn" style="display: flex; flex-direction: row; flex-wrap: wrap; align-content: center; justify-content: flex-end; align-items: center;">
+                            <button type="submit" id="delivey_submission" style="text-align: center; height: 2.2rem; width: 9rem; font-size: 0.9rem; margin-right: 1.4rem;" class="btn btn-success col-sm-4 text-white btn-xs item_payment_btn">
+                                Save & Print
+                            </button>
+                        </div>
+                    </section>
+                </section>
+            </form>
+            <!--  -->
+            <!--  -->
+            <!-- history moved to Delivery Chalan List > Delivered List (History / Delete buttons) -->
+            <section style="display:none;" aria-hidden="true">
+                <div class="lh-1 udc-history" style="margin-top: 2rem; border-top: 1px solid rgba(0, 0, 0, .125);">
+                    <section style="border: 1px solid rgba(0, 0, 0, .125); border-top: none; border-radius: 0.3rem; margin-top: 2rem; margin-left: 0.5rem; margin-right: 0.5rem; margin-bottom: 0.5rem;">
+                        <div style="border: 1px solid rgba(0, 0, 0, .125);
+                            margin-bottom: 0.5rem;
+                            border-left: none;
+                            border-right: none;
+                            border-top-left-radius: 0.3rem;
+                            border-top-right-radius: 0.3rem;
+                            background: #455f97;">
+                            <!-- Main Heading -->
+                            <div class="row" style="display: flex; justify-content: space-between; text-align: center; align-items: center;">
+                                <div class="col col-md-4 col-md-6 dashboar-head tb-head" style="margin-left: 15px;">
+                                    <div class="d-sm-flex align-items-center mb-2">
+                                        <i class='bx bx-history text-white req-head-icon'></i>
+                                        <h1 class="h3 text-white req-head" style="font-size: 0.95rem;"><span class="tb-eyebrow">Delivery</span>Delivery Chalan History List<span class="tb-page-sub">Chalans created before</span></h1>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!--  -->
+                        <section style="margin-left: 0.5rem; margin-right: 0.5rem; margin-bottom: 0.5rem;">
+                            <table id="deliveredDtlList" class="table table-striped" style="width: 100%;">
+                                <thead class="text-center table-header">
+                                    <tr style="border-style: hidden!important;">
+                                        <th style="text-align:center; width: 5%;">SL</th>
+                                        <th style="text-align:center; width: 6%;">Item No</th>
+                                        <th style="text-align:center; width: 15%;">Item Name</th>
+                                        <th style="text-align:center; width: 35%;">Delivered Store Name</th>
+                                        <th style="text-align:center; width: 6%;">Delivered Qty</th>
+                                        <!-- <th style="text-align:center; width: 7%;">Out Sourceing</th> -->
+                                        <!-- <th style="text-align:center; width: 5%;">Hold Sales</th> -->
+                                        <!-- <th style="text-align:center; width: 6%;">Hold Approve</th> -->
+                                        <th style="text-align:center; width: 3%;">Opt</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="table-body-row" id="deliverydtlTb" style="border-bottom: hidden!important;">
+                                    <!-- load table body value with Ajax -->
+            
+                                </tbody>
+                            </table>
+                        </section>
+                    </section>
+                </div>
+            </section>
+        </section>
+    </section>
+    <!--  -->
+    <!-- containt end  -->
+     <script>
+        // driver searching
+        $(document).ready(function () {
+            // Define a function to clear and focus the input field
+            function clearDriversInput() {
+                $('#id_carriers').val('').focus();
+            }
+
+            $('#id_carriers').typeahead({
+                source: function (query, result) {
+                    var selected_id_org = $('#id_org_id').val();
+                    $.ajax({
+                        url: '/search_get_drivers_list_pos/',
+                        data: {
+                            query: query,
+                            org_filter: selected_id_org,
+                        },
+                        dataType: "json",
+                        type: "GET",
+                        success: function (data) {
+                            result($.map(data.data, function (drivers) {
+                                return { name: drivers.driver_name.toString(), id: drivers.driver_id }; // Return an object with name and id
+                            }));
+                        }
+                    });
+                },
+                updater: function (drivers) {
+                    var selectedDriverId = drivers.id;
+
+                    $.ajax({
+                        url: '/select_drivers_details_pos/',
+                        data: { selectedDriver: selectedDriverId }, // Send the selected item ID to retrieve details
+                        dataType: "json",
+                        type: "GET",
+                        success: function (response) {
+                            var selectedDriverDtl = response.data;
+
+                            // Assign selected data to the corresponding text input fields
+                            $('#id_driver_id').val(selectedDriverDtl[0].driver_id);
+                            $('#id_driver_name').val(selectedDriverDtl[0].driver_name);
+                            $('#id_driver_mobile').val(selectedDriverDtl[0].phone);
+
+                            clearDriversInput();
+                        }
+                    });
+
+                    // Return the selected item name to fill the input field
+                    return drivers.name;
+                },
+                items: 50, // Specify the number of items to display
+                displayText: function (item) {
+                    return item.name; // Adjust this if you want to customize the display text
+                },
+            });
+        });
+        //
+        $(document).ready(function () {
+            var invId = $('#id_inv_id').val();
+            if (invId) {
+                fetchChalanData(invId);
+            }
+        
+            $('#id_inv_id').change(function () {
+                var invId = $(this).val();
+                fetchChalanData(invId);
+            });
+        
+            // Branch Setup > "Due Bill Chalan Not Allow": due thaka invoice e chalan atkabe (admin approve chara)
+            // due thakle (approve hoyni) Save & Print button disabled thakbe
+            window._dueBlocked = false;
+            function resetSaveBtn() {
+                var $b = $('#delivey_submission');
+                if (window._dueBlocked) {
+                    $b.prop('disabled', true).attr('title', 'Due ache: admin "Due Bill Chalan Approval" theke approve korle chalan kora jabe')
+                        .css({ opacity: 0.55, cursor: 'not-allowed' }).html('<i class="bx bx-block"></i> Save & Print');
+                } else {
+                    $b.prop('disabled', false).removeAttr('title').css({ opacity: '', cursor: '' }).html('Save & Print');
+                }
+            }
+            function showDueBlockBanner(info) {
+                $('#dueBlockBanner').remove();
+                window._dueBlocked = !!info;
+                resetSaveBtn();
+                if (!info) { return; }
+                var e = function (t) { return $('<div>').text(t == null ? '' : String(t)).html(); };
+                var req = info.requested
+                    ? '<div id="dueReqState" style="margin-top:0.45rem; padding:0.4rem 0.7rem; background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; border-radius:8px; font-size:0.84rem;">' +
+                      '<i class="bx bx-check-circle"></i> Admin er kache approval request pathano hoyeche' +
+                      (info.requested_on ? ' (' + e(info.requested_on) + (info.requested_by ? ', ' + e(info.requested_by) : '') + ')' : '') +
+                      '. Approve hole chalan korte parben.' + (info.note ? '<br><i>Note: ' + e(info.note) + '</i>' : '') + '</div>'
+                    : '';
+                var form = !info.can_request ? '' : '<div style="margin-top:0.5rem; display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">' +
+                    '<input type="text" id="dueReqNote" class="form-control form-control-sm" maxlength="250" style="max-width:360px; background:#fff;" ' +
+                    'placeholder="Karon likhun (optional), jemon: customer kal payment korbe">' +
+                    '<button type="button" id="dueReqBtn" class="btn btn-sm" style="background:#dc2626; color:#fff; font-weight:700; border-radius:8px;">' +
+                    '<i class="bx bx-send"></i> ' + (info.requested ? 'Abar request pathan' : 'Admin ke Approval Request pathan') + '</button></div>';
+                var html = '<div id="dueBlockBanner" style="margin:0.7rem 0 0.2rem; padding:0.7rem 1rem; border-radius:10px; ' +
+                    'background:linear-gradient(90deg,#fff1f1,#ffe4e4); border:1px solid #f5b5b5; border-left:5px solid #dc2626; ' +
+                    'color:#7f1d1d; display:flex; gap:0.7rem; align-items:flex-start; font-size:0.9rem; box-shadow:0 2px 8px rgba(220,38,38,.12);">' +
+                    '<i class="bx bx-error-circle" style="font-size:1.6rem; color:#dc2626;"></i>' +
+                    '<div style="flex:1;"><b>Due Bill Chalan Not Allow</b><br>' + e(info.msg || '') + req + form + '</div></div>';
+                // header er niche, page er "Create & Print Delivery Chalan" card er pore
+                var $head = $('.tb-page-head').first();
+                if ($head.length) { $head.after(html); }
+                else if ($('main').length) { $('main').first().prepend(html); }
+                else { $('body').prepend(html); }
+            }
+            // due chalan: user nije admin er kache approval request pathay
+            $(document).on('click', '#dueReqBtn', function () {
+                var $b = $(this), invId = window._dueInvId || $('#id_inv_id').val() || '';
+                if (!invId) { toastr.error('Invoice পাওয়া যায়নি।'); return; }
+                $b.prop('disabled', true);
+                $.ajax({
+                    url: "{% url 'due_chalan_request' %}", type: 'POST',
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+                    data: { inv_id: invId, note: $('#dueReqNote').val() || '' },
+                    dataType: 'json',
+                    success: function (r) {
+                        if (r.status !== 'success') { toastr.error(r.errmsg || 'Request পাঠানো যায়নি।'); return; }
+                        if (r.not_needed) { toastr.info(r.msg); fetchChalanData(invId); return; }
+                        toastr.success(r.msg, 'Request পাঠানো হয়েছে', { timeOut: 8000 });
+                        var info = $.extend({}, window._dueInfo || {}, { requested: true, requested_on: r.requested_on, requested_by: r.requested_by, note: $('#dueReqNote').val() || (window._dueInfo || {}).note || '' });
+                        window._dueInfo = info; showDueBlockBanner(info);
+                    },
+                    error: function (x) { toastr.error((x.responseJSON && x.responseJSON.errmsg) || 'Request পাঠানো যায়নি।'); },
+                    complete: function () { $b.prop('disabled', false); }
+                });
+            });
+
+            function fetchChalanData(invId) {
+                if (invId) {
+                    $.ajax({
+                        url: "{% url 'get_delivery_chalan_data' %}",
+                        data: {
+                            'inv_id': invId
+                        },
+                        dataType: 'json',
+                        success: function (data) {
+                            if (data.error) {
+                                toastr.warning(data.error);
+                            } else {
+                                window._dueInvId = invId; window._dueInfo = data.due_block;
+                                showDueBlockBanner(data.due_block);
+                                // Populate the table body with chalan details
+                                $('#id_org_id').val(data.org_id);
+                                $('#id_org').val(data.org_name);
+                                $('#id_branch_id').val(data.branch_id);
+                                $('#id_branch_name').val(data.branch_name);
+                                $('#cash_point').val(data.store_id);
+                                $('#customer_name').val(data.customer_name);
+                                $('#id_road_no').val(data.road_no);
+                                $('#id_address').val(data.address);
+                                $('#gender').val(data.gender);
+                                $('#mobile_number').val(data.mobile_number);
+                                $('#id_area').val(data.area);
+                                $('#id_emergency_person').val(data.emergency_person);
+                                $('#id_emergency_mobile').val(data.emergency_phone);
+                                $('#id_house_no').val(data.house_no);
+                                $('#id_sector_no').val(data.sector_no);
+                                $('#id_driver_id').val(data.driver_id);
+                                $('#id_driver_name').val(data.driver_name);
+                                $('#id_driver_mobile').val(data.driver_mobile);
+        
+                                // Clear table body
+                                var chalanDtlBody = $('#chalandtlTb');
+                                chalanDtlBody.empty(); // Clear existing rows
+
+                                var deliveredDtlBody = $('#deliverydtlTb');
+                                deliveredDtlBody.empty(); // Clear existing rows
+
+                                // Initialize a map for item-wise deliver qty sums
+                                var itemDeliverQtyMap = {};
+
+                                // Calculate item-wise total delivered quantities
+                                $.each(data.chalan_details, function (index, detail) {
+                                    if (itemDeliverQtyMap[detail.item_id]) {
+                                        itemDeliverQtyMap[detail.item_id] += detail.total_deliver_qty;
+                                    } else {
+                                        itemDeliverQtyMap[detail.item_id] = detail.total_deliver_qty;
+                                    }
+                                });
+
+                                // Populate chalan details (fully delivered items are not shown;
+                                // deleting their row from the history with X brings them back)
+                                var pendingSl = 0;
+                                $.each(data.chalan_details, function (index, detail) {
+                                    if (parseFloat((detail.sales_qty - (itemDeliverQtyMap[detail.item_id] || 0)).toFixed(4)) <= 0) { return; }
+                                    pendingSl++;
+                                    var optionBtn = detail.is_extra_item 
+                                        ? `<button type="button" class="btn btn-danger text-white btn-xs" data-id="${detail.chanaldtl_id}">X</button>` 
+                                        : `<button type="button" class="btn btn-success text-white btn-xs duplicateRow"><i class="bx bx-list-plus"></i></button>`;
+                                    var isExtraItemColor = detail.is_extra_item ? 'color: red; font-size: 12px; font-weight: bold;' : '';
+                                    var itemSalesQty = detail.is_extra_item ? '' : detail.sales_qty;
+                                    var totalPending = parseFloat((detail.sales_qty - itemDeliverQtyMap[detail.item_id]).toFixed(2));
+                                    
+                                    var storeOptions = '';
+                                    $.each(detail.stores, function (i, store) {
+                                        var selected = store.selected ? 'selected' : '';
+                                        storeOptions += `<option value="${store.store_id}" ${selected}>${store.store_name} &nbsp;&nbsp;&nbsp; Stock Qty: ${store.stock_qty}</option>`;
+                                    });
+
+                                    // Check if sales_qty is equal to delivered quantity
+                                    var deliveryQtyValue = itemDeliverQtyMap[detail.item_id];
+                                    var isDeliveryQtyDisabled = detail.sales_qty === deliveryQtyValue;
+
+                                    // Format the sales_qty value to 2 decimal places as a string
+                                    var formattedSalesQty = detail.sales_qty.toFixed(2);
+                                    // Format the delivered_qty value to 2 decimal places as a string
+                                    var formattedDeliverQty = itemDeliverQtyMap[detail.item_id].toFixed(2);
+
+                                    var deliveryQty = formattedSalesQty - formattedDeliverQty;
+
+                                    // Append the row to the table
+                                    chalanDtlBody.append(`
+                                        <tr class="chalan-row" data-sales-qty="${formattedSalesQty}" data-item-id="${detail.item_id}" data-deliver-qty="${formattedDeliverQty}">
+                                            <td style="text-align:center; border-style: hidden; ${isExtraItemColor};">${pendingSl}</td>
+                                            <td style="text-align:center; border-style: hidden; ${isExtraItemColor};">
+                                                ${detail.item_no}
+                                                <input type="number" id="id_chanaldtl_id" name="chanaldtl_id[]" value="${detail.chanaldtl_id}" ${isDeliveryQtyDisabled ? 'disabled' : ''} hidden>
+                                                <input type="number" id="id_invdtl_id" name="invdtl_id[]" value="${detail.invdtl_id}" ${isDeliveryQtyDisabled ? 'disabled' : ''} hidden>
+                                                <input type="number" id="id_item_id" name="item_id[]" value="${detail.item_id}" ${isDeliveryQtyDisabled ? 'disabled' : ''} hidden>
+                                            </td>
+                                            <td style="text-align:left; border-style: hidden; ${isExtraItemColor};">${detail.item_name}</td>
+                                            <td style="text-align:center; border-style: hidden;">
+                                                <select id="id_store_name_${index}" name="store_name[]" class="form-control item_inputbox" style="${isExtraItemColor}; background: #ffd39d; ${detail.is_pasting ? 'display:none;' : ''}" ${isDeliveryQtyDisabled ? 'disabled' : ''}>
+                                                    ${storeOptions}
+                                                </select>
+                                                ${detail.is_pasting ? `<span class="pasting-badge" style="display:inline-flex; align-items:center; gap:8px; padding:5px 14px 5px 6px; border-radius:30px; background:linear-gradient(90deg,#ccfbf1,#ecfeff); border:1px solid #99f6e4; color:#0f766e; text-align:left; line-height:1.15;"><span style="width:26px; height:26px; border-radius:50%; background:#0f766e; color:#fff; display:inline-flex; align-items:center; justify-content:center;"><i class="bx bx-layer"></i></span><span><b style="font-size:12.5px;">পেস্টিং আইটেম</b><br><small style="color:#0f766e; opacity:.8;">স্টক লাগে না, উপকরণ দিয়ে তৈরি</small></span></span>` : ''}
+                                            </td>
+                                            <td style="text-align:center; border-style: hidden;">
+                                                <input type="text" id="" name="sales_qtys[]" value="${detail.sales_qty}" style="border: none; background: none; outline: 0; width: 40%; text-align: center; ${isExtraItemColor}" disabled>
+                                            </td>
+                                            <td style="text-align:center; border-style: hidden;">
+                                                <input type="number" name="deliverQty[]" value="${itemDeliverQtyMap[detail.item_id]}" class="form-control reg_wise_disable pos_inputbox updateDeliveryQtyInput" style="text-align:center; ${isExtraItemColor}" max="${formattedSalesQty}" required disabled>
+                                            </td>
+                                            <td style="text-align:center; border-style: hidden;">
+                                                <!-- pending qty -->
+                                                ${totalPending}
+                                            </td>
+                                            <td style="text-align:center; border-style: hidden;">
+                                                <input type="number" id="id_delivery_qty_${index}" name="delivery_qty[]" value="${deliveryQty}" class="form-control reg_wise_disable pos_inputbox delivery_qty_input" data-index="${index}" style="text-align:center; background: #ffd39d; ${detail.is_pasting ? 'display:none;' : ''}" step="0.01" max="${formattedSalesQty}" ${isDeliveryQtyDisabled ? 'disabled' : ''} ${detail.is_pasting ? 'readonly' : ''} required>
+                                            </td>
+                                            <td style="text-align:center; border-style: hidden; display: none;">
+                                                <input type="checkbox" name="out_sourceing[]" value="0" class="form-check-input" hidden ${isDeliveryQtyDisabled ? 'disabled' : ''} checked>
+                                                <input type="checkbox" name="out_sourceing[]" value="1" class="form-check-input" style="margin-top: 0rem; width: 1.2rem; height: 1.2rem; cursor: pointer; border-color: royalblue;" ${isDeliveryQtyDisabled ? 'disabled' : ''} ${isDeliveryQtyDisabled ? 'disabled' : ''} disabled>
+                                            </td>
+                                            <td style="text-align:center; border-style: hidden; display: none;">
+                                                <input type="checkbox" name="hold_sales[]" value="0" class="form-check-input" hidden checked>
+                                                <input type="checkbox" name="hold_sales[]" value="1" class="form-check-input" style="margin-top: 0rem; width: 1.2rem; height: 1.2rem; cursor: pointer; border-color: royalblue;" ${isDeliveryQtyDisabled ? 'disabled' : ''} ${isDeliveryQtyDisabled ? 'disabled' : ''} disabled>
+                                            </td>
+                                            <td style="text-align:center; border-style: hidden; display: none;">
+                                                <input type="checkbox" name="hold_approve[]" value="0" class="form-check-input" hidden checked>
+                                                <input type="checkbox" name="hold_approve[]" value="1" class="form-check-input" style="margin-top: 0rem; width: 1.2rem; height: 1.2rem; cursor: pointer; border-color: royalblue;" ${isDeliveryQtyDisabled ? 'disabled' : ''} ${isDeliveryQtyDisabled ? 'disabled' : ''} disabled>
+                                            </td>
+                                            <td style="text-align:center; border-style: hidden;">
+                                                <button type="button" class="btn btn-success text-white btn-xs duplicateRow" style="${detail.is_pasting ? 'display:none;' : ''}" ${isDeliveryQtyDisabled || detail.is_pasting ? 'disabled' : ''}><i class="bx bx-list-plus"></i></button>
+                                            </td>
+                                        </tr>
+                                    `);
+                                });
+
+                                if (!pendingSl) {
+                                    chalanDtlBody.append('<tr class="all-delivered-row"><td colspan="9" style="text-align:center; padding:22px; color:#15803d; font-weight:600;"><i class="bx bx-check-circle" style="font-size:20px; vertical-align:-4px;"></i> Ei invoice er sob item delivery hoye geche. Abar delivery dite chaile Delivery Chalan List &gt; Delivered List theke History / Delete diye oi delivery muche din.</td></tr>');
+                                }
+
+                                // pasting rows: components + store under the pasting item
+                                if (window.PastingChalan) { PastingChalan.render(data.chalan_details); }
+
+                                // Populate delivery details
+                                $.each(data.chalan_details, function (index, detail) {                                
+                                    // Filter out only the stores where delivery happened
+                                    var deliverStores = detail.delivery_details.map(d => d.deliver_store).join(', ');
+                                
+                                    // Default values for checkboxes
+                                    let isOutSourcingChecked = false;
+                                    let isDirectOrHoldChecked = false;
+                                    let isHoldApproveChecked = false;
+                                
+                                    // Check the delivery details for checkbox statuses
+                                    $.each(detail.delivery_details, function (i, deliveryDetail) {
+                                        isOutSourcingChecked = isOutSourcingChecked || deliveryDetail.is_out_ourceing;
+                                        isDirectOrHoldChecked = isDirectOrHoldChecked || deliveryDetail.is_direct_or_hold;
+                                        isHoldApproveChecked = isHoldApproveChecked || deliveryDetail.is_hold_approve;
+                                    });
+
+                                    // Determine if the delete button should be enabled or disabled
+                                    const isDeleteEnabled = detail.delivery_details.some(
+                                        deliveryDetail => deliveryDetail.chanaldtl_id !== undefined && deliveryDetail.chanaldtl_id !== null
+                                    );
+                                
+                                    deliveredDtlBody.append(`
+                                        <tr class="delivery-row">
+                                            <td style="text-align:center; border-style: hidden;">${index + 1}</td>
+                                            <td style="text-align:center; border-style: hidden;">
+                                                ${detail.item_no}
+                                                <input type="number" name="item_id[]" value="${detail.item_id}" hidden>
+                                            </td>
+                                            <td style="text-align:left; border-style: hidden;">${detail.item_name}${detail.is_pasting ? '<span style="display:inline-block; margin-left:8px; padding:1px 8px; border-radius:20px; background:#ccfbf1; color:#0f766e; font-size:11px; font-weight:700;"><i class="bx bx-layer"></i> পেস্টিং</span>' : ''}</td>
+                                            <td style="text-align:center; border-style: hidden;">${detail.is_pasting && deliverStores ? '<small style="color:#64748b;">উপকরণ বের হয়েছে: </small>' : ''}${deliverStores}</td>
+                                            <td style="text-align:center; border-style: hidden;">
+                                                <input type="number" name="delivered_qty[]" value="${itemDeliverQtyMap[detail.item_id]}" class="form-control reg_wise_disable pos_inputbox" style="text-align:center;" readonly>
+                                            </td>
+                                            <td style="text-align:center; border-style: hidden; display: none;">
+                                                <input type="checkbox" name="id_out_sourceing[]" ${isOutSourcingChecked ? 'checked' : ''} class="form-check-input" style="width: 1.2rem; height: 1.2rem;" disabled>
+                                            </td>
+                                            <td style="text-align:center; border-style: hidden; display: none;">
+                                                <input type="checkbox" name="id_hold_sales[]" ${isDirectOrHoldChecked ? 'checked' : ''} class="form-check-input" style="width: 1.2rem; height: 1.2rem;" disabled>
+                                            </td>
+                                            <td style="text-align:center; border-style: hidden; display: none;">
+                                                <input type="checkbox" name="id_hold_approve[]" ${isHoldApproveChecked ? 'checked' : ''} class="form-check-input" style="width: 1.2rem; height: 1.2rem;" disabled>
+                                            </td>
+                                            <td style="text-align:center; border-style: hidden;">
+                                                <button type="button" class="btn btn-danger text-white btn-xs delete-chalanDtl" data-invdtl_id="${detail.invdtl_id}" ${isDeleteEnabled ? '' : 'disabled'} title="Ei item er sob delivery muche din">X</button>
+                                            </td>
+                                        </tr>
+                                    `);
+
+                                    // more than one delivery of this item: each delivery (chalan) on its own line,
+                                    // with its own X, so only that part can be deleted
+                                    var dels = (detail.delivery_details || []).filter(function (d) { return String(d.invdtl_id) === String(detail.invdtl_id); });
+                                    if (dels.length > 1) {
+                                        $.each(dels, function (k, d) {
+                                            var net = parseFloat(((parseFloat(d.deliver_qty) || 0) - (parseFloat(d.cancel_qty) || 0)).toFixed(4));
+                                            deliveredDtlBody.append(`
+                                                <tr class="delivery-part-row" style="background:#f8fbfa;">
+                                                    <td style="border-style: hidden;"></td>
+                                                    <td colspan="2" style="text-align:left; border-style: hidden; padding-left:28px; color:#475569; font-size:12.5px;">
+                                                        &#8627; <b style="color:#0f766e;">Delivery ${k + 1}</b>
+                                                        <span style="display:inline-block; margin-left:6px; padding:1px 8px; border-radius:6px; background:#eef6f4; color:#0f5a53; font-size:11.5px; font-weight:600;">Chalan: ${d.chalan_id}</span>
+                                                        ${d.del_chalan_date ? '<span style="margin-left:6px; color:#64748b; font-size:11.5px;">' + d.del_chalan_date + '</span>' : ''}
+                                                    </td>
+                                                    <td style="text-align:center; border-style: hidden; color:#475569; font-size:12.5px;">${d.deliver_store || ''}</td>
+                                                    <td style="text-align:center; border-style: hidden;"><span style="display:inline-block; min-width:60px; padding:3px 10px; border-radius:8px; background:#fff; border:1px solid #dfe9e7; font-weight:700; color:#0f2e2b;">${net}</span></td>
+                                                    <td style="display:none;"></td><td style="display:none;"></td><td style="display:none;"></td>
+                                                    <td style="text-align:center; border-style: hidden;">
+                                                        <button type="button" class="btn btn-outline-danger btn-xs delete-chalanDtl-one" style="padding:0 7px; line-height:1.4;" data-invdtl_id="${detail.invdtl_id}" data-chanaldtl_id="${d.chanaldtl_id}" title="Shudhu ei delivery ta muche din">&times;</button>
+                                                    </td>
+                                                </tr>
+                                            `);
+                                        });
+                                    }
+                                });
+
+                                // Out Sourceing logic
+                                $(document).on('change', 'input[name="out_sourceing[]"][value="1"]', function () {
+                                    // If any "out_sourceing[]" checkbox with value="1" is checked, check the main checkbox
+                                    if ($('input[name="out_sourceing[]"][value="1"]:checked').length > 0) {
+                                        $('#chalan_out_sourceing').prop('checked', true);
+                                    } else {
+                                        // If all "out_sourceing[]" checkboxes with value="1" are unchecked, uncheck the main checkbox
+                                        $('#chalan_out_sourceing').prop('checked', false);
+                                    }
+                                });
+                                
+                                // Hold Sales logic
+                                $(document).on('change', 'input[name="hold_sales[]"][value="1"]', function () {
+                                    // If any "hold_sales[]" checkbox with value="1" is checked, check the main checkbox
+                                    if ($('input[name="hold_sales[]"][value="1"]:checked').length > 0) {
+                                        $('#chalan_direct_or_hold').prop('checked', true);
+                                    } else {
+                                        // If all "hold_sales[]" checkboxes with value="1" are unchecked, uncheck the main checkbox
+                                        $('#chalan_direct_or_hold').prop('checked', false);
+                                    }
+                                });
+                                
+                                // Hold Approve logic
+                                $(document).on('change', 'input[name="hold_approve[]"][value="1"]', function () {
+                                    // If any "hold_approve[]" checkbox with value="1" is checked, check the main checkbox
+                                    if ($('input[name="hold_approve[]"][value="1"]:checked').length > 0) {
+                                        $('#chalan_hold_approve').prop('checked', true);
+                                    } else {
+                                        // If all "hold_approve[]" checkboxes with value="1" are unchecked, uncheck the main checkbox
+                                        $('#chalan_hold_approve').prop('checked', false);
+                                    }
+                                });
+
+                                //========================================================
+                                $(document).on('change', 'input[name="out_sourceing[]"]', function () {
+                                    if ($(this).val() === "1") {
+                                        if ($(this).is(':checked')) {
+                                            // If the "1" checkbox is checked, uncheck the "0" checkbox
+                                            $(this).closest('tr').find('input[name="out_sourceing[]"][value="0"]').prop('checked', false);
+                                        } else {
+                                            // If the "1" checkbox is unchecked, check the "0" checkbox
+                                            $(this).closest('tr').find('input[name="out_sourceing[]"][value="0"]').prop('checked', true);
+                                        }
+                                    } else if ($(this).val() === "0") {
+                                        if ($(this).is(':checked')) {
+                                            // If the "0" checkbox is checked, uncheck the "1" checkbox
+                                            $(this).closest('tr').find('input[name="out_sourceing[]"][value="1"]').prop('checked', false);
+                                        }
+                                    }
+                                });
+                                
+                                // Ensure the logic is applied on dynamically added rows
+                                $(document).on('change', 'input[name="hold_sales[]"], input[name="hold_approve[]"]', function () {
+                                    var checked = $(this).is(':checked');
+                                    var value = $(this).val();
+                                
+                                    if (value === "1") {
+                                        if (checked) {
+                                            $(this).closest('tr').find(`input[name="${$(this).attr('name')}"][value="0"]`).prop('checked', false);
+                                        } else {
+                                            $(this).closest('tr').find(`input[name="${$(this).attr('name')}"][value="0"]`).prop('checked', true);
+                                        }
+                                    } else if (value === "0" && checked) {
+                                        $(this).closest('tr').find(`input[name="${$(this).attr('name')}"][value="1"]`).prop('checked', false);
+                                    }
+                                });
+                                //========================================================
+        
+                                // Attach input event listener to validate delivery_qty_input fields
+                                // Rule: main row + all its cloned rows together can never go above
+                                // the item's pending qty (sales qty - already delivered qty).
+                                // Typing in a cloned row takes the qty from the main row first.
+                                $(document).off('input.deliveryQty').on('input.deliveryQty', '.delivery_qty_input', function () {
+                                    var currentRow = $(this).closest('tr');
+                                    var itemId = currentRow.attr('data-item-id');
+                                    var itemRows = $('.chalan-row[data-item-id="' + itemId + '"]');
+                                    // main (original) rows only; cloned rows carry no sales/delivered qty of their own
+                                    var mainRows = itemRows.not('.cloned-row');
+
+                                    var totalSalesQty = 0;
+                                    mainRows.each(function () {
+                                        totalSalesQty += parseFloat($(this).attr('data-sales-qty')) || 0;
+                                    });
+                                    // delivered qty is already an item-wise total, so take it once
+                                    var deliveredQty = parseFloat(mainRows.first().attr('data-deliver-qty')) || 0;
+                                    var pendingQty = Math.max(parseFloat((totalSalesQty - deliveredQty).toFixed(2)), 0);
+
+                                    var thisQty = parseFloat($(this).val()) || 0;
+                                    if (thisQty < 0) {
+                                        thisQty = 0;
+                                        $(this).val(0);
+                                    }
+
+                                    var input = this;
+                                    var othersQty = 0;
+                                    itemRows.each(function () {
+                                        var other = $(this).find('.delivery_qty_input')[0];
+                                        if (other && other !== input && !other.disabled) {
+                                            othersQty += parseFloat(other.value) || 0;
+                                        }
+                                    });
+
+                                    var excess = parseFloat((thisQty + othersQty - pendingQty).toFixed(2));
+                                    if (excess <= 0) {
+                                        return;
+                                    }
+
+                                    // A cloned row takes its qty out of the main row(s) first
+                                    if (currentRow.hasClass('cloned-row')) {
+                                        mainRows.each(function () {
+                                            if (excess <= 0) return false;
+                                            var mainInput = $(this).find('.delivery_qty_input');
+                                            if (!mainInput.length || mainInput.prop('disabled')) return;
+                                            var mainQty = parseFloat(mainInput.val()) || 0;
+                                            var take = Math.min(mainQty, excess);
+                                            if (take > 0) {
+                                                mainInput.val(parseFloat((mainQty - take).toFixed(2)));
+                                                excess = parseFloat((excess - take).toFixed(2));
+                                            }
+                                        });
+                                    }
+
+                                    // Still above pending: cut this row down to what is left
+                                    if (excess > 0) {
+                                        toastr.warning('Delivery quantity cannot exceed pending quantity (' + pendingQty + ')!');
+                                        var allowed = parseFloat((thisQty - excess).toFixed(2));
+                                        $(this).val(allowed > 0 ? allowed : 0);
+                                    }
+                                });
+
+                                // Attach click event handler for duplicating rows
+                                $(document).off('click.dupRow').on('click.dupRow', '.duplicateRow', function () {
+                                    var row = $(this).closest('tr').clone(); // Clone the current row
+                                    var newIndex = $('#chalandtlTb tr').length; // Get the new row index
+                                
+                                    // Update IDs of cloned elements to ensure uniqueness
+                                    row.find('input, select').each(function () {
+                                        var currentId = $(this).attr('id');
+                                
+                                        // Check if the element has an 'id' before trying to replace
+                                        if (currentId) {
+                                            var newId = currentId.replace(/\d+$/, newIndex); // Replace the numeric part of the ID
+                                            $(this).attr('id', newId);
+                                        }
+                                
+                                        // Clear the value of the cloned 'delivery_qty' input field
+                                        if ($(this).attr('name') === 'delivery_qty[]') {
+                                            $(this).val(''); // Set value to empty
+                                        }
+                                
+                                        // Clear the value of the cloned 'deliverQty' input field
+                                        if ($(this).attr('name') === 'deliverQty[]') {
+                                            $(this).val(''); // Set value to empty
+                                        }
+                                
+                                        // Clear the value of the cloned 'sales_qtys' input field
+                                        if ($(this).attr('name') === 'sales_qtys[]') {
+                                            $(this).val(''); // Set value to empty
+                                        }
+                                
+                                        // Set chanaldtl_id[] to null for the duplicated row
+                                        if ($(this).attr('name') === 'chanaldtl_id[]') {
+                                            $(this).val(''); // Clear chanaldtl_id to signify a new item
+                                            $(this).attr('value', ''); // Also clear the 'value' attribute explicitly
+                                        }
+                                
+                                        if ($(this).attr('name') === 'deliver_store[]') {
+                                            $(this).val(''); // Set value to empty for the new row
+                                        }
+                                    });
+                                
+                                    // Mark as a cloned row: it has no sales/delivered qty of its own,
+                                    // it only shares the main row's pending qty
+                                    row.addClass('cloned-row');
+                                    row.attr('data-sales-qty', '0');
+                                    row.attr('data-deliver-qty', '0');
+                                    row.find('input[name="delivery_qty[]"]').removeAttr('required').attr('placeholder', '0');
+                                
+                                    // Replace the duplicate button with a delete button and apply red background
+                                    row.find('.duplicateRow').replaceWith(`
+                                        <button type="button" class="btn btn-danger text-white btn-xs item_del_btn">X</button>
+                                    `);
+                                
+                                    // Apply red background color to the cloned row and select elements
+                                    row.css({
+                                        color: 'red',
+                                        fontSize: '12px',
+                                        fontWeight: 'bold'
+                                    });
+                                
+                                    // Apply the same style to the <select> element inside the row
+                                    row.find('select').css({
+                                        color: 'red',
+                                        fontSize: '12px',
+                                        fontWeight: 'bold'
+                                    });
+                                
+                                    // Insert the cloned row immediately after the current row
+                                    $(this).closest('tr').after(row);
+                                });
+        
+                                // Attach event listener for deleting rows
+                                $(document).off('click.delRow').on('click.delRow', '.item_del_btn', function () {
+                                    var delRow = $(this).closest('tr');
+                                    var delQty = parseFloat(delRow.find('.delivery_qty_input').val()) || 0;
+                                    var itemId = delRow.attr('data-item-id');
+                                    delRow.remove(); // Remove the clicked row
+                                    // give the removed clone's qty back to the main row
+                                    if (delQty > 0) {
+                                        var mainInput = $('.chalan-row[data-item-id="' + itemId + '"]').not('.cloned-row').first().find('.delivery_qty_input');
+                                        if (mainInput.length && !mainInput.prop('disabled')) {
+                                            var mainQty = parseFloat(mainInput.val()) || 0;
+                                            mainInput.val(parseFloat((mainQty + delQty).toFixed(2)));
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                    });
+                }
+            }
+
+            // Function to get the CSRF token from cookies
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        // Does this cookie string begin with the name we want?
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+
+            const csrftoken = getCookie('csrftoken');
+
+            // Attach the CSRF token in the AJAX header
+            $.ajaxSetup({
+                beforeSend: function (xhr, settings) {
+                    if (!(/^GET|HEAD|OPTIONS|TRACE$/i.test(settings.type)) && !this.crossDomain) {
+                        xhr.setRequestHeader("X-CSRFToken", csrftoken);
+                    }
+                }
+            });
+
+            // Form submission with AJAX
+            $('#updateChalanForm').on('submit', function (e) {
+                e.preventDefault(); // Prevent default form submission
+                if (window._dueBlocked) { resetSaveBtn(); return false; }   // due ache, approve hoyni
+                if (window.PastingChalan && !PastingChalan.validate()) { return false; }
+                // nothing left to deliver: do not create an empty chalan
+                var hasQty = false;
+                $('#chalandtlTb .delivery_qty_input').each(function () {
+                    // a pasting item's own qty does not count: its components (below) decide
+                    if ($(this).closest('tr').find('.pasting-badge').length) { return; }
+                    if (!this.disabled && (parseFloat(this.value) || 0) > 0) { hasQty = true; return false; }
+                });
+                if (!hasQty && window.PastingChalan && PastingChalan.componentOut && PastingChalan.componentOut() > 0) { hasQty = true; }
+                if (!hasQty) {
+                    toastr.warning('Delivery korar moto kono qty nai. Sob item already delivered.');
+                    return false;
+                }
+                var formData = $(this).serialize(); // Serialize the form data
+                var org_id = $('#id_org_id').val();
+
+                $('#delivey_submission').prop('disabled', true).html('<i class="bx bx-loader-circle"></i> Processing...');
+
+                chalanStockAjax({   // stock nai item thakle age confirmation modal (Allow Negative Stock Chalan off)
+                    url: "{% url 'save_update_delivery_chalan' %}",  // Your Django URL for updating chalan
+                    type: "POST",
+                    stockCancel: function () { resetSaveBtn(); },
+                    data: formData,  // Send serialized form data
+                    success: function (response) {
+                        if (response.status === 'success') {
+                            var isModified = response.is_modified;
+                            var chalanUrl = "{% url 'chalan_modal' %}?id=" + response.inv_id + "&chalan_id=" + response.chalan_id + "&org_id=" + org_id;
+                            var chalanModifyUrl = "{% url 'delivery_chalan_modified_items' %}?id=" + response.inv_id + "&chalan_id=" + response.chalan_id;
+                            var pastingChalanUrl = "{% url 'pasting_delivery_chalan' %}?id=" + response.inv_id + "&chalan_id=" + response.chalan_id + "&org_id=" + org_id;
+
+                            toastr.success('Chalan updated successfully!');
+                            if (response.warning) { toastr.warning(response.warning, 'Stock nei', { timeOut: 12000, extendedTimeOut: 4000 }); }
+
+                            // First, open the delivery chalan modal
+                            modal_lg("Delivery Chalan", chalanUrl);
+
+                            // Cleanup previous modal event handlers to prevent stacking
+                            $('#modal_lg').off('hidden.bs.modal');
+
+                            // When first modal is fully hidden: pasting chalan (if any), then the modify modal
+                            $('#modal_lg').on('hidden.bs.modal', function () {
+                                if (response.has_pasting && !$('#modal_lg').data('pastingShown')) {
+                                    $('#modal_lg').data('pastingShown', true);
+                                    modal_lg("Pasting Chalan", pastingChalanUrl);
+                                    return;
+                                }
+                                $('#modal_lg').removeData('pastingShown');
+                                if (isModified === true) {
+                                    lineloaderstart();
+                                    modal_lg("Chalan Modify Receipt", chalanModifyUrl);
+
+                                    // After second modal closes, navigate
+                                    $('#modal_lg').off('hidden.bs.modal').on('hidden.bs.modal', function () {
+                                        navigateTo("{% url 'delivery_chalan_services' %}");
+                                    });
+
+                                    lineloaderstop();
+                                } else {
+                                    navigateTo("{% url 'delivery_chalan_services' %}");
+                                }
+                            });
+                        } else if (response.due_block) {
+                            toastr.error(response.errmsg, 'Due Bill Chalan Not Allow', { timeOut: 12000, extendedTimeOut: 4000 });
+                            // save atkale request auto chole jay (server e)
+                            window._dueInfo = $.extend({}, window._dueInfo || {}, { msg: response.errmsg, can_request: !!response.can_request },
+                                response.can_request ? { requested: true } : {});
+                            showDueBlockBanner(window._dueInfo);
+                        } else {
+                            toastr.error(response.errmsg || 'Failed to update chalan.');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        toastr.error('Error occurred while updating the chalan.');
+                        console.log('Error:', error);
+                    },
+                    complete: function () {
+                        setTimeout(resetSaveBtn, 3000);
+                    }
+                });
+            });
+
+            //
+            $(document).on('click', '.delete-chalanDtl, .delete-chalanDtl-one', function() {
+                var invdtl_id = $(this).data('invdtl_id');
+                // a part row deletes only its own delivery (one chalan)
+                var one = $(this).hasClass('delete-chalanDtl-one') ? $(this).data('chanaldtl_id') : '';
+            
+                $.ajax({
+                    type: 'DELETE',
+                    url: `/delete_chalan_details_items_wise/${invdtl_id}/` + (one ? ('?chanaldtl_id=' + encodeURIComponent(one)) : ''),
+                    headers: {
+                        "X-CSRFToken": '{{ csrf_token }}'
+                    },
+                    //data: {
+                    //    'inv_id': invoiceId
+                    //},
+                    success: function(resp) {
+                        if (resp.success) {
+                            toastr.success(resp.msg);
+                            var invId = $('#id_inv_id').val();
+                            fetchChalanData(invId);
+                        } else {
+                            toastr.error(resp.errmsg);
+                        }
+                    },
+                    error: function(xhr, errmsg, err) {
+                        alert('Error occurred while deleting: ' + err);
+                    }
+                });
+            });
+        });
+     </script>
+     <script src="{% static 'item_pos_style/js/pasting_chalan.js' %}?v=5"></script>
+</main>
+{% endblock %}

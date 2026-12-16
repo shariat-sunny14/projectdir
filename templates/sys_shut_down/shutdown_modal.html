@@ -1,0 +1,122 @@
+<!-- System shutdown (organization-wise) confirmation modal -->
+<style>
+    #sysShutdownModal .modal-content { border: 0; border-radius: 14px; overflow: hidden; }
+    #sysShutdownModal .ssd-head { background: #fff4f2; padding: 16px 20px; display: flex; gap: 12px; align-items: center; border-bottom: 1px solid #f3d6d0; }
+    #sysShutdownModal .ssd-head i { font-size: 28px; color: #c0392b; }
+    #sysShutdownModal .ssd-head h5 { margin: 0; font-size: 16px; font-weight: 600; color: #7a2418; }
+    #sysShutdownModal .ssd-head small { display: block; color: #9a5a50; font-size: 12px; }
+    #sysShutdownModal .ssd-body { padding: 18px 20px 6px; }
+    #sysShutdownModal .ssd-label { font-size: 12px; font-weight: 600; color: #5b6b69; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+    #sysShutdownModal .ssd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    #sysShutdownModal .ssd-opt input { position: absolute; opacity: 0; pointer-events: none; }
+    #sysShutdownModal .ssd-opt span { display: block; text-align: center; padding: 10px 6px; border: 1.5px solid #dfe6e5; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 500; color: #2c3a38; transition: all .12s; }
+    #sysShutdownModal .ssd-opt span:hover { border-color: #c0392b; }
+    #sysShutdownModal .ssd-opt input:checked + span { border-color: #c0392b; background: #fdecea; color: #a12b1f; box-shadow: 0 0 0 2px rgba(192,57,43,.12); }
+    #sysShutdownModal .ssd-opt input:focus-visible + span { outline: 2px solid #c0392b; outline-offset: 2px; }
+    #sysShutdownModal select { width: 100%; padding: 8px 10px; border: 1.5px solid #dfe6e5; border-radius: 10px; font-size: 13px; margin-bottom: 14px; }
+    #sysShutdownModal .ssd-note { font-size: 12.5px; color: #5b6b69; background: #f6f8f8; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+    #sysShutdownModal .ssd-status { font-size: 12.5px; color: #a12b1f; background: #fdecea; border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; display: none; }
+    #sysShutdownModal .modal-footer { border-top: 1px solid #eef2f1; padding: 12px 20px; }
+    #sysShutdownModal .modal-footer .btn { border-radius: 8px; font-size: 13px; padding: 6px 14px; }
+</style>
+
+<div class="modal fade" id="sysShutdownModal" tabindex="-1" role="dialog" aria-labelledby="sysShutdownTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 460px;">
+        <form class="modal-content" method="post" action="{% url 'logout_all_users' %}" id="sysShutdownForm">
+            {% csrf_token %}
+            <div class="ssd-head">
+                <i class='bx bx-power-off'></i>
+                <div>
+                    <h5 id="sysShutdownTitle">System Shut Down</h5>
+                    <small>Only the selected organization will be shut down.</small>
+                </div>
+            </div>
+            <div class="ssd-body">
+                <div id="ssdOrgWrap" style="display:none;">
+                    <div class="ssd-label">Organization</div>
+                    <select name="org_id" id="ssdOrg"></select>
+                </div>
+
+                <div class="ssd-status" id="ssdStatus"></div>
+
+                <div class="ssd-label">Shut down for</div>
+                <div class="ssd-grid" id="ssdDurations" role="radiogroup" aria-label="Shut down duration">
+                    <label class="ssd-opt"><input type="radio" name="minutes" value="30"><span>30 Minutes</span></label>
+                    <label class="ssd-opt"><input type="radio" name="minutes" value="60"><span>1 Hour</span></label>
+                    <label class="ssd-opt"><input type="radio" name="minutes" value="120"><span>2 Hours</span></label>
+                    <label class="ssd-opt"><input type="radio" name="minutes" value="360" checked><span>6 Hours</span></label>
+                    <label class="ssd-opt"><input type="radio" name="minutes" value="720"><span>12 Hours</span></label>
+                    <label class="ssd-opt"><input type="radio" name="minutes" value="1440"><span>24 Hours</span></label>
+                </div>
+
+                <div class="ssd-note">
+                    All users of <b id="ssdOrgName">this organization</b> will be logged out and cannot log in until the time ends.
+                    Other organizations are not affected.{% if not user.is_superuser %} You will be logged out too.{% endif %}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-outline-success" name="action" value="lift" id="ssdLift" style="display:none;">Turn On Now</button>
+                <button type="submit" class="btn btn-danger" name="action" value="shutdown" id="ssdConfirm">Shut Down</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var link = document.getElementById('sysShutdownLink');
+        if (!link) return;
+        var orgs = [];
+        var isSuper = false;
+        var $modal = function () { return window.jQuery ? jQuery('#sysShutdownModal') : null; };
+
+        function current() {
+            var sel = document.getElementById('ssdOrg');
+            var id = sel && sel.value ? String(sel.value) : null;
+            for (var i = 0; i < orgs.length; i++) {
+                if (id === null || String(orgs[i].org_id) === id) return orgs[i];
+            }
+            return null;
+        }
+
+        function refresh() {
+            var org = current();
+            var status = document.getElementById('ssdStatus');
+            document.getElementById('ssdOrgName').textContent = org ? org.org_name : 'this organization';
+            if (org && org.down_until) {
+                status.textContent = 'Already shut down until ' + org.down_until + '. Confirming will reset the time.';
+                status.style.display = 'block';
+            } else {
+                status.style.display = 'none';
+            }
+            document.getElementById('ssdLift').style.display = (isSuper && org && org.down_until) ? '' : 'none';
+        }
+
+        document.getElementById('ssdOrg').addEventListener('change', refresh);
+
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            fetch("{% url 'sys_shutdown_status' %}", { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    orgs = data.orgs || [];
+                    isSuper = !!data.is_superuser;
+                    var sel = document.getElementById('ssdOrg');
+                    sel.innerHTML = '';
+                    orgs.forEach(function (o) {
+                        var opt = document.createElement('option');
+                        opt.value = o.org_id;
+                        opt.textContent = o.org_name + (o.down_until ? '  (down)' : '');
+                        if (String(o.org_id) === String(data.my_org_id)) opt.selected = true;
+                        sel.appendChild(opt);
+                    });
+                    document.getElementById('ssdOrgWrap').style.display = isSuper && orgs.length > 1 ? '' : 'none';
+                    refresh();
+                })
+                .catch(function () { /* status na pele o modal khulbe */ })
+                .finally(function () { var m = $modal(); if (m) m.modal('show'); });
+        });
+
+    })();
+</script>

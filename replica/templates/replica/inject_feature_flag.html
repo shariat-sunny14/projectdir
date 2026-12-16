@@ -1,0 +1,38 @@
+
+<!-- replica: Module & Feature Setup e "Replica?" tick (replica er nijer table e save hoy) -->
+<script>
+    (function () {
+        var $status = $('#feature_status');
+        if (!$status.length || $('#replica_feature_flag').length) return;
+        var featureId = "{{ feature_id }}";
+
+        var $box = $('<div class="item_setupflag" style="display:flex; justify-content:right; margin-top:6px;"></div>');
+        $box.append('<label class="form-check-label text-danger setupflag_label" for="replica_feature_flag">Replica?</label>');
+        // name nai, tai main form er shathe submit hoy na
+        var $cb = $('<input class="form-check-input" type="checkbox" id="replica_feature_flag" aria-label="...">');
+        $cb.prop('checked', {{ flagged|yesno:"true,false" }});
+        $box.append($cb);
+        $status.closest('.item_setupflag').after($box);
+
+        $cb.on('change', function () {
+            var checked = this.checked;
+            if (!featureId) {
+                toastr.info('Feature save korar por edit kore "Replica?" tick din.');
+                this.checked = !checked;
+                return;
+            }
+            $.ajax({
+                headers: { "X-CSRFToken": '{{ csrf_token }}' },
+                url: "{% url 'replica_feature_flag' %}",
+                method: 'POST',
+                data: { feature_id: featureId, is_replica: checked ? '1' : '0' },
+                dataType: 'json',
+                success: function (resp) {
+                    if (resp.success) { toastr.success(resp.msg); }
+                    else { toastr.error(resp.errmsg || 'Save failed.'); $cb.prop('checked', !checked); }
+                },
+                error: function () { toastr.error('Save failed.'); $cb.prop('checked', !checked); }
+            });
+        });
+    })();
+</script>
